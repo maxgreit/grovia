@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-020: Seizoencode van de FunnelKit-tags kantelt op 1 mei
+**Datum:** 2026-10-23
+**Status:** Geaccepteerd (keuze 1 mei door Claude, Max kan bij review terugzetten)
+
+**Context:** Berry meldde dat een kind dat C1 meedeed bij inschrijving voor C2 een betaalverzoek "omdat je later instroomt" kreeg. De router (`grovia-assessment-router.php`) stuurt bij C2/C3 een Mollie-betaallink als het contact de guard-tag `Assessment{seizoen}_{naam_slug}` mist. `grovia-automations.php` bepaalde dat seizoen met een 1-augustusgrens op de orderdatum, terwijl de C1-voorverkoop voor het nieuwe seizoen in mei-juli loopt. Een C1-order uit juni kreeg daardoor `Assessment2526_…`, de C2-order in oktober zocht `Assessment2627_…` en vond niets. Telling in FunnelKit op 2026-10-23: alle 31 `Assessment2526`-guards zijn aangemaakt in mei-juli 2026, 2 C2-orders zijn al geraakt, 28 kinderen hebben alleen de 2526-guard en zouden bij hun volgende cyclus hetzelfde krijgen. Volgend jaar zou het andersom misgaan: een C1-order uit juni 2027 zou de guard van 2627 vinden en géén nieuwe games krijgen.
+
+**Beslissing:** De seizoencode van de tags (ordertag én guard) kantelt op **1 mei**, Grovia's eigen seizoensomslag die ook de teamindeling gebruikt (ADR-014). De berekening staat in de pure functie `grovia_seizoen_code( $jaar, $maand )` met tests in `tests/php/test_seizoen_code.php` (draaien via Docker, geen PHP op de Mac). Eenmalige reparatie: contacten met alleen een `Assessment2526_X`-guard krijgen de bijbehorende `Assessment2627_X`.
+
+**Alternatieven:** *1 juni, zoals het Financieel-rapport (ADR-009)* — de enige mei-guard zou dan in het oude seizoen blijven; 1 mei dekt de hele voorverkoop. *De router laten accepteren dat ook de guard van het vorige seizoen telt* — verworpen: verbergt de oorzaak en blokkeert dan terecht nieuwe metingen bij terugkeerders in het volgende seizoen.
+
+**Gevolgen:** Het project kent nu drie seizoensgrenzen: 1 mei (tags, teamindeling), 1 juni (Financieel), 1 augustus (`bepaalSeizoen()` in Apps Script, het opgeslagen `seizoen`-veld). De Apps Script-kant leest deze tags niet, dus er verandert daar niets. Plugin naar v1.8; live via de plugin-editor (handwerk).
+
+---
+
 ## ADR-019: Keuze speler/keeper per product via categorie, alleen op de order
 **Datum:** 2026-10-08
 **Status:** Geaccepteerd

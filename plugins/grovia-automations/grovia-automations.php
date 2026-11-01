@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Automations
  * Description: Custom tag logica voor Funnelkit / Ixly workflow
- * Version: 1.7
+ * Version: 1.8
  * Author: Grovia
  */
 
@@ -53,11 +53,11 @@ function grovia_generate_ixly_tag( $data ) {
         return;
     }
 
-    // Seizoencode uit aankoopdatum (augustus = start nieuw seizoen)
-    $year        = (int) $order->get_date_created()->date('Y');
-    $month       = (int) $order->get_date_created()->date('m');
-    $start       = $month >= 8 ? $year : $year - 1;
-    $season_code = substr( $start, 2 ) . substr( $start + 1, 2 );
+    // Seizoencode uit aankoopdatum (1 mei = start nieuw seizoen, zie ADR-020)
+    $season_code = grovia_seizoen_code(
+        (int) $order->get_date_created()->date('Y'),
+        (int) $order->get_date_created()->date('m')
+    );
     $log[]       = 'Seizoencode: ' . $season_code;
 
     // Schoolcode — gebaseerd op productcategorie slug
@@ -288,6 +288,18 @@ function grovia_mail_log( $log ) {
     $body = implode( "\n", $log );
     error_log( 'Grovia Tag Callback: ' . implode( ' | ', $log ) );
     wp_mail( GROVIA_DEBUG_EMAIL, 'Grovia Tag Callback — debug log', $body );
+}
+
+/**
+ * Seizoencode (bijv. '2627') voor een aankoopmaand. Het seizoen begint op 1 mei,
+ * Grovia's eigen omslag (ADR-014): de voorverkoop van C1 in mei-juli hoort bij het
+ * seizoen dat erna start. Met de oude 1-augustusgrens kreeg een kind met een
+ * C1-order uit juni de guard-tag van het vórige seizoen, waardoor zijn C2-order
+ * in oktober als late instroom een betaallink kreeg (ADR-020).
+ */
+function grovia_seizoen_code( $jaar, $maand ) {
+    $start = $maand >= 5 ? $jaar : $jaar - 1;
+    return substr( (string) $start, 2 ) . substr( (string) ( $start + 1 ), 2 );
 }
 
 function grovia_naam_slug( $naam ) {
