@@ -6,6 +6,8 @@ Workflow voor einde werkdag. Verwerkt accumuleerde drift-signals (uit `docs/DOC-
 
 **Klant-repo:** staat in de Quick Facts van de `CLAUDE.md` in de hoofdmap `- **Repo-vorm:** Klant-repo`, bepaal dan het actieve project `<P>` volgens `.claude/rules/klant-repo.md`. In dit hele command betekent `CLAUDE.md` dan `<P>/CLAUDE.md`, en alle doc-paden (`docs/…`, `README.md`, `CONTRIBUTING.md`) liggen in `<P>/`. Beperk elke `git diff` en `git log` met `-- <P>/`, en stage in stap 7 alleen bestanden onder `<P>/`. "Working tree clean" in stap 1 geldt voor `<P>/`; wijzigingen in een ander project noem je, maar blokkeren niet. Na de commit: `git pull` en `git push`. Meerdere actieve projecten: doorloop dit command per project, na elkaar, met per project een eigen commit en dagrapport. Geen klant-repo: `<P>` = `.`, niets verandert.
 
+**Mappen van deze sessie:** bestaat de sessie uit meerdere mappen (werkmap plus extra werkmappen, zie stap -1 van `/start-session`), dan is elke map met een `CLAUDE.md` een project. Stap 1–3 per project, **[Coding]** stap 4 één keer voor alle projecten, daarna stap 5–9 per project met een eigen commit en dagrapport.
+
 **Projecttype lezen:** lees `- **Project Type:**` uit de Quick Facts van `CLAUDE.md`. Waarde is `Coding` of `BI`. **Ontbreekt het veld → `Coding`.** Waar hieronder **[Coding]** of **[BI]** staat, geldt dat blok alleen voor dat type.
 
 **De waarheid-docs per type:**
@@ -18,7 +20,7 @@ Workflow voor einde werkdag. Verwerkt accumuleerde drift-signals (uit `docs/DOC-
 ## Stap 1 — Pre-flight
 
 1. **Working tree clean?** Run `git status`. Als niet clean: stop, vraag de gebruiker te committen/discarden voordat we verder gaan.
-2. **Build groen?** Run het build command zoals gespecifieerd in `CLAUDE.md` (Build & Run sectie). Als het build command in CLAUDE.md ontbreekt of "geen build" zegt: skip deze check. Als rood: stop met "Fix eerst de build — geen docs-update op kapotte staat".
+2. **Build groen?** Run het build command zoals gespecifieerd in `CLAUDE.md` (Build & Run sectie; bij een tabel met meerdere commando's de test-regel, anders de build-regel). Als het build command in CLAUDE.md ontbreekt of "geen build" zegt: skip deze check. Als rood: stop met "Fix eerst de build — geen docs-update op kapotte staat".
 3. **Zorg dat `docs/DOC-SIGNALS.md` bestaat.** Als het ontbreekt: maak aan met deze header:
 
    ```
@@ -38,7 +40,7 @@ Workflow voor einde werkdag. Verwerkt accumuleerde drift-signals (uit `docs/DOC-
 
 ## Stap 2 — Verzamel inputs (drie bronnen)
 
-1. **Lees `docs/DOC-SIGNALS.md`** volledig. Identificeer alle entries die beginnen met `## YYYY-MM-DD — sessie N — TARGET-DOC`.
+1. **Lees `docs/DOC-SIGNALS.md`** volledig. Identificeer alle entries: elke `## `-kop na de eerste `---`, buiten codeblokken. Het voorgeschreven format is `## YYYY-MM-DD — <ticket-ID of sessie N> — TARGET-DOC`; wijkt een kop af (andere middenterm, of geen TARGET-DOC zoals een "aanvulling"), lees de target-doc dan uit de tekst van de entry en tel hem gewoon mee. Noem afwijkende koppen in het eindrapport.
 2. **Run** `git diff <anker>..HEAD --stat` en bekijk welke files veranderd zijn.
 3. **Run** `git log <anker>..HEAD --oneline -- docs/HANDOFF.md` om te zien welke sessies er waren.
 
@@ -85,6 +87,25 @@ Voor elke waarheid-doc van dit projecttype:
 
 ## Stap 4 — Presenteer batch-rapport aan gebruiker
 
+**[Coding] Eén gebundelde vraag.** Toon het rapport in de layout van het codeblok verderop, maar geef per doc een **default**: `accept`, of `skip` bij een conflict tussen signal en code. Vervang de keuzeregel `[a] accept …` door `Default: accept` (of `Default: skip — conflict, zie vraag onderaan`). Stel daarna **één** vraag, in tekst (geen `AskUserQuestion` per doc), in het V-formaat uit `~/.claude/CLAUDE.md`:
+
+```
+V1. Doc-updates dag-afsluiting
+Vraag: Neem ik de defaults over? Antwoord "ja", of geef afwijkingen per doc:
+  ARCHITECTURE: skip
+  GLOSSARY: edit <jouw tekst, mag over meerdere regels tot de volgende doc-naam>
+  CONVENTIONS: code is fout
+Conflicten (default skip): <per conflict één regel "signal zegt X, code zegt Y">
+Waarom het ertoe doet: waarheid-docs veranderen alleen na jouw akkoord.
+Mijn voorstel: de defaults hierboven.
+Als je niets zegt: er wordt niets toegepast; de signals blijven staan voor de volgende run.
+```
+
+Een verouderd getal of telling (aantal tests, versienummer) is **geen** conflict: neem de waarde uit de code over en houd de default `accept`.
+
+"ja", "ga door" of "akkoord" = alle defaults. Dat antwoord geldt als de expliciete `accept` per doc. Bij meerdere projecten in de sessie: één rapport en één vraag over alle projecten heen (doc-namen voorafgegaan door het project), daarna per project stap 5–9.
+
+
 Toon één rapport in de chat met **per doc** deze layout:
 
 ```
@@ -98,9 +119,9 @@ Voorgestelde edit:
 [a] accept   [e] edit   [c] code is fout   [s] skip
 ```
 
-Stel de keuze per doc via `AskUserQuestion` met opties: `accept`, `edit`, `code is fout`, `skip`.
+**[BI]** Stel de keuze per doc via `AskUserQuestion` met opties: `accept`, `edit`, `code is fout`, `skip`.
 
-**Belangrijke variant — signal vs diff conflict:** als het signal zegt X maar de code-diff laat Y zien, presenteer beide en vraag: "signal zegt X, code zegt Y — welke is waarheid?". Niet zelf gokken.
+**Belangrijke variant — signal vs diff conflict:** als het signal zegt X maar de code-diff laat Y zien, presenteer beide en vraag: "signal zegt X, code zegt Y — welke is waarheid?". Niet zelf gokken. **[Coding]** Deze vraag staat onderaan de gebundelde vraag; zonder antwoord blijft het `skip` en komt hij terug in het eindrapport.
 
 Voor docs zonder drift: laat ze weg uit het rapport (toon niet standaard de hele set — alleen die met drift).
 
@@ -109,8 +130,8 @@ Voor docs zonder drift: laat ze weg uit het rapport (toon niet standaard de hele
 Per doc:
 
 - **`accept`** → pas de voorgestelde edit toe op de file.
-- **`edit`** → vraag de gebruiker om hun voorstel via een tweede `AskUserQuestion` of vrije tekst; pas dat toe.
-- **`code is fout`** → de werkelijkheid wijkt af van wat het signal beweert; doc niet aanraken. Vraag via `AskUserQuestion` waar de Advisory-entry naartoe moet:
+- **`edit`** → **[Coding]** gebruik de tekst uit het antwoord op de gebundelde vraag (geen tweede vraag; ontbreekt de tekst, behandel het als `skip` en noem het in het eindrapport). **[BI]** vraag de gebruiker om hun voorstel via een tweede `AskUserQuestion` of vrije tekst; pas dat toe.
+- **`code is fout`** → de werkelijkheid wijkt af van wat het signal beweert; doc niet aanraken. **[Coding]** de Advisory-entry gaat zonder vervolgvraag naar `## Gedeeld` in `docs/TODO.md` (format hieronder). **[BI]** Vraag via `AskUserQuestion` waar de Advisory-entry naartoe moet:
   - Doelbestand is altijd `docs/TODO.md` (één bestand met secties per persoon).
   - Vraag via `AskUserQuestion` naar de doel-sectie: `## Gedeeld` (default) of de persoonlijke sectie van de actieve developer (`KORTE_NAAM` uit `.claude/developer`, indien aanwezig).
   - **Bij ≥3 "code is fout"-entries in één run:** bied ook een extra optie aan: "Alles naar `<gekozen bestand>`" om de rest van de run niet meer te vragen.
@@ -124,7 +145,7 @@ Per doc:
 
 ## Stap 6 — DOC-SIGNALS.md leegmaken
 
-Verwijder uit `docs/DOC-SIGNALS.md` alle entries waarvoor de gebruiker `accept`, `edit` of `code is fout` koos. Behoud:
+Verwijder uit `docs/DOC-SIGNALS.md` alle entries waarvoor de gebruiker `accept`, `edit` of `code is fout` koos. Raakt een entry meerdere docs, dan verdwijnt hij pas als geen van die docs `skip` kreeg. Behoud:
 - De header (eerste paar regels tot en met de eerste `---`).
 - Eventuele `skip`-entries.
 
@@ -141,7 +162,7 @@ Docs: dag-afsluiting YYYY-MM-DD
 
 [1-3 zinnen over wat is verwerkt: hoeveel signals, welke docs geüpdatet, code-is-fout-doorschuivingen]
 
-Co-Authored-By: Claude Opus 4.7 (1M context) <noreply@anthropic.com>
+<de Claude-trailer uit je systeeminstructies, met het model van deze sessie>
 ```
 
 ## Stap 8 — Notion-acties (alleen als `CLAUDE.md` een `Notion Coding Project` URL bevat)
@@ -180,10 +201,10 @@ Docs aangepast:      [multi-select: lijst van waarheid-docs die zijn geüpdatet]
 Signals verwerkt:    [getal: aantal accept + edit]
 Doorgeschoven naar TODO: [getal: aantal code-is-fout]
 Skipped:             [getal: aantal skip]
-AssignedTo:          [notion_id uit `.claude/developer`, mits aanwezig — anders weglaten]
+<Person-kolom>:      [notion_id uit `.claude/developer`, alleen als de database een Person-kolom heeft — anders weglaten]
 ```
 
-> **AssignedTo:** lees `.claude/developer` (`notion_id:`); zet de Person-kolom op die user-ID, of laat weg als ontbrekend. Klopt de kolomnaam niet, fetch de data source en gebruik de werkelijke Person-kolomnaam.
+> **Persoonskolom:** fetch het schema van de data source. Heeft hij een Person-kolom, zet die op de `notion_id` uit `.claude/developer`. Geen Person-kolom (zo is het in `finnit`) of geen `notion_id`: weglaten, zonder melding.
 
 Content (de subpagina):
 
@@ -258,6 +279,6 @@ Toon korte samenvatting in de chat:
 
 - **Evidence before assertions:** pre-flight build-check is verplicht. Nooit "klaar" zonder die check.
 - **Eén commit per dag-afsluiting** (niet per doc) — anders vervuilt git history.
-- **Nooit een waarheid-doc raken zonder de gebruiker's expliciete `accept` of `edit`** per doc.
+- **Nooit een waarheid-doc raken zonder de gebruiker's expliciete `accept` of `edit`** per doc. **[Coding]** het antwoord op de gebundelde vraag ("ja" of afwijkingen per doc) is die expliciete keuze; zonder antwoord wordt niets toegepast.
 - **Géén lege commits** (geen drift = geen commit).
 - **Notion is optioneel:** als CLAUDE.md geen Notion Coding Project URL bevat, slaat stap 8 zichzelf over. Het command werkt volledig zonder Notion.

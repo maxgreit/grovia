@@ -138,10 +138,9 @@ Modus:               [MODUS]
 Focus:               [FOCUS of "alle bestanden"]
 Bevind.:             [aantal gevonden items als getal]
 Status:              Nieuw
-AssignedTo:          [notion_id uit `.claude/developer`, mits aanwezig — anders weglaten]
 ```
 
-> **AssignedTo:** lees `.claude/developer` (regel `notion_id:`). Aanwezig → zet de Person-kolom op die user-ID. Ontbreekt het bestand/de ID (bijv. remote run zonder lokale identiteit): laat AssignedTo weg. Klopt de kolomnaam niet met het schema, fetch de data source en gebruik de werkelijke Person-kolomnaam.
+> **Persoonskolom:** de Nacht Rapporten-database heeft in `finnit` geen Person-kolom; zet er dan niets. Heeft de database van een andere workspace er wel een (fetch het schema), zet die op de `notion_id` uit de developer-identiteit (`~/.claude/developer`, overschreven per veld door `.claude/developer` in het project). Geen identiteit (bijv. remote run): weglaten, zonder melding.
 
 > **Let op — relation-property:** `Project` is een Notion relation. De waarde is een JSON-array met de volledige page-URL van het gekoppelde project (bijv. `"[\"https://www.notion.so/...\"]"`). Gebruik de NOTION_PROJECT_URL uit de parameters.
 
@@ -181,14 +180,14 @@ Properties:
 ```
 Taak:         Nacht rapport verwerken — [PROJECT_NAAM] — [datum YYYY-MM-DD]
 Project:      "[\"[NOTION_PROJECT_URL]\"]"
-Status:       Not started
+Status:       To do
 Type:         ["Programmeren"]
 Prioriteit:   Medium
 Omschrijving: Nacht-analyse ([MODUS], [N] bevindingen) — verwerk het rapport: [URL van het in Stap 5 aangemaakte nacht-rapport]
-AssignedTo:   [notion_id uit `.claude/developer`, mits aanwezig — anders weglaten]
+Assigned To:  [notion_id uit de developer-identiteit, mits aanwezig — anders weglaten]
 ```
 
-> **Let op:** `Project` is dezelfde relation als bij het rapport (JSON-array met de volledige project-page-URL uit NOTION_PROJECT_URL). `Status` is een Notion *status*-property — gebruik exact `Not started`. `Type` en `Prioriteit` zijn select/multi-select; `Omschrijving` bevat de URL van het zojuist aangemaakte nacht-rapport zodat je direct kunt doorklikken.
+> **Let op:** `Project` is dezelfde relation als bij het rapport (JSON-array met de volledige project-page-URL uit NOTION_PROJECT_URL). `Status` is een select met de ticketstatussen (Ready, Refinement, To do, …) — gebruik `To do`; bestaat die optie niet in het schema, kies de status die "nog niet gestart" betekent. `Assigned To` heet met spatie; klopt een kolomnaam niet, fetch de data source en gebruik de werkelijke naam. `Type` en `Prioriteit` zijn select/multi-select; `Omschrijving` bevat de URL van het zojuist aangemaakte nacht-rapport zodat je direct kunt doorklikken.
 
 > **Taakhiërarchie:** deze verwerk-taak is de feature-Taak. Maak je daarnaast per concrete bevinding losse follow-up-taken aan, hang die dan als **subtaak** onder deze verwerk-taak via `Parent item` (JSON-string met de URL van de verwerk-taak) — niet als losse, ongegroepeerde taken. Zie "Notion taakhiërarchie" in `CLAUDE.md`.
 
@@ -210,8 +209,8 @@ Top bevinding: [één zin over de belangrijkste bevinding]
 ## Stap 7: TODO bijwerken
 
 Schrijf naar `docs/TODO.md` (één bestand met secties per persoon). Bepaal de doel-sectie:
-1. Bestaat `.claude/developer`? Lees `naam:`; `KORTE_NAAM` = eerste woord. Schrijf onder `## KORTE_NAAM` (maak de sectie aan als die ontbreekt).
-2. Geen `.claude/developer` (bijv. remote run): schrijf onder `## Gedeeld`.
+1. Is er een developer-identiteit (`~/.claude/developer`, per veld overschreven door `.claude/developer` in het project)? Lees `naam:`; `KORTE_NAAM` = eerste woord. Schrijf onder `## KORTE_NAAM` (maak de sectie aan als die ontbreekt).
+2. Geen identiteit (bijv. remote run): schrijf onder `## Gedeeld`.
 
 Voeg nieuwe items toe op basis van ernst:
 - Ernst **hoog**/**midden** → de gekozen sectie.
