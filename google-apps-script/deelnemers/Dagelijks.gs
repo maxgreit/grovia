@@ -70,6 +70,26 @@ function migreerIxlyScoresSeizoen() {
 }
 
 /**
+ * EENMALIG (ADR-021): zet de Deelnemers-rijen om naar de 1-meigrens en voegt dubbele
+ * rijen van hetzelfde kind samen (zie herstelSeizoenen in Deelnemers.gs).
+ *
+ * Draaien DIRECT na het plakken van de nieuwe Deelnemers.gs, vóór de eerstvolgende
+ * dagelijkse run: anders kan een gewijzigde voorjaarsorder alvast een tweede 2627-rij
+ * aanmaken naast de oude 2526-rij. Twee keer draaien kan geen kwaad. Daarna mag deze
+ * functie weg (zoals alle eenmalige functies; terug te vinden in de git-historie).
+ */
+function migreerDeelnemersSeizoenMei() {
+  const resultaat = herstelSeizoenen(leesDeelnemers());
+  schrijfDeelnemers(resultaat.rijen);
+
+  const tekst = resultaat.omgezet + ' rij(en) omgezet naar het nieuwe seizoen, ' +
+    resultaat.samengevoegd + ' rij(en) samengevoegd, ' + resultaat.rijen.length + ' rijen over.' +
+    (resultaat.conflicten.length ? ' Controleren: ' + resultaat.conflicten.join('; ') : '');
+  logRegel('migratie', {}, resultaat.conflicten.length ? 'controleren' : 'ok', tekst);
+  Logger.log(tekst);
+}
+
+/**
  * @param {boolean} magMailen false = alleen verversen, geen reminders
  * @return {string} samenvatting voor het log of een dialoogvenster
  */
@@ -297,6 +317,7 @@ function _dagelijkseRunKern(magMailen) {
     }
 
     // bepaalTeamSeizoen() = de 1-MEIgrens, de seizoensomslag die Grovia zelf hanteert.
+    // Sinds ADR-021 gelijk aan het seizoen-veld van Deelnemers (bepaalInschrijfSeizoen).
     // NIET de 1-augustusgrens van bepaalSeizoen() hierboven en ook niet de 1-junigrens
     // van Financieel.gs in stap 6: de lichting die dit seizoen traint schrijft zich al in
     // het voorjaar in. Zie de docblock bij bepaalTeamSeizoen in Teams.gs.

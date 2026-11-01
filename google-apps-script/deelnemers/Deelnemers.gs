@@ -38,6 +38,27 @@ function bepaalSeizoen(datum) {
 }
 
 /**
+ * Seizoen van een Deelnemers-rij: kantelt op 1 MEI, Grovia's eigen seizoensomslag
+ * (ADR-014). Gelijk aan de seizoencode van de FunnelKit-tags (ADR-020) en aan
+ * bepaalTeamSeizoen() in Teams.gs. De C1-voorverkoop in mei-juli hoort bij het seizoen
+ * dat erna start; met de 1-augustusgrens kreeg zo'n kind bij zijn C2-order een tweede
+ * rij met de testen op "niet af", en dus reminders voor een test die al gedaan was
+ * (ADR-021).
+ *
+ * Bewust een eigen functie naast bepaalSeizoen(): die houdt de 1-augustusgrens voor
+ * MiniMove.gs en stap 6 (Financieel), die hier niet mee mogen schuiven.
+ *
+ * @param {string} datum 'YYYY-MM-DD'
+ * @return {string} bijv. '2627'
+ */
+function bepaalInschrijfSeizoen(datum) {
+  const jaar  = Number(String(datum).slice(0, 4));
+  const maand = Number(String(datum).slice(5, 7));
+  const start = maand >= 5 ? jaar : jaar - 1;
+  return String(start).slice(2) + String(start + 1).slice(2);
+}
+
+/**
  * Voeg orders samen met de bestaande rijen.
  *
  * @param {Object[]} bestaandeRijen rijen zoals gelezen uit het Deelnemers-tabblad
@@ -104,7 +125,7 @@ function upsertDeelnemers(bestaandeRijen, orders, mapping) {
       return;
     }
 
-    const seizoen = bepaalSeizoen(order.datum);
+    const seizoen = bepaalInschrijfSeizoen(order.datum);
     const sleutel = seizoen + '|' + slug;
 
     if (index[sleutel] === undefined) {
@@ -326,6 +347,117 @@ function werkGeboortedatumsBij(rijen, bron, vandaag) {
   return resultaat;
 }
 
+/**
+ * EENMALIG (ADR-021): zet rijen die nog met de 1-augustusgrens gestempeld zijn om naar
+ * het seizoen van bepaalInschrijfSeizoen(uitgenodigd_op). Bestaat er al een rij van
+ * hetzelfde kind in dat seizoen (zijn C2- of C3-order), dan worden beide samengevoegd
+ * tot één rij: één rij per kind per seizoen, met alle orders in order_ids.
+ *
+ * Samenvoegen volgt de "eerste order telt"-regel van upsertDeelnemers: code,
+ * uitgenodigd_op, product, bedrag, rol, ouder en het reminder-schema komen van de
+ * vroegste rij. Een test die in één van beide rijen af is, is af; de datum en uitkomst
+ * komen dan van die rij (de vroegste als beide af zijn). Lege velden worden aangevuld
+ * uit de andere rij. Twee verschillende handmatige bedrag_correcties worden niet
+ * opgeteld maar gemeld; de vroegste blijft staan.
+ *
+ * Idempotent: een tweede run vindt niets meer om te doen.
+ *
+ * @param {Object[]} rijen rijen uit leesDeelnemers()
+ * @return {{rijen: Object[], omgezet: number, samengevoegd: number, conflicten: string[]}}
+ */
+function herstelSeizoenen(rijen) {
+  const kopie = rijen.map(function (r) {
+    return Object.assign({}, r, { order_ids: (r.order_ids || []).slice() });
+  });
+  kopie.forEach(function (rij) {
+    if (rij.uitgenodigd_op) {
+      rij._doel = bepaalInschrijfSeizoen(rij.uitgenodigd_op);
+    } else {
+      rij._doel = String(rij.seizoen || '');
+    }
+  });
+
+  const perSleutel = {};
+  const volgorde = [];
+  let omgezet = 0;
+  let samengevoegd = 0;
+  const conflicten = [];
+
+  kopie.forEach(function (rij) {
+    const sleutel = rij._doel + '|' + rij.naam_slug;
+    if (perSleutel[sleutel] === undefined) {
+      perSleutel[sleutel] = rij;
+      volgorde.push(sleutel);
+      return;
+    }
+    perSleutel[sleutel] = _voegRijenSamen(perSleutel[sleutel], rij, sleutel, conflicten);
+    samengevoegd += 1;
+  });
+
+  const resultaat = volgorde.map(function (sleutel) {
+    const rij = perSleutel[sleutel];
+    if (String(rij.seizoen) !== rij._doel && !rij._samengevoegd) {
+      omgezet += 1;
+    }
+    rij.seizoen = rij._doel;
+    delete rij._doel;
+    delete rij._samengevoegd;
+    return rij;
+  });
+
+  return { rijen: resultaat, omgezet: omgezet, samengevoegd: samengevoegd, conflicten: conflicten };
+}
+
+function _voegRijenSamen(a, b, sleutel, conflicten) {
+  const vroeg = String(a.uitgenodigd_op) <= String(b.uitgenodigd_op) ? a : b;
+  const laat  = vroeg === a ? b : a;
+  const rij = Object.assign({}, vroeg);
+
+  rij.order_ids = vroeg.order_ids.concat(laat.order_ids.filter(function (id) {
+    return vroeg.order_ids.indexOf(id) === -1;
+  }));
+  rij.order_ids.sort(function (x, y) { return Number(x) - Number(y); });
+  rij.code = rij.order_ids[0];
+
+  ['action_type', 'ixly'].forEach(function (test) {
+    if (!vroeg[test + '_af'] && laat[test + '_af']) {
+      rij[test + '_af'] = true;
+      rij[test + '_op'] = laat[test + '_op'];
+      if (test === 'action_type') {
+        rij.action_type = laat.action_type;
+      }
+    }
+  });
+
+  ['laatste_reminder_op', 'laatste_poging_op', 'ixly_laatste_gecontroleerd_op'].forEach(function (veld) {
+    if (String(laat[veld] || '') > String(rij[veld] || '')) {
+      rij[veld] = laat[veld];
+    }
+  });
+
+  if (!rij.ixly_taken || !rij.ixly_taken.length) {
+    rij.ixly_taken = laat.ixly_taken;
+  }
+  ['geboortedatum_kind', 'club', 'team', 'reminder_anker'].forEach(function (veld) {
+    if (!rij[veld] && laat[veld]) {
+      rij[veld] = laat[veld];
+    }
+  });
+
+  const correctieVroeg = vroeg.bedrag_correctie;
+  const correctieLaat  = laat.bedrag_correctie;
+  if (correctieVroeg === '' || correctieVroeg === undefined || correctieVroeg === null) {
+    rij.bedrag_correctie = correctieLaat;
+  } else if (correctieLaat !== '' && correctieLaat !== undefined && correctieLaat !== null &&
+             String(correctieLaat) !== String(correctieVroeg)) {
+    conflicten.push(sleutel + ': bedrag_correctie ' + correctieVroeg + ' en ' + correctieLaat +
+      ', ' + correctieVroeg + ' gehouden');
+  }
+
+  rij._samengevoegd = true;
+  return rij;
+}
+
 // Alleen voor `node --test`; Apps Script kent `module` niet en slaat dit over.
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -335,6 +467,8 @@ if (typeof module !== 'undefined') {
     vulUitGeboortedatums: vulUitGeboortedatums,
     werkGeboortedatumsBij: werkGeboortedatumsBij,
     naarSlug: naarSlug,
-    bepaalSeizoen: bepaalSeizoen
+    bepaalSeizoen: bepaalSeizoen,
+    bepaalInschrijfSeizoen: bepaalInschrijfSeizoen,
+    herstelSeizoenen: herstelSeizoenen
   };
 }

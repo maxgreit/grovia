@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { parseIxlyTaken } = require('../../google-apps-script/deelnemers/Sheet.gs');
 global.parseIxlyTaken = parseIxlyTaken;
-const { upsertDeelnemers, erfGeboortedatums, beschermGeboortedatums } = require('../../google-apps-script/deelnemers/Deelnemers.gs');
+const { upsertDeelnemers, erfGeboortedatums, beschermGeboortedatums, herstelSeizoenen } = require('../../google-apps-script/deelnemers/Deelnemers.gs');
 
 const MAPPING = {
   scholen: { 'kolping-academie': 'KA', 'schagen-united': 'SU', 'minimove': 'MM' },
@@ -159,12 +159,23 @@ test('order zonder bekende vereniging gaat naar controleren', () => {
   assert.strictEqual(controleren.length, 1);
 });
 
-test('seizoen kantelt in augustus', () => {
-  const juli = upsertDeelnemers([], [order({ datum: '2026-07-31' })], MAPPING).rijen;
-  const augustus = upsertDeelnemers([], [order({ datum: '2026-08-01' })], MAPPING).rijen;
+test('seizoen kantelt op 1 mei (ADR-021)', () => {
+  const april = upsertDeelnemers([], [order({ datum: '2026-04-30' })], MAPPING).rijen;
+  const mei = upsertDeelnemers([], [order({ datum: '2026-05-01' })], MAPPING).rijen;
 
-  assert.strictEqual(juli[0].seizoen, '2526');
-  assert.strictEqual(augustus[0].seizoen, '2627');
+  assert.strictEqual(april[0].seizoen, '2526');
+  assert.strictEqual(mei[0].seizoen, '2627');
+});
+
+test('C2-order in oktober komt in de rij van de C1-order uit juni, geen tweede rij', () => {
+  const c1 = upsertDeelnemers([], [order({ order_id: '1100', datum: '2026-06-20' })], MAPPING).rijen;
+  c1[0].action_type_af = true;
+
+  const { rijen } = upsertDeelnemers(c1, [order({ order_id: '1600', datum: '2026-10-20' })], MAPPING);
+
+  assert.strictEqual(rijen.length, 1);
+  assert.deepStrictEqual(rijen[0].order_ids, ['1100', '1600']);
+  assert.strictEqual(rijen[0].action_type_af, true);
 });
 
 test('nieuwe rij heeft ixly_laatste_gecontroleerd_op leeg', () => {
@@ -175,7 +186,7 @@ test('nieuwe rij heeft ixly_laatste_gecontroleerd_op leeg', () => {
 });
 
 test('hetzelfde kind in een ander seizoen geeft een nieuwe rij', () => {
-  const eerste = upsertDeelnemers([], [order({ datum: '2026-07-01' })], MAPPING).rijen;
+  const eerste = upsertDeelnemers([], [order({ datum: '2026-04-01' })], MAPPING).rijen;
   const { rijen } = upsertDeelnemers(eerste, [order({ order_id: '941', datum: '2026-09-01' })], MAPPING);
 
   assert.strictEqual(rijen.length, 2);
@@ -486,4 +497,107 @@ test('werkGeboortedatumsBij houdt één rij per slug bij dubbele seizoensrijen',
     { seizoen: '2627', naam_slug: 'kick-govers', geboortedatum_kind: '2015-10-23' }
   ];
   assert.strictEqual(werkGeboortedatumsBij(rijen, [], '2026-09-17').length, 1);
+});
+
+// --- herstelSeizoenen: eenmalige reparatie van de 1-augustusgrens (ADR-021) ---
+
+function deelnemer(overschrijf) {
+  return Object.assign({
+    seizoen: '2526', naam_slug: 'test-kind', naam_kind: 'Test Kind', vereniging: 'KA',
+    rol: 'Speler', product: 'Cyclus 1', bedrag: 160, bedrag_correctie: '',
+    ouder_naam: 'Test Ouder', ouder_email: 'ouder@test.nl',
+    order_ids: ['1100'], code: '1100', uitgenodigd_op: '2026-06-20',
+    action_type_af: false, action_type_op: '', action_type: '',
+    ixly_af: false, ixly_op: '', reminders_verzonden: 0,
+    laatste_reminder_op: '', laatste_poging_op: '', ixly_laatste_gecontroleerd_op: '',
+    ixly_taken: [], reminder_anker: '',
+    geboortedatum_kind: '', club: '', team: ''
+  }, overschrijf);
+}
+
+test('herstelSeizoenen zet een voorjaarsrij zonder tegenhanger om naar het nieuwe seizoen', () => {
+  const { rijen, omgezet, samengevoegd } = herstelSeizoenen([deelnemer()]);
+  assert.strictEqual(rijen.length, 1);
+  assert.strictEqual(rijen[0].seizoen, '2627');
+  assert.strictEqual(omgezet, 1);
+  assert.strictEqual(samengevoegd, 0);
+});
+
+test('herstelSeizoenen laat een aprilrij en een rij zonder uitgenodigd_op staan', () => {
+  const april = deelnemer({ uitgenodigd_op: '2026-04-09' });
+  const leeg  = deelnemer({ naam_slug: 'ander-kind', uitgenodigd_op: '' });
+  const { rijen, omgezet } = herstelSeizoenen([april, leeg]);
+  assert.strictEqual(rijen[0].seizoen, '2526');
+  assert.strictEqual(rijen[1].seizoen, '2526');
+  assert.strictEqual(omgezet, 0);
+});
+
+test('herstelSeizoenen voegt de voorjaarsrij samen met de C2-rij van hetzelfde kind', () => {
+  const c1 = deelnemer({
+    action_type_af: true, action_type_op: '2026-06-22', action_type: 'ESTJ',
+    ixly_af: true, ixly_op: '2026-06-25', reminders_verzonden: 2,
+    laatste_reminder_op: '2026-07-01', ixly_taken: [{ naam: 'Blocks', assignment_uuid: 'a' }],
+    geboortedatum_kind: '2017-08-09', club: 'Club A', team: 'JO10-2'
+  });
+  const c2 = deelnemer({
+    seizoen: '2627', order_ids: ['1600'], code: '1600', uitgenodigd_op: '2026-10-20',
+    product: 'Cyclus 2', reminders_verzonden: 1, laatste_reminder_op: '2026-10-24',
+    club: 'Club B'
+  });
+
+  const { rijen, omgezet, samengevoegd } = herstelSeizoenen([c1, c2]);
+
+  assert.strictEqual(rijen.length, 1);
+  assert.strictEqual(omgezet, 0);
+  assert.strictEqual(samengevoegd, 1);
+  const rij = rijen[0];
+  assert.strictEqual(rij.seizoen, '2627');
+  assert.deepStrictEqual(rij.order_ids, ['1100', '1600']);
+  assert.strictEqual(rij.code, '1100');
+  assert.strictEqual(rij.uitgenodigd_op, '2026-06-20');
+  assert.strictEqual(rij.product, 'Cyclus 1');
+  assert.strictEqual(rij.action_type_af, true);
+  assert.strictEqual(rij.action_type_op, '2026-06-22');
+  assert.strictEqual(rij.action_type, 'ESTJ');
+  assert.strictEqual(rij.ixly_af, true);
+  assert.strictEqual(rij.reminders_verzonden, 2);
+  assert.strictEqual(rij.laatste_reminder_op, '2026-10-24');
+  assert.deepStrictEqual(rij.ixly_taken, [{ naam: 'Blocks', assignment_uuid: 'a' }]);
+  assert.strictEqual(rij.geboortedatum_kind, '2017-08-09');
+  assert.strictEqual(rij.club, 'Club A');
+});
+
+test('herstelSeizoenen neemt de af-status van de latere rij over als de vroege rij niet af is', () => {
+  const c1 = deelnemer();
+  const c2 = deelnemer({
+    seizoen: '2627', order_ids: ['1600'], code: '1600', uitgenodigd_op: '2026-10-20',
+    action_type_af: true, action_type_op: '2026-10-21', action_type: 'ISFP',
+    ixly_taken: [{ naam: 'Rally', assignment_uuid: 'b' }]
+  });
+  const rij = herstelSeizoenen([c2, c1]).rijen[0];
+  assert.strictEqual(rij.action_type_af, true);
+  assert.strictEqual(rij.action_type_op, '2026-10-21');
+  assert.strictEqual(rij.action_type, 'ISFP');
+  assert.deepStrictEqual(rij.ixly_taken, [{ naam: 'Rally', assignment_uuid: 'b' }]);
+});
+
+test('herstelSeizoenen meldt twee verschillende bedrag_correcties en houdt de vroegste', () => {
+  const c1 = deelnemer({ bedrag_correctie: 160 });
+  const c2 = deelnemer({
+    seizoen: '2627', order_ids: ['1600'], code: '1600', uitgenodigd_op: '2026-10-20',
+    bedrag_correctie: 320
+  });
+  const { rijen, conflicten } = herstelSeizoenen([c1, c2]);
+  assert.strictEqual(rijen[0].bedrag_correctie, 160);
+  assert.deepStrictEqual(conflicten, ['2627|test-kind: bedrag_correctie 160 en 320, 160 gehouden']);
+});
+
+test('herstelSeizoenen is idempotent en muteert de invoer niet', () => {
+  const invoer = [deelnemer(), deelnemer({ seizoen: '2627', order_ids: ['1600'], code: '1600', uitgenodigd_op: '2026-10-20' })];
+  const eerste = herstelSeizoenen(invoer).rijen;
+  const tweede = herstelSeizoenen(eerste);
+  assert.strictEqual(invoer[0].seizoen, '2526');
+  assert.deepStrictEqual(invoer[0].order_ids, ['1100']);
+  assert.deepStrictEqual(tweede.rijen, eerste);
+  assert.strictEqual(tweede.omgezet + tweede.samengevoegd, 0);
 });

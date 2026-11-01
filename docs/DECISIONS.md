@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-021: Deelnemers-rijen kantelen ook op 1 mei; dubbele rijen samengevoegd
+**Datum:** 2026-11-01
+**Status:** Geaccepteerd (keuze en samenvoegen besproken met Max)
+
+**Context:** ADR-020 repareerde de guard-tags, maar het tabblad Deelnemers stempelde het seizoen nog met de 1-augustusgrens (`bepaalSeizoen()`). Een kind met een C1-order uit mei-juli had daardoor een 2526-rij; zijn C2-order in oktober maakte een tweede rij in 2627 met `action_type_af = NEE`. De dagelijkse run stuurde voor die rij Action Type-reminders voor een test die al gedaan was, en de teamindeling (die al op 1 mei rekent) zag beide rijen als 2627 en kon het kind twee keer indelen. Telling op 2026-11-01: 31 rijen in 2526, waarvan 30 met een order vanaf 1 mei; 8 kinderen hadden al een tweede rij.
+
+**Beslissing:** Het seizoen van een Deelnemers-rij komt uit `bepaalInschrijfSeizoen()` (1 mei, gelijk aan ADR-014 en ADR-020). Eén rij per kind per seizoen blijft de regel, ook bij meerdere cycli: alle orders staan in `order_ids`. Eenmalig zet `migreerDeelnemersSeizoenMei()` bestaande rijen om en voegt dubbele rijen samen (`herstelSeizoenen()`): gegevens en reminder-schema van de vroegste rij, een test is af als hij in één van beide rijen af is, lege velden aangevuld uit de andere rij, twee verschillende `bedrag_correctie`s worden gemeld in plaats van opgeteld.
+
+**Alternatieven:** *Rijen apart laten staan* — dan moet de 2627-rij de teststatus overnemen en moet de teamindeling het opgeslagen seizoen lezen; meer code, en de oude rij houdt een fout seizoen. *`bepaalSeizoen()` zelf naar 1 mei* — verworpen: MiniMove.gs en stap 6 (Financieel) gebruiken die functie ook en zouden mee verschuiven.
+
+**Gevolgen:** Nog steeds drie grenzen: 1 mei (tags, Deelnemers, teamindeling), 1 juni (Financieel), 1 augustus (alleen nog `bepaalSeizoen()` voor MiniMove en de seizoenkeuze van stap 6). De omweg in `teamSeizoenVanDeelnemer()` (Teams.gs) is nu overbodig maar onschuldig; opruimen hoort bij het nalopen van de teamindeling. Live: Deelnemers.gs en Dagelijks.gs plakken en de migratie direct draaien (handwerk).
+
+---
+
 ## ADR-020: Seizoencode van de FunnelKit-tags kantelt op 1 mei
 **Datum:** 2026-10-23
 **Status:** Geaccepteerd (keuze 1 mei door Claude, Max kan bij review terugzetten)
@@ -26,7 +40,7 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 **Alternatieven:** *1 juni, zoals het Financieel-rapport (ADR-009)* — de enige mei-guard zou dan in het oude seizoen blijven; 1 mei dekt de hele voorverkoop. *De router laten accepteren dat ook de guard van het vorige seizoen telt* — verworpen: verbergt de oorzaak en blokkeert dan terecht nieuwe metingen bij terugkeerders in het volgende seizoen.
 
-**Gevolgen:** Het project kent nu drie seizoensgrenzen: 1 mei (tags, teamindeling), 1 juni (Financieel), 1 augustus (`bepaalSeizoen()` in Apps Script, het opgeslagen `seizoen`-veld). De Apps Script-kant leest deze tags niet, dus er verandert daar niets. Plugin naar v1.8; live via de plugin-editor (handwerk).
+**Gevolgen:** Het project kent nu drie seizoensgrenzen: 1 mei (tags, teamindeling), 1 juni (Financieel), 1 augustus (`bepaalSeizoen()` in Apps Script, het opgeslagen `seizoen`-veld). De Apps Script-kant leest deze tags niet, dus er verandert daar niets. **Correctie 2026-11-01:** dat laatste klopte niet: het `seizoen`-veld van Deelnemers had hetzelfde probleem en leverde onterechte Action Type-reminders op. Zie ADR-021. Plugin naar v1.8; live via de plugin-editor (handwerk).
 
 ---
 
