@@ -259,9 +259,16 @@ function _dagelijkseRunKern(magMailen) {
   // read-only rapport uit de losse orderregels, geen deel van de Deelnemers-sheet.
   let regels = [];
   let seizoen = '';
+  // Alleen true na een geslaagde ophaling: zonder orderregels zijn de cycli van de
+  // kinderen onbekend en slaat stap 8 de teamwerkboeken over (ADR-022).
+  let regelsOpgehaald = false;
   try {
     seizoen = bepaalSeizoen(vandaag);
-    regels  = haalOrderRegels(seizoenStartdatum(seizoen));
+    // Eén ophaling voor Financieel (vanaf 1 juni) en de teamindeling per cyclus (vanaf
+    // 1 mei, ADR-022). Financieel filtert zelf op zijn eigen venster.
+    regels  = haalOrderRegels(startdatumOrderregels(
+      seizoenStartdatum(seizoen), '20' + bepaalTeamSeizoen(vandaag).slice(0, 2) + '-05-01'));
+    regelsOpgehaald = true;
     // De deelnemersrijen gaan mee voor bedrag_correctie: een handmatig ingevuld
     // seizoenstotaal in die kolom overrult de WooCommerce-bedragen van dat kind.
     schrijfFinancieel(berekenFinancieel(regels, config.mapping, seizoen, rijen));
@@ -276,7 +283,12 @@ function _dagelijkseRunKern(magMailen) {
   // ophaling binnen dezelfde run). Eigen try/catch: een fout hier mag Financieel
   // en de rest van de run niet blokkeren, en andersom.
   try {
-    const minimoveIngest = upsertMiniMoveDeelnemers(leesMiniMoveDeelnemers(), regels, config.mapping);
+    // Alleen de regels vanaf 1 juni, zoals vóór ADR-022: de mei-orders zijn voor de
+    // teamindeling opgehaald en mogen in MiniMove niets verschuiven.
+    const minimoveRegels = regels.filter(function (regel) {
+      return regel.datum >= seizoenStartdatum(seizoen);
+    });
+    const minimoveIngest = upsertMiniMoveDeelnemers(leesMiniMoveDeelnemers(), minimoveRegels, config.mapping);
     schrijfMiniMoveDeelnemers(minimoveIngest.rijen);
     synchroniseerMiniMoveAanwezigheid(minimoveIngest.rijen, config.minimove_kalender);
     melding.push('Stap 7: MiniMove bijgewerkt (' + minimoveIngest.rijen.length + ' deelnemer(s) x cyclus).');
@@ -321,8 +333,14 @@ function _dagelijkseRunKern(magMailen) {
     // NIET de 1-augustusgrens van bepaalSeizoen() hierboven en ook niet de 1-junigrens
     // van Financieel.gs in stap 6: de lichting die dit seizoen traint schrijft zich al in
     // het voorjaar in. Zie de docblock bij bepaalTeamSeizoen in Teams.gs.
+    if (moetTeamindelingOverslaan(regelsOpgehaald)) {
+      melding.push('Stap 8: teamindeling overgeslagen, orderregels ontbreken (stap 6 mislukt).');
+      return melding.join('\n');
+    }
     const huidigSeizoen = bepaalTeamSeizoen(vandaag);
-    const indeling = bouwSegmenten(rijen, scores.rijen, config, huidigSeizoen);
+    // Per kind de cycli uit zijn eigen orders, voor de indeling per cyclus (ADR-022).
+    const metCycli = voegCycliToe(rijen, regels, config.mapping.fases);
+    const indeling = bouwSegmenten(metCycli, scores.rijen, config, huidigSeizoen);
     // Vóór de tellingen van de tabbladen: valt er een hele lichting buiten de grens, dan
     // moet dat bovenaan staan en niet onder een rij groepsaantallen verdwijnen.
     melding.push.apply(melding,

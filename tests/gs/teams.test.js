@@ -239,9 +239,13 @@ test('TEAM_KOLOMMEN bevat geen ouder- of bedragvelden', function () {
   assert.ok(TEAM_KOLOMMEN.indexOf('bedrag') === -1);
 });
 
-test('TEAM_KOLOMMEN bevat voorstel en definitief naast elkaar', function () {
-  assert.ok(TEAM_KOLOMMEN.indexOf('voorgestelde_groep') !== -1);
-  assert.ok(TEAM_KOLOMMEN.indexOf('definitieve_groep') !== -1);
+test('TEAM_KOLOMMEN bevat cycli en per cyclus voorstel en definitief naast elkaar', function () {
+  ['cycli', 'voorgestelde_groep_c1', 'definitieve_groep_c1', 'voorgestelde_groep_c2',
+   'definitieve_groep_c2', 'voorgestelde_groep_c3', 'definitieve_groep_c3'].forEach(function (k) {
+    assert.ok(TEAM_KOLOMMEN.indexOf(k) !== -1, k);
+  });
+  assert.strictEqual(TEAM_KOLOMMEN.indexOf('definitieve_groep'), -1);
+  assert.strictEqual(TEAM_KOLOMMEN.indexOf('definitieve_groep_c1') - TEAM_KOLOMMEN.indexOf('voorgestelde_groep_c1'), 1);
 });
 
 test('SEGMENT_TABBLADEN dekt alle vier de combinaties', function () {
@@ -1035,4 +1039,30 @@ test('bouwGroepsoverzichtVoorCyclus toont alleen de kinderen van die cyclus', fu
 test('bouwGroepsoverzichtVoorCyclus: blok zonder kinderen in die cyclus levert geen titel', function () {
   const blokken = [{ titel: 'Oud keeper', rijen: [{ naam_kind: 'X', cycli: ['C1'], voorgestelde_groep_c1: 'C3' }] }];
   assert.deepStrictEqual(bouwGroepsoverzichtVoorCyclus(blokken, 'C3'), []);
+});
+
+const { OUDE_TEAM_KOLOMMEN, moetTeamindelingOverslaan, startdatumOrderregels } =
+  require('../../google-apps-script/deelnemers/Teams.gs');
+
+test('OUDE_TEAM_KOLOMMEN is de vorm van vóór de indeling per cyclus', function () {
+  assert.ok(OUDE_TEAM_KOLOMMEN.indexOf('definitieve_groep') !== -1);
+  assert.strictEqual(OUDE_TEAM_KOLOMMEN.indexOf('cycli'), -1);
+});
+
+test('moetTeamindelingOverslaan als de orderregels niet opgehaald zijn', function () {
+  assert.strictEqual(moetTeamindelingOverslaan(false), true);
+  assert.strictEqual(moetTeamindelingOverslaan(true), false);
+});
+
+test('startdatumOrderregels neemt de vroegste van beide datums', function () {
+  assert.strictEqual(startdatumOrderregels('2026-06-01', '2026-05-01'), '2026-05-01');
+  assert.strictEqual(startdatumOrderregels('2026-05-01', '2026-06-01'), '2026-05-01');
+});
+
+const { isOudeKopregel } = require('../../google-apps-script/deelnemers/Teams.gs');
+
+test('isOudeKopregel herkent een tabblad van vóór de indeling per cyclus', function () {
+  assert.strictEqual(isOudeKopregel(OUDE_TEAM_KOLOMMEN.concat(['', ''])), true);
+  assert.strictEqual(isOudeKopregel(TEAM_KOLOMMEN), false);
+  assert.strictEqual(isOudeKopregel([]), false);
 });

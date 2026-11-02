@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-022: Teamindeling per cyclus
+**Datum:** 2026-11-02
+**Status:** Geaccepteerd (ontwerp besproken met Max; Grovia akkoord met indeling per cyclus)
+
+**Context:** De teamindeling maakte één indeling per seizoen, met iedereen die dit seizoen iets kocht. Grovia traint per cyclus met per cyclus andere kinderen, dus de groepen klopten niet met wie er op het veld staat. Daarnaast heten de groepen C3/C2/C1, wat met de cyclusnamen verward werd.
+
+**Beslissing:** De cycli van een kind komen uit de orderregels van zijn eigen orders (`pa_inschrijving`, gekoppeld op order-ID, seizoenkaart = alle drie). Per segment en per cyclus worden alleen de kinderen van die cyclus over de groepen verdeeld, met dezelfde groepsnamen en aantallen uit Config. De segmenttabbladen houden alle kinderen van het seizoen, met kolom `cycli` en per cyclus `voorgestelde_groep_cN` / `definitieve_groep_cN`; per cyclus komt een overzichtstabblad "Teamindeling cyclus N". Een kind zonder herkenbare cyclus gaat naar "Zonder indeling" (`cyclus onbekend`). Mislukt het ophalen van de orderregels, dan worden de teamwerkboeken die dag niet bijgewerkt. Spec: `docs/superpowers/specs/2026-11-02-teamindeling-per-cyclus-design.md`.
+
+**Alternatieven:** *Alle tabbladen per cyclus (12 segmenttabbladen)* — volledig maar onoverzichtelijk. *Alleen de lopende cyclus* — vraagt startdatums per cyclus en de volgende cyclus is pas zichtbaar als hij begint. *Eén handmatige groep voor alle cycli* — Max koos per cyclus apart.
+
+**Gevolgen:** Stap 6 haalt de orderregels nu vanaf 1 mei op (was 1 juni); MiniMove krijgt nog steeds alleen de regels vanaf 1 juni. Bestaande segmenttabbladen worden bij de eerste run omgezet; een ingevulde `definitieve_groep` gaat naar elke cyclus van dat kind. Het oude tabblad "Teamindeling" wordt niet meer bijgewerkt en mag met de hand weg. Groepsnamen blijven C3/C2/C1 (keuze Max), daarom heten de tabbladen "cyclus N".
+
+---
+
 ## ADR-021: Deelnemers-rijen kantelen ook op 1 mei; dubbele rijen samengevoegd
 **Datum:** 2026-11-01
 **Status:** Geaccepteerd (keuze en samenvoegen besproken met Max)

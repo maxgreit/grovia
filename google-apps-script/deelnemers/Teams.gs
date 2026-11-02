@@ -549,11 +549,66 @@ const TEAM_KOLOMMEN = [
   'rally_prestatie', 'rally_kwaliteit', 'rally_reactiesnelheid', 'rally_consistentie',
   'rally_volgehouden_aandacht', 'rally_respons_inhibitie', 'rally_reactie_op_fouten',
   'levels_voltooid', 'levels_perfect',
+  'totaalscore', 'ranking',
+  // Sinds ADR-022: de cycli van het kind en per cyclus voorstel + handmatige groep.
+  'cycli',
+  'voorgestelde_groep_c1', 'definitieve_groep_c1',
+  'voorgestelde_groep_c2', 'definitieve_groep_c2',
+  'voorgestelde_groep_c3', 'definitieve_groep_c3',
+  'bijgewerkt_op',
+  // Alleen gevuld in "Zonder indeling": waarom dit kind niet in te delen was. Staat in
+  // dezelfde kolommenlijst zodat alle tabbladen dezelfde vorm houden.
+  'reden'
+];
+
+/**
+ * De kolommen van vóór de indeling per cyclus (ADR-022). Alleen nog om bestaande
+ * tabbladen één keer in de oude vorm te kunnen lezen; daarna schrijft het script de
+ * nieuwe vorm.
+ */
+const OUDE_TEAM_KOLOMMEN = [
+  'naam_slug', 'naam_kind', 'geboortedatum_kind', 'club', 'team',
+  'blocks_planning', 'blocks_flexibiliteit',
+  'rally_prestatie', 'rally_kwaliteit', 'rally_reactiesnelheid', 'rally_consistentie',
+  'rally_volgehouden_aandacht', 'rally_respons_inhibitie', 'rally_reactie_op_fouten',
+  'levels_voltooid', 'levels_perfect',
   'totaalscore', 'ranking', 'voorgestelde_groep', 'definitieve_groep', 'bijgewerkt_op',
   // Alleen gevuld in "Zonder indeling": waarom dit kind niet in te delen was. Staat in
   // dezelfde kolommenlijst zodat alle tabbladen dezelfde vorm houden.
   'reden'
 ];
+
+/**
+ * @param {Array} kopregel de eerste rij van een tabblad
+ * @return {boolean} true als het tabblad nog in de oude vorm staat
+ */
+function isOudeKopregel(kopregel) {
+  const namen = (kopregel || []).map(function (w) { return String(w || '').trim(); });
+  return OUDE_TEAM_KOLOMMEN.every(function (kolom, i) { return namen[i] === kolom; });
+}
+
+/**
+ * Zonder orderregels (stap 6 mislukt) zijn de cycli onbekend. Dan de teamwerkboeken
+ * niet bijwerken, anders schuift iedereen naar "Zonder indeling".
+ *
+ * @param {boolean} regelsOpgehaald
+ * @return {boolean}
+ */
+function moetTeamindelingOverslaan(regelsOpgehaald) {
+  return !regelsOpgehaald;
+}
+
+/**
+ * Stap 6 haalt de orderregels één keer op voor Financieel (vanaf 1 juni) en de
+ * teamindeling (vanaf 1 mei): begin bij de vroegste.
+ *
+ * @param {string} financieelStart 'YYYY-MM-DD'
+ * @param {string} teamStart 'YYYY-MM-DD'
+ * @return {string}
+ */
+function startdatumOrderregels(financieelStart, teamStart) {
+  return financieelStart < teamStart ? financieelStart : teamStart;
+}
 
 const SEGMENT_TABBLADEN = {
   'jong|Speler': 'Jong voetbal',
@@ -916,14 +971,16 @@ function _schrijfWerkboek(vereniging, werkboekId, config, segmenten, zonderIndel
 
   Object.keys(SEGMENT_TABBLADEN).forEach(function (leeftijdRol) {
     const sleutel = vereniging + '|' + leeftijdRol;
-    const gerangschikt = deelInGroepen(
+    const gerangschikt = deelInGroepenPerCyclus(
       rangschik(segmenten[sleutel] || []),
       config.groepsnamen,
       (config.groepen_per_segment || {})[sleutel]
     );
-    blokken.push({ titel: SEGMENT_TABBLADEN[leeftijdRol], rijen: gerangschikt });
     const resultaat = _schrijfTabblad(
       bestand, SEGMENT_TABBLADEN[leeftijdRol], gerangschikt, vandaag);
+    // De weggeschreven rijen, mét de handmatige groepen: zo volgt het overzicht een
+    // definitieve_groep_cN die de trainer heeft ingevuld.
+    blokken.push({ titel: SEGMENT_TABBLADEN[leeftijdRol], rijen: resultaat.rijen });
     if (resultaat.overgeslagen) {
       meldingen.push('  WAARSCHUWING: ' + vereniging + ' / ' + SEGMENT_TABBLADEN[leeftijdRol] +
         ': overgeslagen, berekening gaf 0 rijen terwijl er ' + resultaat.aantal +
@@ -947,9 +1004,13 @@ function _schrijfWerkboek(vereniging, werkboekId, config, segmenten, zonderIndel
       eigenZonderIndeling.length + ' kind(eren) nog niet in te delen');
   }
 
-  const aantalOverzicht = _schrijfOverzicht(bestand, bouwGroepsoverzicht(blokken));
-  meldingen.push('  ' + vereniging + ' / ' + TABBLAD_OVERZICHT + ': ' +
-    aantalOverzicht + ' regel(s)');
+  // Het tabblad "Teamindeling" (TABBLAD_OVERZICHT, van vóór ADR-022) wordt niet meer
+  // bijgewerkt; het mag met de hand weg.
+  CYCLI.forEach(function (cyclus) {
+    const tabbladnaam = TABBLADEN_OVERZICHT_PER_CYCLUS[cyclus];
+    const aantal = _schrijfOverzicht(bestand, bouwGroepsoverzichtVoorCyclus(blokken, cyclus), tabbladnaam);
+    meldingen.push('  ' + vereniging + ' / ' + tabbladnaam + ': ' + aantal + ' regel(s)');
+  });
 
   return meldingen;
 }
@@ -961,10 +1022,10 @@ function _schrijfWerkboek(vereniging, werkboekId, config, segmenten, zonderIndel
  *
  * @return {number} aantal weggeschreven regels
  */
-function _schrijfOverzicht(bestand, regels) {
-  let tab = bestand.getSheetByName(TABBLAD_OVERZICHT);
+function _schrijfOverzicht(bestand, regels, tabbladnaam) {
+  let tab = bestand.getSheetByName(tabbladnaam);
   if (!tab) {
-    tab = bestand.insertSheet(TABBLAD_OVERZICHT);
+    tab = bestand.insertSheet(tabbladnaam);
   }
 
   if (tab.getLastRow() > 0) {
@@ -981,30 +1042,48 @@ function _schrijfOverzicht(bestand, regels) {
 
 function _schrijfTabblad(bestand, tabbladnaam, nieuweRijen, vandaag) {
   let tab = bestand.getSheetByName(tabbladnaam);
-  if (!tab) {
+  const nieuwTabblad = !tab;
+  if (nieuwTabblad) {
     tab = bestand.insertSheet(tabbladnaam);
+  }
+  // Een nieuw tabblad heeft 26 kolommen en de vorm van vóór ADR-022 was smaller;
+  // TEAM_KOLOMMEN is breder. Een bereik buiten het tabblad laat Apps Script falen.
+  if (tab.getMaxColumns() < TEAM_KOLOMMEN.length) {
+    tab.insertColumnsAfter(tab.getMaxColumns(), TEAM_KOLOMMEN.length - tab.getMaxColumns());
+  }
+  if (nieuwTabblad) {
     tab.getRange(1, 1, 1, TEAM_KOLOMMEN.length).setValues([TEAM_KOLOMMEN]);
   }
 
-  const bestaand = _leesTabblad(tab);
+  const gelezen = _leesTabblad(tab);
+  const bestaand = gelezen.rijen;
 
   if (moetTabbladOverslaan(bestaand.length, nieuweRijen.length)) {
-    return { aantal: bestaand.length, overgeslagen: true };
+    return { aantal: bestaand.length, overgeslagen: true, rijen: [] };
   }
 
   const rijen = behoudDefinitieveGroep(bestaand, nieuweRijen);
   rijen.forEach(function (rij) { rij.bijgewerkt_op = vandaag; });
 
+  // Oude vorm (van vóór ADR-022): de handmatige groepen zijn hierboven al ingelezen,
+  // nu de kopregel in de nieuwe vorm zetten. De nieuwe vorm is breder dan de oude.
+  if (gelezen.oudeVorm) {
+    tab.getRange(1, 1, 1, TEAM_KOLOMMEN.length).setValues([TEAM_KOLOMMEN]);
+  }
+
   if (tab.getLastRow() > 1) {
     tab.getRange(2, 1, tab.getLastRow() - 1, TEAM_KOLOMMEN.length).clearContent();
   }
   if (!rijen.length) {
-    return { aantal: 0, overgeslagen: false };
+    return { aantal: 0, overgeslagen: false, rijen: rijen };
   }
 
   const waarden = rijen.map(function (rij) {
     return TEAM_KOLOMMEN.map(function (kolom) {
       const waarde = rij[kolom];
+      if (kolom === 'cycli') {
+        return (waarde || []).join(',');
+      }
       return (waarde === undefined || waarde === null) ? '' : waarde;
     });
   });
@@ -1018,30 +1097,40 @@ function _schrijfTabblad(bestand, tabbladnaam, nieuweRijen, vandaag) {
 
   tab.getRange(2, 1, waarden.length, TEAM_KOLOMMEN.length).setValues(waarden);
 
-  return { aantal: rijen.length, overgeslagen: false };
+  return { aantal: rijen.length, overgeslagen: false, rijen: rijen };
 }
 
+/**
+ * @return {{rijen: Object[], oudeVorm: boolean}} oudeVorm = kopregel van vóór ADR-022;
+ *   de rijen hebben dan nog één kolom definitieve_groep (zie behoudDefinitieveGroep)
+ */
 function _leesTabblad(tab) {
   const laatste = tab.getLastRow();
   if (laatste < 1) {
-    return [];
+    return { rijen: [], oudeVorm: false };
   }
+
+  const kopregel = tab.getRange(1, 1, 1, TEAM_KOLOMMEN.length).getValues()[0];
+  const oudeVorm = isOudeKopregel(kopregel);
+  const kolommen = oudeVorm ? OUDE_TEAM_KOLOMMEN : TEAM_KOLOMMEN;
 
   // Kopregelcontrole (controleerKopregel staat in Sheet.gs): ook deze tabbladen worden
   // gelezen en geschreven op kolompositie, en een trainer kan er kolommen in verschuiven.
-  controleerKopregel(tab.getName(),
-    tab.getRange(1, 1, 1, TEAM_KOLOMMEN.length).getValues()[0], TEAM_KOLOMMEN);
-
-  if (laatste < 2) {
-    return [];
+  if (!oudeVorm) {
+    controleerKopregel(tab.getName(), kopregel, TEAM_KOLOMMEN);
   }
 
-  return tab.getRange(2, 1, laatste - 1, TEAM_KOLOMMEN.length).getValues().map(function (rij) {
+  if (laatste < 2) {
+    return { rijen: [], oudeVorm: oudeVorm };
+  }
+
+  const rijen = tab.getRange(2, 1, laatste - 1, kolommen.length).getValues().map(function (rij) {
     const object = {};
-    TEAM_KOLOMMEN.forEach(function (kolom, i) { object[kolom] = rij[i]; });
+    kolommen.forEach(function (kolom, i) { object[kolom] = rij[i]; });
     object.naam_slug = String(object.naam_slug || '');
     return object;
   });
+  return { rijen: rijen, oudeVorm: oudeVorm };
 }
 
 // Alleen voor `node --test`; Apps Script kent `module` niet en slaat dit over.
@@ -1073,6 +1162,10 @@ if (typeof module !== 'undefined') {
     voegCycliToe: voegCycliToe,
     deelInGroepenPerCyclus: deelInGroepenPerCyclus,
     TABBLADEN_OVERZICHT_PER_CYCLUS: TABBLADEN_OVERZICHT_PER_CYCLUS,
-    bouwGroepsoverzichtVoorCyclus: bouwGroepsoverzichtVoorCyclus
+    bouwGroepsoverzichtVoorCyclus: bouwGroepsoverzichtVoorCyclus,
+    OUDE_TEAM_KOLOMMEN: OUDE_TEAM_KOLOMMEN,
+    isOudeKopregel: isOudeKopregel,
+    moetTeamindelingOverslaan: moetTeamindelingOverslaan,
+    startdatumOrderregels: startdatumOrderregels
   };
 }
