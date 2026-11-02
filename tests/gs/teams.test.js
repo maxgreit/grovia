@@ -1066,3 +1066,78 @@ test('isOudeKopregel herkent een tabblad van vóór de indeling per cyclus', fun
   assert.strictEqual(isOudeKopregel(TEAM_KOLOMMEN), false);
   assert.strictEqual(isOudeKopregel([]), false);
 });
+
+// --- Overgang oude vorm: kopregel pas na de rijen (bevinding eindreview) ---
+
+const sheetGs = require('../../google-apps-script/deelnemers/Sheet.gs');
+global.controleerKopregel = sheetGs.controleerKopregel;
+global._forceerTekstKolommen = function () {};
+const { _schrijfTabblad } = require('../../google-apps-script/deelnemers/Teams.gs');
+
+function nepTabblad(rijen, opties) {
+  const cellen = rijen.map(function (r) { return r.slice(); });
+  let maxKolommen = opties.maxKolommen;
+  return {
+    cellen: cellen,
+    getName: function () { return 'Jong voetbal'; },
+    getLastRow: function () { return cellen.length; },
+    getMaxColumns: function () { return maxKolommen; },
+    insertColumnsAfter: function (na, aantal) { maxKolommen += aantal; },
+    getRange: function (rij, kolom, aantalRijen, aantalKolommen) {
+      return {
+        getValues: function () {
+          const uit = [];
+          for (let r = 0; r < aantalRijen; r++) {
+            const regel = [];
+            for (let k = 0; k < aantalKolommen; k++) {
+              regel.push(((cellen[rij - 1 + r] || [])[kolom - 1 + k]) || '');
+            }
+            uit.push(regel);
+          }
+          return uit;
+        },
+        setValues: function (waarden) {
+          if (rij > 1 && opties.faalBijRijen) {
+            throw new Error('tijdslimiet');
+          }
+          waarden.forEach(function (regel, r) {
+            cellen[rij - 1 + r] = cellen[rij - 1 + r] || [];
+            regel.forEach(function (w, k) { cellen[rij - 1 + r][kolom - 1 + k] = w; });
+          });
+        },
+        clearContent: function () {
+          for (let r = 0; r < aantalRijen; r++) {
+            for (let k = 0; k < aantalKolommen; k++) {
+              if (cellen[rij - 1 + r]) { cellen[rij - 1 + r][kolom - 1 + k] = ''; }
+            }
+          }
+        }
+      };
+    }
+  };
+}
+
+test('_schrijfTabblad: valt de run uit bij het schrijven van de rijen, dan blijft de oude kopregel staan', function () {
+  const oudeRij = OUDE_TEAM_KOLOMMEN.map(function (k) { return k === 'naam_slug' ? 'a' : (k === 'definitieve_groep' ? 'C2' : ''); });
+  const tab = nepTabblad([OUDE_TEAM_KOLOMMEN.slice(), oudeRij], { maxKolommen: 22, faalBijRijen: true });
+  const bestand = { getSheetByName: function () { return tab; } };
+
+  assert.throws(function () {
+    _schrijfTabblad(bestand, 'Jong voetbal', [{ naam_slug: 'a', cycli: ['C1'] }], '2026-11-02');
+  });
+  assert.strictEqual(isOudeKopregel(tab.cellen[0]), true);
+});
+
+test('_schrijfTabblad zet een tabblad in de oude vorm om naar de nieuwe vorm', function () {
+  const oudeRij = OUDE_TEAM_KOLOMMEN.map(function (k) { return k === 'naam_slug' ? 'a' : (k === 'definitieve_groep' ? 'C2' : ''); });
+  const tab = nepTabblad([OUDE_TEAM_KOLOMMEN.slice(), oudeRij], { maxKolommen: 22 });
+  const bestand = { getSheetByName: function () { return tab; } };
+
+  _schrijfTabblad(bestand, 'Jong voetbal', [{ naam_slug: 'a', cycli: ['C1', 'C3'] }], '2026-11-02');
+
+  assert.deepStrictEqual(tab.cellen[0].slice(0, TEAM_KOLOMMEN.length), TEAM_KOLOMMEN);
+  const rij = tab.cellen[1];
+  assert.strictEqual(rij[TEAM_KOLOMMEN.indexOf('definitieve_groep_c1')], 'C2');
+  assert.strictEqual(rij[TEAM_KOLOMMEN.indexOf('definitieve_groep_c2')], '');
+  assert.strictEqual(rij[TEAM_KOLOMMEN.indexOf('cycli')], 'C1,C3');
+});

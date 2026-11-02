@@ -1065,16 +1065,11 @@ function _schrijfTabblad(bestand, tabbladnaam, nieuweRijen, vandaag) {
   const rijen = behoudDefinitieveGroep(bestaand, nieuweRijen);
   rijen.forEach(function (rij) { rij.bijgewerkt_op = vandaag; });
 
-  // Oude vorm (van vóór ADR-022): de handmatige groepen zijn hierboven al ingelezen,
-  // nu de kopregel in de nieuwe vorm zetten. De nieuwe vorm is breder dan de oude.
-  if (gelezen.oudeVorm) {
-    tab.getRange(1, 1, 1, TEAM_KOLOMMEN.length).setValues([TEAM_KOLOMMEN]);
-  }
-
   if (tab.getLastRow() > 1) {
     tab.getRange(2, 1, tab.getLastRow() - 1, TEAM_KOLOMMEN.length).clearContent();
   }
   if (!rijen.length) {
+    _zetNieuweKopregel(tab, gelezen.oudeVorm);
     return { aantal: 0, overgeslagen: false, rijen: rijen };
   }
 
@@ -1096,8 +1091,20 @@ function _schrijfTabblad(bestand, tabbladnaam, nieuweRijen, vandaag) {
   _forceerTekstKolommen(tab, TEAM_KOLOMMEN, waarden.length);
 
   tab.getRange(2, 1, waarden.length, TEAM_KOLOMMEN.length).setValues(waarden);
+  _zetNieuweKopregel(tab, gelezen.oudeVorm);
 
   return { aantal: rijen.length, overgeslagen: false, rijen: rijen };
+}
+
+/**
+ * Oude vorm (van vóór ADR-022): de kopregel pas ná de rijen omzetten. Valt de run
+ * halverwege uit, dan leest de volgende run de oude rijen nog met de oude kopregel,
+ * in plaats van oude kolommen onder nieuwe namen (een datum als handmatige groep).
+ */
+function _zetNieuweKopregel(tab, oudeVorm) {
+  if (oudeVorm) {
+    tab.getRange(1, 1, 1, TEAM_KOLOMMEN.length).setValues([TEAM_KOLOMMEN]);
+  }
 }
 
 /**
@@ -1166,6 +1173,7 @@ if (typeof module !== 'undefined') {
     OUDE_TEAM_KOLOMMEN: OUDE_TEAM_KOLOMMEN,
     isOudeKopregel: isOudeKopregel,
     moetTeamindelingOverslaan: moetTeamindelingOverslaan,
-    startdatumOrderregels: startdatumOrderregels
+    startdatumOrderregels: startdatumOrderregels,
+    _schrijfTabblad: _schrijfTabblad
   };
 }
