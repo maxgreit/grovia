@@ -959,3 +959,33 @@ test('bouwSegmenten: zonder score gaat de scorereden voor op een onbekende cyclu
   const { zonderIndeling } = bouwSegmenten([deelnemer({ cycli: [] })], [], CONFIG, SEIZOEN);
   assert.strictEqual(zonderIndeling[0].reden, 'nog geen score bekend');
 });
+
+const { deelInGroepenPerCyclus } = require('../../google-apps-script/deelnemers/Teams.gs');
+
+function gerangschiktKind(slug, score, cycli) {
+  return { naam_slug: slug, totaalscore: score, cycli: cycli };
+}
+
+test('deelInGroepenPerCyclus verdeelt per cyclus alleen de kinderen van die cyclus', function () {
+  const gerangschikt = rangschik([
+    gerangschiktKind('a', 9, ['C1', 'C2']), gerangschiktKind('b', 8, ['C1']),
+    gerangschiktKind('c', 7, ['C1', 'C2']), gerangschiktKind('d', 6, ['C1'])
+  ]);
+  const uit = deelInGroepenPerCyclus(gerangschikt, ['C3', 'C2'], undefined);
+  const per = {};
+  uit.forEach(function (r) { per[r.naam_slug] = r; });
+
+  assert.deepStrictEqual(['a', 'b', 'c', 'd'].map(function (s) { return per[s].voorgestelde_groep_c1; }),
+    ['C3', 'C3', 'C2', 'C2']);
+  assert.strictEqual(per.a.voorgestelde_groep_c2, 'C3');
+  assert.strictEqual(per.c.voorgestelde_groep_c2, 'C2');
+  assert.strictEqual(per.b.voorgestelde_groep_c2, '');
+  assert.strictEqual(per.a.voorgestelde_groep_c3, '');
+  assert.strictEqual(per.d.ranking, 4);
+});
+
+test('deelInGroepenPerCyclus: segment zonder kinderen in een cyclus geeft geen fout', function () {
+  const uit = deelInGroepenPerCyclus(rangschik([gerangschiktKind('a', 5, ['C1'])]), ['C3', 'C2', 'C1'], 3);
+  assert.strictEqual(uit[0].voorgestelde_groep_c1, 'C3');
+  assert.strictEqual(uit[0].voorgestelde_groep_c3, '');
+});

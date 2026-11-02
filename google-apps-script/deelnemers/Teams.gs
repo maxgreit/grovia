@@ -481,6 +481,37 @@ function deelInGroepen(gerangschikt, groepsnamen, aantalGroepen) {
   return resultaat;
 }
 
+/**
+ * Verdeelt een gerangschikt segment per cyclus over de groepen: per cyclus alleen de
+ * kinderen die die cyclus hebben, met dezelfde groepsnamen en hetzelfde aantal groepen
+ * als deelInGroepen (ADR-022). Zet voorgestelde_groep_c1/_c2/_c3; leeg voor een cyclus
+ * die het kind niet heeft. De ranking blijft die van het hele segment.
+ *
+ * @param {Object[]} gerangschikt uitvoer van rangschik(), rijen met cycli
+ * @param {string[]} groepsnamen van STERK naar ZWAK
+ * @param {number|string[]} aantalGroepen zie deelInGroepen
+ * @return {Object[]}
+ */
+function deelInGroepenPerCyclus(gerangschikt, groepsnamen, aantalGroepen) {
+  const resultaat = (gerangschikt || []).map(function (d) { return Object.assign({}, d); });
+
+  CYCLI.forEach(function (cyclus) {
+    const veld = 'voorgestelde_groep_' + cyclus.toLowerCase();
+    const inCyclus = resultaat.filter(function (d) {
+      return (d.cycli || []).indexOf(cyclus) !== -1;
+    });
+    const groepPerSlug = {};
+    deelInGroepen(inCyclus, groepsnamen, aantalGroepen).forEach(function (d) {
+      groepPerSlug[String(d.naam_slug)] = d.voorgestelde_groep;
+    });
+    resultaat.forEach(function (d) {
+      d[veld] = groepPerSlug[String(d.naam_slug)] || '';
+    });
+  });
+
+  return resultaat;
+}
+
 function _teamRij(deelnemer, scoreRij, totaalscore) {
   const rij = {
     naam_slug:          deelnemer.naam_slug,
@@ -995,6 +1026,7 @@ if (typeof module !== 'undefined') {
     bepaalTeamSeizoen: bepaalTeamSeizoen,
     CYCLI: CYCLI,
     bepaalCycli: bepaalCycli,
-    voegCycliToe: voegCycliToe
+    voegCycliToe: voegCycliToe,
+    deelInGroepenPerCyclus: deelInGroepenPerCyclus
   };
 }
