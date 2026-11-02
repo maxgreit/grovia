@@ -834,6 +834,39 @@ function bouwGroepsoverzicht(blokken) {
   return regels;
 }
 
+/** Overzichtstabblad per cyclus. "cyclus N" en niet "CN": de groepen heten zelf C3/C2/C1. */
+const TABBLADEN_OVERZICHT_PER_CYCLUS = {
+  C1: 'Teamindeling cyclus 1',
+  C2: 'Teamindeling cyclus 2',
+  C3: 'Teamindeling cyclus 3'
+};
+
+/**
+ * Het groepsoverzicht van één cyclus: per blok alleen de kinderen met die cyclus, met
+ * hun groep in die cyclus. Hergebruikt bouwGroepsoverzicht voor de opmaak.
+ *
+ * @param {{titel: string, rijen: Object[]}[]} blokken per segment de rijen uit
+ *   deelInGroepenPerCyclus/behoudDefinitieveGroep
+ * @param {string} cyclus 'C1', 'C2' of 'C3'
+ * @return {Array[]} zie bouwGroepsoverzicht
+ */
+function bouwGroepsoverzichtVoorCyclus(blokken, cyclus) {
+  const achtervoegsel = '_' + String(cyclus).toLowerCase();
+  return bouwGroepsoverzicht((blokken || []).map(function (blok) {
+    return {
+      titel: blok.titel,
+      rijen: (blok.rijen || []).filter(function (rij) {
+        return (rij.cycli || []).indexOf(cyclus) !== -1;
+      }).map(function (rij) {
+        return Object.assign({}, rij, {
+          voorgestelde_groep: rij['voorgestelde_groep' + achtervoegsel] || '',
+          definitieve_groep:  rij['definitieve_groep' + achtervoegsel] || ''
+        });
+      })
+    };
+  }));
+}
+
 /**
  * Schrijft de indeling naar de werkboeken per vereniging.
  *
@@ -1038,6 +1071,8 @@ if (typeof module !== 'undefined') {
     CYCLI: CYCLI,
     bepaalCycli: bepaalCycli,
     voegCycliToe: voegCycliToe,
-    deelInGroepenPerCyclus: deelInGroepenPerCyclus
+    deelInGroepenPerCyclus: deelInGroepenPerCyclus,
+    TABBLADEN_OVERZICHT_PER_CYCLUS: TABBLADEN_OVERZICHT_PER_CYCLUS,
+    bouwGroepsoverzichtVoorCyclus: bouwGroepsoverzichtVoorCyclus
   };
 }

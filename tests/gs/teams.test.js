@@ -1006,3 +1006,33 @@ test('deelInGroepenPerCyclus: segment zonder kinderen in een cyclus geeft geen f
   assert.strictEqual(uit[0].voorgestelde_groep_c1, 'C3');
   assert.strictEqual(uit[0].voorgestelde_groep_c3, '');
 });
+
+const { bouwGroepsoverzichtVoorCyclus, TABBLADEN_OVERZICHT_PER_CYCLUS } =
+  require('../../google-apps-script/deelnemers/Teams.gs');
+
+test('TABBLADEN_OVERZICHT_PER_CYCLUS noemt de tabbladen naar de cyclus', function () {
+  assert.deepStrictEqual(TABBLADEN_OVERZICHT_PER_CYCLUS, {
+    C1: 'Teamindeling cyclus 1', C2: 'Teamindeling cyclus 2', C3: 'Teamindeling cyclus 3'
+  });
+});
+
+test('bouwGroepsoverzichtVoorCyclus toont alleen de kinderen van die cyclus', function () {
+  const blokken = [{ titel: 'Jong voetbal', rijen: [
+    { naam_kind: 'Alleen C1', totaalscore: 5, cycli: ['C1'], voorgestelde_groep_c1: 'C3' },
+    { naam_kind: 'C1 en C2', totaalscore: 4, cycli: ['C1', 'C2'],
+      voorgestelde_groep_c1: 'C2', voorgestelde_groep_c2: 'C2', definitieve_groep_c2: 'C3' }
+  ] }];
+
+  const c1 = bouwGroepsoverzichtVoorCyclus(blokken, 'C1');
+  const c2 = bouwGroepsoverzichtVoorCyclus(blokken, 'C2');
+
+  assert.ok(c1.some(function (r) { return r[0] === 'Alleen C1'; }));
+  assert.ok(!c2.some(function (r) { return r[0] === 'Alleen C1'; }));
+  assert.deepStrictEqual(c2.filter(function (r) { return r[0] === 'C1 en C2'; })[0], ['C1 en C2', 'C3', 4],
+    'definitieve groep wint van het voorstel');
+});
+
+test('bouwGroepsoverzichtVoorCyclus: blok zonder kinderen in die cyclus levert geen titel', function () {
+  const blokken = [{ titel: 'Oud keeper', rijen: [{ naam_kind: 'X', cycli: ['C1'], voorgestelde_groep_c1: 'C3' }] }];
+  assert.deepStrictEqual(bouwGroepsoverzichtVoorCyclus(blokken, 'C3'), []);
+});
