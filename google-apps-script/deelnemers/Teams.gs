@@ -572,26 +572,37 @@ const TABBLAD_ZONDER_INDELING = 'Zonder indeling';
 const TABBLAD_OVERZICHT = 'Teamindeling';
 
 /**
- * Neemt de handmatig ingevulde definitieve_groep over uit wat er al in het tabblad
- * stond.
+ * Neemt de handmatig ingevulde definitieve_groep_c1/_c2/_c3 over uit wat er al in het
+ * tabblad stond, per cyclus (ADR-022).
  *
  * Matchen gebeurt op naam_slug en NOOIT op rijnummer: de volgorde verandert zodra
  * scores wijzigen of er een kind bijkomt, dus een rijnummer verwijst na een
  * herberekening naar iemand anders.
  *
+ * Overgang: een bestaande rij in de oude vorm (één kolom definitieve_groep, van vóór
+ * de indeling per cyclus) gold voor het hele seizoen en wordt daarom overgenomen in
+ * elke cyclus die het kind nu heeft. Een groep voor een cyclus die het kind niet (meer)
+ * heeft, vervalt.
+ *
  * @param {Object[]} bestaandeRijen wat er nu in het tabblad staat
- * @param {Object[]} nieuweRijen de nieuw berekende indeling
- * @return {Object[]} nieuweRijen, aangevuld met definitieve_groep
+ * @param {Object[]} nieuweRijen de nieuw berekende indeling, met cycli
+ * @return {Object[]} nieuweRijen, aangevuld met definitieve_groep_c1/_c2/_c3
  */
 function behoudDefinitieveGroep(bestaandeRijen, nieuweRijen) {
-  const definitief = {};
+  const bestaandPerSlug = {};
   (bestaandeRijen || []).forEach(function (rij) {
-    definitief[String(rij.naam_slug)] = String(rij.definitieve_groep || '');
+    bestaandPerSlug[String(rij.naam_slug)] = rij;
   });
 
   return (nieuweRijen || []).map(function (rij) {
     const kopie = Object.assign({}, rij);
-    kopie.definitieve_groep = definitief[String(rij.naam_slug)] || '';
+    const bestaand = bestaandPerSlug[String(rij.naam_slug)] || {};
+    const oudeVorm = String(bestaand.definitieve_groep || '');
+    CYCLI.forEach(function (cyclus) {
+      const veld = 'definitieve_groep_' + cyclus.toLowerCase();
+      const heeftCyclus = (rij.cycli || []).indexOf(cyclus) !== -1;
+      kopie[veld] = heeftCyclus ? (String(bestaand[veld] || '') || oudeVorm) : '';
+    });
     return kopie;
   });
 }

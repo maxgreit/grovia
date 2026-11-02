@@ -251,36 +251,53 @@ test('SEGMENT_TABBLADEN dekt alle vier de combinaties', function () {
   assert.strictEqual(SEGMENT_TABBLADEN['oud|Keeper'], 'Oud keeper');
 });
 
-test('behoudDefinitieveGroep neemt de handmatige groep over op naam_slug', function () {
+test('behoudDefinitieveGroep neemt de handmatige groep per cyclus over op naam_slug', function () {
   const bestaand = [
-    { naam_slug: 'a', definitieve_groep: 'C1' },
-    { naam_slug: 'b', definitieve_groep: '' }
+    { naam_slug: 'a', definitieve_groep_c2: 'C3' },
+    { naam_slug: 'b', definitieve_groep_c2: '' }
   ];
   const nieuw = [
-    { naam_slug: 'b', voorgestelde_groep: 'C2' },
-    { naam_slug: 'a', voorgestelde_groep: 'C3' }
+    { naam_slug: 'b', cycli: ['C1', 'C2'], voorgestelde_groep_c2: 'C2' },
+    { naam_slug: 'a', cycli: ['C1', 'C2'], voorgestelde_groep_c2: 'C2' }
   ];
 
   const resultaat = behoudDefinitieveGroep(bestaand, nieuw);
 
-  assert.strictEqual(resultaat[1].definitieve_groep, 'C1', 'match op naam, niet op rijnummer');
-  assert.strictEqual(resultaat[0].definitieve_groep, '');
+  assert.strictEqual(resultaat[1].definitieve_groep_c2, 'C3', 'match op naam, niet op rijnummer');
+  assert.strictEqual(resultaat[1].definitieve_groep_c1, '');
+  assert.strictEqual(resultaat[0].definitieve_groep_c2, '');
 });
 
 test('behoudDefinitieveGroep laat een nieuw kind zonder definitieve groep', function () {
-  const resultaat = behoudDefinitieveGroep([], [{ naam_slug: 'nieuw', voorgestelde_groep: 'C2' }]);
+  const resultaat = behoudDefinitieveGroep([], [{ naam_slug: 'nieuw', cycli: ['C1'] }]);
 
-  assert.strictEqual(resultaat[0].definitieve_groep, '');
+  assert.strictEqual(resultaat[0].definitieve_groep_c1, '');
 });
 
 test('behoudDefinitieveGroep raakt het voorstel niet aan', function () {
-  const bestaand = [{ naam_slug: 'a', definitieve_groep: 'C1', voorgestelde_groep: 'C1' }];
-  const nieuw = [{ naam_slug: 'a', voorgestelde_groep: 'C3' }];
+  const bestaand = [{ naam_slug: 'a', definitieve_groep_c1: 'C1', voorgestelde_groep_c1: 'C1' }];
+  const nieuw = [{ naam_slug: 'a', cycli: ['C1'], voorgestelde_groep_c1: 'C3' }];
 
   const resultaat = behoudDefinitieveGroep(bestaand, nieuw);
 
-  assert.strictEqual(resultaat[0].voorgestelde_groep, 'C3');
-  assert.strictEqual(resultaat[0].definitieve_groep, 'C1');
+  assert.strictEqual(resultaat[0].voorgestelde_groep_c1, 'C3');
+  assert.strictEqual(resultaat[0].definitieve_groep_c1, 'C1');
+});
+
+test('behoudDefinitieveGroep: oude vorm geldt voor elke cyclus die het kind nu heeft', function () {
+  const resultaat = behoudDefinitieveGroep(
+    [{ naam_slug: 'a', definitieve_groep: 'C1' }], [{ naam_slug: 'a', cycli: ['C2'] }]);
+
+  assert.strictEqual(resultaat[0].definitieve_groep_c2, 'C1');
+  assert.strictEqual(resultaat[0].definitieve_groep_c1, '');
+  assert.strictEqual(resultaat[0].definitieve_groep_c3, '');
+});
+
+test('behoudDefinitieveGroep: groep voor een cyclus die het kind niet meer heeft vervalt', function () {
+  const resultaat = behoudDefinitieveGroep(
+    [{ naam_slug: 'a', definitieve_groep_c1: 'C3' }], [{ naam_slug: 'a', cycli: ['C2'] }]);
+
+  assert.strictEqual(resultaat[0].definitieve_groep_c1, '');
 });
 
 const { moetTabbladOverslaan, verenigingenZonderWerkboek } =
