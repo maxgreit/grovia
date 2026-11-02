@@ -225,6 +225,13 @@ function bouwSegmenten(deelnemers, scoreRijen, config, seizoen) {
       return;
     }
 
+    // Na de score, zodat een kind zonder score die (echte) reden houdt. Zonder bekende
+    // cyclus is niet te zeggen in welke indeling het kind hoort (ADR-022).
+    if (!(deelnemer.cycli || []).length) {
+      zonderIndeling.push(_zonderIndeling(deelnemer, scoreRij, totaalscore, 'cyclus onbekend'));
+      return;
+    }
+
     const leeftijd = bepaalLeeftijdsgroep(
       deelnemer.geboortedatum_kind, deelnemer.rol, grenzen, deelnemer.vereniging);
     if (!leeftijd) {
@@ -481,7 +488,8 @@ function _teamRij(deelnemer, scoreRij, totaalscore) {
     geboortedatum_kind: deelnemer.geboortedatum_kind,
     club:               deelnemer.club,
     team:               deelnemer.team,
-    totaalscore:        totaalscore
+    totaalscore:        totaalscore,
+    cycli:              (deelnemer.cycli || []).slice()
   };
   SCORE_KOLOMMEN.forEach(function (kolom) {
     rij[kolom] = scoreRij ? scoreRij[kolom] : '';

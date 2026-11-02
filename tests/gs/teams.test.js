@@ -36,7 +36,9 @@ function deelnemer(overschrijf) {
   return Object.assign({
     seizoen: SEIZOEN,
     naam_slug: 'kind-een', naam_kind: 'Kind Een', vereniging: 'KA', rol: 'Speler',
-    geboortedatum_kind: '2015-03-01', club: 'VV Test', team: 'JO11-1'
+    geboortedatum_kind: '2015-03-01', club: 'VV Test', team: 'JO11-1',
+    // Sinds ADR-022 hoort een kind alleen in de indeling met een bekende cyclus.
+    cycli: ['C1', 'C2', 'C3']
   }, overschrijf || {});
 }
 
@@ -937,4 +939,23 @@ test('voegCycliToe zet cycli op een kopie en laat de invoer ongemoeid', function
   assert.deepStrictEqual(uit[0].cycli, ['C1']);
   assert.deepStrictEqual(uit[1].cycli, []);
   assert.strictEqual(invoer[0].cycli, undefined);
+});
+
+test('bouwSegmenten: kind zonder cyclus gaat naar Zonder indeling met reden cyclus onbekend', function () {
+  const { segmenten, zonderIndeling } = bouwSegmenten(
+    [deelnemer({ cycli: [] })], [scoreRij({ naam_slug: 'kind-een' })], CONFIG, SEIZOEN);
+  assert.deepStrictEqual(segmenten, {});
+  assert.strictEqual(zonderIndeling.length, 1);
+  assert.strictEqual(zonderIndeling[0].reden, 'cyclus onbekend');
+});
+
+test('bouwSegmenten: segmentrij draagt de cycli van het kind', function () {
+  const { segmenten } = bouwSegmenten(
+    [deelnemer({ cycli: ['C2'] })], [scoreRij({ naam_slug: 'kind-een' })], CONFIG, SEIZOEN);
+  assert.deepStrictEqual(segmenten['KA|jong|Speler'][0].cycli, ['C2']);
+});
+
+test('bouwSegmenten: zonder score gaat de scorereden voor op een onbekende cyclus', function () {
+  const { zonderIndeling } = bouwSegmenten([deelnemer({ cycli: [] })], [], CONFIG, SEIZOEN);
+  assert.strictEqual(zonderIndeling[0].reden, 'nog geen score bekend');
 });
