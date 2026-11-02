@@ -894,3 +894,47 @@ test('bepaalLeeftijdsgroep behandelt een tekstdatum yyyy-MM-dd en een Date-objec
     bepaalLeeftijdsgroep(new Date(2016, 0, 1), 'Speler', GRENZEN)
   );
 });
+
+// --- Teamindeling per cyclus (ADR-022) ---
+
+const { bepaalInschrijvingType } = require('../../google-apps-script/deelnemers/Financieel.gs');
+global.bepaalInschrijvingType = bepaalInschrijvingType;
+const { bepaalCycli, voegCycliToe } = require('../../google-apps-script/deelnemers/Teams.gs');
+
+const FASES = {
+  'cyclus-1': 'C1', 'cyclus-2': 'C2', 'cyclus-3': 'C3',
+  'seizoenkaart-zonder-tenue': 'SZT', 'seizoenkaart-inclusief-tenue': 'SMT'
+};
+
+function regel(orderId, inschrijving) {
+  return { order_id: orderId, inschrijving: inschrijving };
+}
+
+test('bepaalCycli leest de cycli uit de regels van de eigen orders', function () {
+  const regels = [regel('1100', 'cyclus-1'), regel('1600', 'cyclus-2'), regel('1700', 'cyclus-3')];
+  assert.deepStrictEqual(bepaalCycli(['1100', '1600'], regels, FASES), ['C1', 'C2']);
+});
+
+test('bepaalCycli: een seizoenkaart geldt voor alle drie de cycli', function () {
+  assert.deepStrictEqual(
+    bepaalCycli(['1200'], [regel('1200', 'seizoenkaart-zonder-tenue')], FASES), ['C1', 'C2', 'C3']);
+});
+
+test('bepaalCycli: C1 plus seizoenkaart geeft geen dubbelingen', function () {
+  const regels = [regel('1100', 'cyclus-1'), regel('1200', 'seizoenkaart-inclusief-tenue')];
+  assert.deepStrictEqual(bepaalCycli(['1100', '1200'], regels, FASES), ['C1', 'C2', 'C3']);
+});
+
+test('bepaalCycli: corrupt order-ID of onbekende inschrijving geeft geen cyclus', function () {
+  const regels = [regel('935', 'cyclus-1'), regel('1300', 'strippenkaart-5')];
+  assert.deepStrictEqual(bepaalCycli(['935.9359351147'], regels, FASES), []);
+  assert.deepStrictEqual(bepaalCycli(['1300'], regels, FASES), []);
+});
+
+test('voegCycliToe zet cycli op een kopie en laat de invoer ongemoeid', function () {
+  const invoer = [{ naam_slug: 'a', order_ids: ['1100'] }, { naam_slug: 'b', order_ids: [] }];
+  const uit = voegCycliToe(invoer, [regel('1100', 'cyclus-1')], FASES);
+  assert.deepStrictEqual(uit[0].cycli, ['C1']);
+  assert.deepStrictEqual(uit[1].cycli, []);
+  assert.strictEqual(invoer[0].cycli, undefined);
+});

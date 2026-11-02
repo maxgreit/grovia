@@ -303,6 +303,64 @@ function teamSeizoenVanDeelnemer(deelnemer) {
     : String(deelnemer.seizoen || '');
 }
 
+const CYCLI = ['C1', 'C2', 'C3'];
+
+/**
+ * De cycli waarvoor een kind ingeschreven staat, uit de orderregels van zijn eigen
+ * orders (pa_inschrijving, vertaald met bepaalInschrijvingType in Financieel.gs). Een
+ * seizoenkaart geldt voor alle drie. Koppelen op order-ID en niet op naam, zodat een
+ * anders gespelde naam niet uitmaakt (ADR-022).
+ *
+ * @param {string[]} orderIds order_ids van de Deelnemers-rij
+ * @param {Object[]} regels orderregels uit haalOrderRegels() {order_id, inschrijving}
+ * @param {Object} fases mapping.fases uit Config (slug -> fasecode)
+ * @return {string[]} deelverzameling van CYCLI, in vaste volgorde
+ */
+function bepaalCycli(orderIds, regels, fases) {
+  return _cycliUitRegels(orderIds, _regelsPerOrder(regels), fases);
+}
+
+/**
+ * Zet `cycli` op een kopie van elke deelnemer. Bouwt de order-index één keer.
+ *
+ * @param {Object[]} deelnemers rijen uit leesDeelnemers()
+ * @param {Object[]} regels orderregels uit haalOrderRegels()
+ * @param {Object} fases mapping.fases uit Config
+ * @return {Object[]}
+ */
+function voegCycliToe(deelnemers, regels, fases) {
+  const perOrder = _regelsPerOrder(regels);
+  return (deelnemers || []).map(function (deelnemer) {
+    return Object.assign({}, deelnemer, {
+      cycli: _cycliUitRegels(deelnemer.order_ids, perOrder, fases)
+    });
+  });
+}
+
+function _regelsPerOrder(regels) {
+  const perOrder = {};
+  (regels || []).forEach(function (regel) {
+    const id = String(regel.order_id);
+    (perOrder[id] = perOrder[id] || []).push(regel);
+  });
+  return perOrder;
+}
+
+function _cycliUitRegels(orderIds, perOrder, fases) {
+  const gevonden = {};
+  (orderIds || []).forEach(function (id) {
+    (perOrder[String(id)] || []).forEach(function (regel) {
+      const type = bepaalInschrijvingType(regel.inschrijving, fases || {});
+      if (type === 'SEIZOENKAART') {
+        CYCLI.forEach(function (cyclus) { gevonden[cyclus] = true; });
+      } else if (CYCLI.indexOf(type) !== -1) {
+        gevonden[type] = true;
+      }
+    });
+  });
+  return CYCLI.filter(function (cyclus) { return gevonden[cyclus]; });
+}
+
 /**
  * Zet de telling van afwijkende seizoenen om in regels voor het runlog.
  *
@@ -926,6 +984,9 @@ if (typeof module !== 'undefined') {
     bouwGroepsoverzicht: bouwGroepsoverzicht,
     TABBLAD_OVERZICHT: TABBLAD_OVERZICHT,
     seizoenWaarschuwingen: seizoenWaarschuwingen,
-    bepaalTeamSeizoen: bepaalTeamSeizoen
+    bepaalTeamSeizoen: bepaalTeamSeizoen,
+    CYCLI: CYCLI,
+    bepaalCycli: bepaalCycli,
+    voegCycliToe: voegCycliToe
   };
 }
