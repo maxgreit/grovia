@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Wat er nodig is — Grovia (concept)</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #fffdfb;
+  --page: #f8f6f2;
+  --surface: #f3f0ea;
+  --border: #ece8e1;
+  --border-strong: #e0dcd3;
+  --text: #2a2c22;
+  --text-strong: #171A09;
+  --muted: #74706a;
+  --accent: #FF5C00;
+  --accent-strong: #E63812;
+  --accent-soft: #fff1e8;
+  --olive: #454B1B;
+  --olive-strong: #2C3011;
+  --olive-soft: #f0f1e4;
+  --signal-bg: #fde8e4; --signal-text: #a3290f;
+  --warn-bg: #fbf1dd; --warn-text: #7a5a12;
+  --success-bg: #e5f4ea; --success-text: #1e6b3a;
+  --info-bg: #eaeefb; --info-text: #34477a;
+  --radius-md: 8px; --radius-lg: 14px;
+  --shadow-xs: 0 1px 2px rgba(23, 26, 9, .05);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: "Figtree", system-ui, sans-serif; font-size: 15px; line-height: 1.55; color: var(--text); background: var(--page); }
+a { color: inherit; }
+h1, h2, h3 { color: var(--text-strong); letter-spacing: -.01em; }
+
+.site { background: var(--olive); color: #fff; }
+.site-inner { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
+.site-inner img { height: 42px; display: block; }
+.site-inner .concept { margin-left: auto; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--olive-strong); background: #fff; padding: 3px 8px; border-radius: 999px; text-decoration: none; }
+
+.hero { max-width: 1120px; margin: 0 auto; padding: 36px 16px 8px; }
+.hero .eyebrow { color: var(--accent-strong); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.hero h1 { font-size: 34px; margin: 6px 0 8px; line-height: 1.15; }
+.hero p { max-width: 720px; color: var(--muted); margin: 0; font-size: 17px; }
+
+.toc { position: sticky; top: 0; z-index: 5; background: rgba(248,246,242,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--border); }
+.toc-inner { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 6px; overflow-x: auto; }
+.toc a { white-space: nowrap; text-decoration: none; padding: 6px 12px; border-radius: 999px; font-size: 14px; color: var(--muted); }
+.toc a:hover { background: var(--surface); color: var(--text-strong); }
+
+main { max-width: 1120px; margin: 0 auto; padding: 8px 16px 80px; }
+section { padding-top: 36px; scroll-margin-top: 56px; }
+section > h2 { font-size: 24px; margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px; }
+section > h2 .n { color: var(--accent); font-size: 15px; font-weight: 700; }
+section > p.lead { color: var(--muted); margin: 0 0 18px; max-width: 760px; }
+
+.card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); padding: 20px; min-width: 0; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.grid { display: grid; gap: 16px; }
+.cols-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.cols-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+.seg { display: inline-flex; background: var(--surface); border-radius: var(--radius-md); padding: 3px; gap: 2px; margin-bottom: 14px; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 6px; color: var(--muted); font: inherit; cursor: pointer; }
+.seg button.active { background: var(--paper); color: var(--text-strong); box-shadow: var(--shadow-xs); font-weight: 600; }
+.diagram { overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+svg text { font-family: inherit; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.tone-success { background: var(--success-bg); color: var(--success-text); }
+.tone-warn { background: var(--warn-bg); color: var(--warn-text); }
+.tone-signal { background: var(--signal-bg); color: var(--signal-text); }
+.tone-info { background: var(--info-bg); color: var(--info-text); }
+.tone-olive { background: var(--olive-soft); color: var(--olive-strong); }
+.tone-accent { background: var(--accent-soft); color: var(--accent-strong); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--paper); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 10px 14px; background: var(--surface); white-space: nowrap; }
+td { padding: 12px 14px; border-top: 1px solid var(--border); vertical-align: top; }
+td small { display: block; color: var(--muted); font-size: 13px; }
+td.arrow { color: var(--accent); font-weight: 700; padding-left: 0; padding-right: 0; text-align: center; }
+tr.group td { background: var(--page); font-weight: 600; color: var(--olive-strong); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; padding: 8px 14px; }
+
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.tbl { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.tbl h4 { margin: 0; padding: 8px 12px; font-size: 14px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #fff; }
+.tbl ul { list-style: none; margin: 0; padding: 8px 12px 10px; font-size: 13px; }
+.tbl li { padding: 2px 0; display: flex; gap: 6px; }
+.tbl li code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: var(--text-strong); }
+.tbl li span { color: var(--muted); }
+.tbl .k { color: var(--accent-strong); font-weight: 700; font-size: 11px; }
+.dom-klant h4 { background: var(--olive); }
+.dom-geld h4 { background: var(--accent-strong); }
+.dom-les h4 { background: #8a6d1d; }
+.dom-test h4 { background: #4d5a7a; }
+
+.wp-list { display: grid; gap: 10px; }
+.wp { display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: start; background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; }
+.wp .id { font-weight: 700; color: var(--accent-strong); font-size: 15px; }
+.wp b { color: var(--text-strong); }
+.wp small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+.blokken { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.blok { border-top: 4px solid var(--olive); }
+.blok.a { border-top-color: var(--accent); }
+.blok.c { border-top-color: #8a6d1d; }
+.blok .when { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.blok h3 { font-size: 18px; }
+
+ul.clean { margin: 0; padding-left: 18px; }
+ul.clean li { margin: 4px 0; }
+.note { font-size: 14px; border-radius: var(--radius-md); padding: 12px 14px; }
+
+@media (max-width: 640px) {
+  .hero h1 { font-size: 27px; }
+  .hero p { font-size: 16px; }
+  section > h2 { font-size: 21px; }
+}
+</style>
+</head>
+<body>
+<header class="site"><div class="site-inner"><img src="logogroviawit-600x445.webp" alt="Grovia"><a class="concept" href="index.html">Concept · alle onderdelen</a></div></header>
+
+<div class="hero">
+  <div class="eyebrow">Stap 3 · wat er nodig is</div>
+  <h1>Van cycli en een spreadsheet naar abonnementen en een eigen beheeromgeving</h1>
+  <p>Wat er verandert, wat er gebouwd moet worden en in welke volgorde. De winkel en de omgeving voor ouders blijven in WooCommerce. De administratie verhuist van de Google Sheet naar een database met een beheerapp.</p>
+</div>
+
+<nav class="toc"><div class="toc-inner">
+  <a href="#opzet">1 · Opzet nu en straks</a>
+  <a href="#database">2 · Database</a>
+  <a href="#omzetten">3 · Systemen omzetten</a>
+  <a href="#woocommerce">4 · WooCommerce</a>
+  <a href="#werk">5 · Werkpakketten en volgorde</a>
+  <a href="#veiligheid">6 · Veiligheid en privacy</a>
+  <a href="#hergebruik">7 · Hergebruik</a>
+  <a href="#risico">8 · Risico's en open punten</a>
+</div></nav>
+
+<main>
+
+<!-- 1. Opzet -->
+<section id="opzet">
+  <h2><span class="n">1</span>Opzet nu en straks</h2>
+  <p class="lead">Nu is de Google Sheet het hart: elke ochtend om 07:00 haalt een script de orders op, rekent alles door en roept de koppelingen aan. Straks is dat een database op Azure, die WooCommerce meteen op de hoogte houdt.</p>
+  <div class="card">
+    <div class="seg" role="tablist"><button class="active" data-d="straks" onclick="toonDiagram('straks')">Straks</button><button data-d="nu" onclick="toonDiagram('nu')">Nu</button></div>
+    <div class="diagram" id="d-straks">
+      <svg viewBox="0 0 1000 470" role="img" aria-label="Nieuwe opzet">
+        <defs>
+          <marker id="pijl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#9b968d"/></marker>
+          <marker id="pijlO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#FF5C00"/></marker>
+        </defs>
+        <!-- mensen -->
+        <rect x="20" y="70" width="140" height="64" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="90" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#171A09">Ouders</text>
+        <text x="90" y="118" text-anchor="middle" font-size="12" fill="#74706a">telefoon of laptop</text>
+        <rect x="20" y="330" width="140" height="78" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="90" y="358" text-anchor="middle" font-size="15" font-weight="700" fill="#171A09">Grovia</text>
+        <text x="90" y="378" text-anchor="middle" font-size="12" fill="#74706a">Berry · Jeffry</text>
+        <text x="90" y="394" text-anchor="middle" font-size="12" fill="#74706a">trainers</text>
+        <!-- WordPress -->
+        <rect x="200" y="30" width="240" height="210" rx="12" fill="#f0f1e4" stroke="#454B1B"/>
+        <text x="216" y="56" font-size="15" font-weight="700" fill="#2C3011">WordPress + WooCommerce</text>
+        <g font-size="13" fill="#2a2c22">
+          <rect x="216" y="70" width="208" height="32" rx="6" fill="#fff"/><text x="228" y="91">Webshop en checkout</text>
+          <rect x="216" y="108" width="208" height="32" rx="6" fill="#fff"/><text x="228" y="129">Abonnementen (Subscriptions)</text>
+          <rect x="216" y="146" width="208" height="32" rx="6" fill="#fff"/><text x="228" y="167">Mijn account + kindprofielen</text>
+          <rect x="216" y="184" width="208" height="32" rx="6" fill="#fff"/><text x="228" y="205">FunnelKit · mail en WhatsApp</text>
+        </g>
+        <rect x="200" y="290" width="240" height="56" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="216" y="314" font-size="14" font-weight="700" fill="#171A09">Mollie</text>
+        <text x="216" y="332" font-size="12" fill="#74706a">iDEAL en automatische incasso</text>
+        <!-- Platform -->
+        <rect x="480" y="30" width="270" height="380" rx="12" fill="#fff1e8" stroke="#FF5C00"/>
+        <text x="496" y="56" font-size="15" font-weight="700" fill="#E63812">Grovia-platform (Azure)</text>
+        <rect x="496" y="74" width="238" height="70" rx="8" fill="#fff" stroke="#f3c7ae"/>
+        <text x="510" y="98" font-size="14" font-weight="700" fill="#171A09">API + geplande taken</text>
+        <text x="510" y="116" font-size="12" fill="#74706a">sync, herinneringen, verrekening,</text>
+        <text x="510" y="132" font-size="12" fill="#74706a">zomerstop, teamindeling</text>
+        <rect x="496" y="170" width="238" height="70" rx="8" fill="#fff" stroke="#f3c7ae"/>
+        <text x="510" y="194" font-size="14" font-weight="700" fill="#171A09">Azure SQL-database</text>
+        <text x="510" y="212" font-size="12" fill="#74706a">kinderen, abonnementen, lessen,</text>
+        <text x="510" y="228" font-size="12" fill="#74706a">betalingen, scores</text>
+        <rect x="496" y="300" width="238" height="90" rx="8" fill="#fff" stroke="#f3c7ae"/>
+        <text x="510" y="324" font-size="14" font-weight="700" fill="#171A09">Beheerapp</text>
+        <text x="510" y="342" font-size="12" fill="#74706a">dashboard, abonnementen, lessen,</text>
+        <text x="510" y="358" font-size="12" fill="#74706a">financieel, klantenservice</text>
+        <text x="510" y="374" font-size="12" fill="#74706a">login met 2FA en rollen</text>
+        <!-- extern -->
+        <rect x="790" y="30" width="190" height="96" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="804" y="54" font-size="14" font-weight="700" fill="#171A09">Azure Functions</text>
+        <text x="804" y="72" font-size="12" fill="#74706a">bestaand, blijven werken:</text>
+        <text x="804" y="88" font-size="12" fill="#74706a">Ixly, herinneringsmail,</text>
+        <text x="804" y="104" font-size="12" fill="#74706a">WhatsApp</text>
+        <rect x="790" y="160" width="190" height="50" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="804" y="190" font-size="14" font-weight="700" fill="#171A09">Ixly-assessments</text>
+        <rect x="790" y="240" width="190" height="56" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="804" y="264" font-size="14" font-weight="700" fill="#171A09">Google Forms</text>
+        <text x="804" y="282" font-size="12" fill="#74706a">Action Type-test</text>
+        <!-- pijlen -->
+        <g fill="none" stroke="#9b968d" stroke-width="1.6">
+          <path d="M160 102 H196" marker-end="url(#pijl)"/>
+          <path d="M320 240 V286" marker-end="url(#pijl)"/>
+          <path d="M160 369 H492" marker-end="url(#pijl)"/>
+          <path d="M734 109 H786 V90" marker-end="url(#pijl)"/>
+          <path d="M885 126 V156" marker-end="url(#pijl)"/>
+          <path d="M790 268 H760 V128 H738" marker-end="url(#pijl)"/>
+          <path d="M615 144 V166" marker-end="url(#pijl)"/>
+          <path d="M615 240 V296" marker-end="url(#pijl)" marker-start="url(#pijl)"/>
+        </g>
+        <g fill="none" stroke="#FF5C00" stroke-width="2">
+          <path d="M440 110 H492" marker-end="url(#pijlO)"/>
+          <path d="M492 132 H444" marker-end="url(#pijlO)"/>
+        </g>
+        <g font-size="11" fill="#E63812" font-weight="600">
+          <text x="446" y="103">webhooks</text>
+          <text x="446" y="148">korting,</text>
+          <text x="446" y="161">betaaldatum</text>
+        </g>
+        <text x="330" y="270" font-size="11" fill="#74706a">incasso</text>
+      </svg>
+    </div>
+    <div class="diagram" id="d-nu" hidden>
+      <svg viewBox="0 0 1000 470" role="img" aria-label="Huidige opzet">
+        <defs>
+          <marker id="pijl2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#9b968d"/></marker>
+        </defs>
+        <rect x="20" y="70" width="140" height="64" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="90" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#171A09">Ouders</text>
+        <text x="90" y="118" text-anchor="middle" font-size="12" fill="#74706a">bestellen als gast</text>
+        <rect x="20" y="330" width="140" height="78" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="90" y="358" text-anchor="middle" font-size="15" font-weight="700" fill="#171A09">Grovia</text>
+        <text x="90" y="378" text-anchor="middle" font-size="12" fill="#74706a">Berry · Jeffry</text>
+        <text x="90" y="394" text-anchor="middle" font-size="12" fill="#74706a">trainers</text>
+        <rect x="200" y="30" width="240" height="210" rx="12" fill="#f0f1e4" stroke="#454B1B"/>
+        <text x="216" y="56" font-size="15" font-weight="700" fill="#2C3011">WordPress + WooCommerce</text>
+        <g font-size="13" fill="#2a2c22">
+          <rect x="216" y="70" width="208" height="32" rx="6" fill="#fff"/><text x="228" y="91">Webshop: cyclus 1, 2, 3</text>
+          <rect x="216" y="108" width="208" height="32" rx="6" fill="#fde8e4"/><text x="228" y="129" fill="#a3290f">Naam kind elke keer getypt</text>
+          <rect x="216" y="146" width="208" height="32" rx="6" fill="#fff"/><text x="228" y="167">Plugins: tags en router</text>
+          <rect x="216" y="184" width="208" height="32" rx="6" fill="#fff"/><text x="228" y="205">FunnelKit · mail en WhatsApp</text>
+        </g>
+        <rect x="200" y="290" width="240" height="56" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="216" y="314" font-size="14" font-weight="700" fill="#171A09">Mollie</text>
+        <text x="216" y="332" font-size="12" fill="#74706a">betaallink bij cyclus 2 en 3</text>
+        <rect x="480" y="30" width="270" height="110" rx="12" fill="#fff" stroke="#e0dcd3"/>
+        <text x="496" y="56" font-size="15" font-weight="700" fill="#171A09">Azure Functions (7)</text>
+        <text x="496" y="76" font-size="12" fill="#74706a">Ixly-aanmelding, -status, -scores,</text>
+        <text x="496" y="92" font-size="12" fill="#74706a">herinnering, Mollie-betaallink,</text>
+        <text x="496" y="108" font-size="12" fill="#74706a">Mollie-webhook, WhatsApp</text>
+        <rect x="480" y="190" width="270" height="220" rx="12" fill="#fff" stroke="#b7841c"/>
+        <text x="496" y="216" font-size="15" font-weight="700" fill="#171A09">Google Sheet + Apps Script</text>
+        <text x="496" y="236" font-size="12" fill="#74706a">dagelijkse run 07:00, acht stappen</text>
+        <g font-size="12">
+          <rect x="496" y="250" width="238" height="26" rx="5" fill="#fde8e4"/><text x="506" y="267" fill="#a3290f">Deelnemers: sleutel is de naam</text>
+          <rect x="496" y="282" width="238" height="26" rx="5" fill="#fde8e4"/><text x="506" y="299" fill="#a3290f">Maximaal 6 minuten per run</text>
+          <rect x="496" y="314" width="238" height="26" rx="5" fill="#fde8e4"/><text x="506" y="331" fill="#a3290f">Knoppen falen door beveiliging</text>
+          <rect x="496" y="346" width="238" height="26" rx="5" fill="#fbf1dd"/><text x="506" y="363" fill="#7a5a12">Financieel per cyclus</text>
+          <rect x="496" y="378" width="238" height="26" rx="5" fill="#fbf1dd"/><text x="506" y="395" fill="#7a5a12">Datums als tekst (ADR-016)</text>
+        </g>
+        <rect x="790" y="30" width="190" height="50" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="804" y="60" font-size="14" font-weight="700" fill="#171A09">Ixly-assessments</text>
+        <rect x="790" y="96" width="190" height="50" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="804" y="126" font-size="14" font-weight="700" fill="#171A09">WhatsApp (Meta)</text>
+        <rect x="790" y="200" width="190" height="56" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="804" y="224" font-size="14" font-weight="700" fill="#171A09">Google Forms</text>
+        <text x="804" y="242" font-size="12" fill="#74706a">Action Type-test</text>
+        <rect x="790" y="300" width="190" height="70" rx="10" fill="#fff" stroke="#e0dcd3"/>
+        <text x="804" y="324" font-size="14" font-weight="700" fill="#171A09">Werkboeken per</text>
+        <text x="804" y="342" font-size="14" font-weight="700" fill="#171A09">vereniging</text>
+        <text x="804" y="360" font-size="12" fill="#74706a">teamindeling voor trainers</text>
+        <g fill="none" stroke="#9b968d" stroke-width="1.6">
+          <path d="M160 102 H196" marker-end="url(#pijl2)"/>
+          <path d="M320 240 V286" marker-end="url(#pijl2)"/>
+          <path d="M440 200 H462 V90 H476" marker-end="url(#pijl2)"/>
+          <path d="M476 220 H456 V130 H444" marker-end="url(#pijl2)"/>
+          <path d="M615 190 V144" marker-end="url(#pijl2)"/>
+          <path d="M750 55 H786" marker-end="url(#pijl2)"/>
+          <path d="M750 110 H786 V121" marker-end="url(#pijl2)"/>
+          <path d="M790 228 H754" marker-end="url(#pijl2)"/>
+          <path d="M750 335 H786" marker-end="url(#pijl2)"/>
+          <path d="M160 369 H476" marker-end="url(#pijl2)"/>
+        </g>
+        <g font-size="11" fill="#74706a">
+          <text x="380" y="262">orders via API</text>
+          <text x="380" y="276" fill="#a3290f">(WAF-403)</text>
+          <text x="625" y="172">status, scores, reminders</text>
+          <text x="455" y="76">tags</text>
+        </g>
+      </svg>
+    </div>
+    <div class="legend"><span><i style="background:#fde8e4"></i>Knelpunt nu</span><span><i style="background:#fff1e8;border:1px solid #FF5C00"></i>Nieuw te bouwen</span><span><i style="background:#f0f1e4;border:1px solid #454B1B"></i>WordPress, aangepast</span></div>
+  </div>
+</section>
+
+<!-- 2. Database -->
+<section id="database">
+  <h2><span class="n">2</span>Database</h2>
+  <p class="lead">Een Azure SQL-database wordt de administratie. Het belangrijkste verschil met de Sheet: elk kind heeft een vast profiel met een eigen nummer, en daar hangt alles aan. Een anders gespelde naam maakt dan niets meer uit.</p>
+  <div class="card" style="margin-bottom:16px">
+    <div class="diagram">
+      <svg viewBox="0 0 940 430" role="img" aria-label="Kern van het datamodel">
+        <defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#9b968d"/></marker></defs>
+        <g fill="none" stroke="#9b968d" stroke-width="1.6">
+          <path d="M210 70 H256" marker-end="url(#m3)"/>
+          <path d="M440 70 H486" marker-end="url(#m3)"/>
+          <path d="M716 70 H670" marker-end="url(#m3)"/>
+          <path d="M580 120 V176" marker-end="url(#m3)"/>
+          <path d="M806 120 V176" marker-end="url(#m3)"/>
+          <path d="M806 280 V326" marker-end="url(#m3)"/>
+          <path d="M716 370 H670" marker-end="url(#m3)"/>
+          <path d="M580 326 V280" marker-end="url(#m3)"/>
+          <path d="M350 120 V176" marker-end="url(#m3)"/>
+          <path d="M290 120 V150 H120 V176" marker-end="url(#m3)"/>
+          <path d="M350 280 V326" marker-end="url(#m3)"/>
+        </g>
+        <g font-size="11" fill="#74706a">
+          <text x="214" y="62">1 : n</text><text x="444" y="62">1 : n</text><text x="674" y="62">n : 1</text>
+          <text x="588" y="152">1 : n</text><text x="814" y="152">1 : n</text><text x="814" y="306">1 : n</text>
+          <text x="672" y="362">uitval</text><text x="588" y="306">op verlenging</text>
+        </g>
+        <!-- tabellen -->
+        <g font-size="13">
+          <g><rect x="30" y="30" width="180" height="90" rx="8" fill="#fff" stroke="#454B1B"/><rect x="30" y="30" width="180" height="28" rx="8" fill="#454B1B"/><text x="42" y="49" fill="#fff" font-weight="700">ouder</text><text x="42" y="78" fill="#74706a">woo_klant_id</text><text x="42" y="96" fill="#74706a">naam, e-mail, telefoon</text></g>
+          <g><rect x="260" y="30" width="180" height="90" rx="8" fill="#fff" stroke="#454B1B"/><rect x="260" y="30" width="180" height="28" rx="8" fill="#454B1B"/><text x="272" y="49" fill="#fff" font-weight="700">kind</text><text x="272" y="78" fill="#74706a">naam, geboortedatum</text><text x="272" y="96" fill="#74706a">club, team</text></g>
+          <g><rect x="490" y="30" width="180" height="90" rx="8" fill="#fff" stroke="#E63812"/><rect x="490" y="30" width="180" height="28" rx="8" fill="#E63812"/><text x="502" y="49" fill="#fff" font-weight="700">abonnement</text><text x="502" y="78" fill="#74706a">woo_abonnement_id</text><text x="502" y="96" fill="#74706a">speler/keeper, status</text></g>
+          <g><rect x="720" y="30" width="180" height="90" rx="8" fill="#fff" stroke="#8a6d1d"/><rect x="720" y="30" width="180" height="28" rx="8" fill="#8a6d1d"/><text x="732" y="49" fill="#fff" font-weight="700">academie</text><text x="732" y="78" fill="#74706a">trainingsdag, tarieven</text><text x="732" y="96" fill="#74706a">afdracht</text></g>
+          <g><rect x="490" y="180" width="180" height="100" rx="8" fill="#fff" stroke="#E63812"/><rect x="490" y="180" width="180" height="28" rx="8" fill="#E63812"/><text x="502" y="199" fill="#fff" font-weight="700">betaling</text><text x="502" y="228" fill="#74706a">verlengingsorder</text><text x="502" y="246" fill="#74706a">bedrag, status Mollie</text><text x="502" y="264" fill="#74706a">periode</text></g>
+          <g><rect x="720" y="180" width="180" height="100" rx="8" fill="#fff" stroke="#8a6d1d"/><rect x="720" y="180" width="180" height="28" rx="8" fill="#8a6d1d"/><text x="732" y="199" fill="#fff" font-weight="700">periode</text><text x="732" y="228" fill="#74706a">4 weken per seizoen</text><text x="732" y="246" fill="#74706a">vakantie- en</text><text x="732" y="264" fill="#74706a">zomerweken</text></g>
+          <g><rect x="720" y="330" width="180" height="80" rx="8" fill="#fff" stroke="#8a6d1d"/><rect x="720" y="330" width="180" height="28" rx="8" fill="#8a6d1d"/><text x="732" y="349" fill="#fff" font-weight="700">les</text><text x="732" y="378" fill="#74706a">datum, status</text><text x="732" y="396" fill="#74706a">reden bij uitval</text></g>
+          <g><rect x="490" y="330" width="180" height="80" rx="8" fill="#fff" stroke="#E63812"/><rect x="490" y="330" width="180" height="28" rx="8" fill="#E63812"/><text x="502" y="349" fill="#fff" font-weight="700">verrekening</text><text x="502" y="378" fill="#74706a">korting per abonnement</text><text x="502" y="396" fill="#74706a">per uitgevallen les</text></g>
+          <g><rect x="260" y="180" width="180" height="100" rx="8" fill="#fff" stroke="#4d5a7a"/><rect x="260" y="180" width="180" height="28" rx="8" fill="#4d5a7a"/><text x="272" y="199" fill="#fff" font-weight="700">assessment</text><text x="272" y="228" fill="#74706a">Ixly-taken, status</text><text x="272" y="246" fill="#74706a">Action Type</text><text x="272" y="264" fill="#74706a">per seizoen</text></g>
+          <g><rect x="30" y="180" width="180" height="100" rx="8" fill="#fff" stroke="#4d5a7a"/><rect x="30" y="180" width="180" height="28" rx="8" fill="#4d5a7a"/><text x="42" y="199" fill="#fff" font-weight="700">groepsindeling</text><text x="42" y="228" fill="#74706a">per periode</text><text x="42" y="246" fill="#74706a">voorgesteld en</text><text x="42" y="264" fill="#74706a">definitief</text></g>
+          <g><rect x="260" y="330" width="180" height="80" rx="8" fill="#fff" stroke="#4d5a7a"/><rect x="260" y="330" width="180" height="28" rx="8" fill="#4d5a7a"/><text x="272" y="349" fill="#fff" font-weight="700">score</text><text x="272" y="378" fill="#74706a">Blocks en Rally</text><text x="272" y="396" fill="#74706a">genormeerd</text></g>
+        </g>
+      </svg>
+    </div>
+    <div class="legend"><span><i style="background:#454B1B"></i>Ouder en kind</span><span><i style="background:#E63812"></i>Abonnement en geld</span><span><i style="background:#8a6d1d"></i>Academie en lessen</span><span><i style="background:#4d5a7a"></i>Assessments en teams</span></div>
+  </div>
+  <div class="tables">
+    <div class="tbl dom-klant"><h4>ouder</h4><ul><li><code>id</code> <span class="k">PK</span></li><li><code>woo_klant_id</code> <span>koppeling WooCommerce</span></li><li><code>naam, e-mail, telefoon</code></li></ul></div>
+    <div class="tbl dom-klant"><h4>kind</h4><ul><li><code>id</code> <span class="k">PK</span></li><li><code>ouder_id</code> <span>→ ouder</span></li><li><code>naam, geboortedatum</code> <span>als echte datum</span></li><li><code>club, team</code></li></ul></div>
+    <div class="tbl dom-geld"><h4>abonnement</h4><ul><li><code>woo_abonnement_id</code> <span class="k">PK</span></li><li><code>kind_id</code> <span>→ kind</span></li><li><code>academie_id, type, status</code></li><li><code>volgende_betaling</code></li></ul></div>
+    <div class="tbl dom-geld"><h4>abonnement_gebeurtenis</h4><ul><li><code>abonnement_id, moment</code></li><li><code>soort</code> <span>pauze, hervat, opgezegd, korting</span></li><li><code>door, reden</code></li></ul></div>
+    <div class="tbl dom-geld"><h4>betaling</h4><ul><li><code>woo_order_id</code> <span class="k">PK</span></li><li><code>abonnement_id, periode_id</code></li><li><code>bedrag, korting, status</code></li></ul></div>
+    <div class="tbl dom-geld"><h4>verrekening</h4><ul><li><code>abonnement_id, les_id</code></li><li><code>bedrag</code></li><li><code>betaling_id</code> <span>waarop verrekend</span></li></ul></div>
+    <div class="tbl dom-les"><h4>academie</h4><ul><li><code>code</code> <span class="k">PK</span> <span>KA, SU, SVW, MM</span></li><li><code>trainingsdag, tijd, locatie</code></li><li><code>tarief, afdracht</code></li></ul></div>
+    <div class="tbl dom-les"><h4>periode</h4><ul><li><code>seizoen, nummer</code></li><li><code>van, tot</code></li><li><code>factureren</code> <span>nee in zomer</span></li></ul></div>
+    <div class="tbl dom-les"><h4>les</h4><ul><li><code>academie_id, datum</code></li><li><code>status</code> <span>gepland, uitgevallen</span></li><li><code>reden</code></li></ul></div>
+    <div class="tbl dom-test"><h4>assessment</h4><ul><li><code>kind_id, seizoen</code></li><li><code>ixly_taken, ixly_af</code></li><li><code>action_type_af, type</code></li></ul></div>
+    <div class="tbl dom-test"><h4>score</h4><ul><li><code>kind_id, seizoen</code></li><li><code>9 schalen, levels</code></li><li><code>bron</code> <span>api of handmatig</span></li></ul></div>
+    <div class="tbl dom-test"><h4>groepsindeling</h4><ul><li><code>kind_id, periode_id</code></li><li><code>voorgesteld, definitief</code></li><li><code>door</code> <span>trainer</span></li></ul></div>
+  </div>
+</section>
+
+<!-- 3. Omzetten -->
+<section id="omzetten">
+  <h2><span class="n">3</span>Systemen omzetten</h2>
+  <p class="lead">Wat er nu in de Sheet zit en waar het naartoe gaat. Dat gebeurt module voor module: de Sheet blijft draaien tot een onderdeel over is. Daarna wordt dat deel alleen-lezen, zodat er altijd een terugvaloptie is.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Nu</th><th></th><th>Straks</th><th>Pakket</th></tr>
+    <tr class="group"><td colspan="4">Google Sheet: tabbladen</td></tr>
+    <tr><td>Deelnemers<small>Eén rij per kind per seizoen, sleutel is de naam</small></td><td class="arrow">→</td><td>Tabellen <code>kind</code> en <code>abonnement</code>, scherm Deelnemers<small>Vast kindnummer, geen dubbele rijen meer</small></td><td><span class="badge tone-accent">W5 · W7</span></td></tr>
+    <tr><td>Geboortedatums (verborgen vangnet)</td><td class="arrow">→</td><td>Vervalt<small>Geboortedatum staat vast in het kindprofiel</small></td><td><span class="badge tone-accent">W2</span></td></tr>
+    <tr><td>Config</td><td class="arrow">→</td><td>Instellingen in de database<small>Academies, tarieven, wegingen, groepsnamen</small></td><td><span class="badge tone-accent">W5</span></td></tr>
+    <tr><td>Dashboard · Log · Controleren</td><td class="arrow">→</td><td>Dashboard en "Aandacht nodig" in de beheerapp</td><td><span class="badge tone-accent">W7</span></td></tr>
+    <tr><td>Financieel<small>Afdracht per vereniging per cyclus</small></td><td class="arrow">→</td><td>Financieel per periode van 4 weken<small>Met verrekeningen; cycli tellen mee zolang ze bestaan</small></td><td><span class="badge tone-accent">W9</span></td></tr>
+    <tr><td>Ixly Scores · werkboeken per vereniging</td><td class="arrow">→</td><td>Tabellen <code>score</code> en <code>groepsindeling</code><small>Trainersweergave in de app, of export naar het werkboek</small></td><td><span class="badge tone-accent">W11</span></td></tr>
+    <tr><td>MiniMove Deelnemers · Aanwezigheid</td><td class="arrow">→</td><td>Strippenkaart en aanwezigheid in de app<small>MiniMove blijft een strippenkaart, geen abonnement</small></td><td><span class="badge tone-accent">W11</span></td></tr>
+    <tr><td>Handmatig koppelen (Action Type)</td><td class="arrow">→</td><td>Koppelscherm in de beheerapp</td><td><span class="badge tone-accent">W10</span></td></tr>
+    <tr class="group"><td colspan="4">Dagelijkse run (Apps Script, 07:00)</td></tr>
+    <tr><td>1 · Orders ophalen<small>Elke ochtend, via de API</small></td><td class="arrow">→</td><td>Webhooks plus een nachtelijke controle<small>Wijzigingen staan er meteen in</small></td><td><span class="badge tone-accent">W5</span></td></tr>
+    <tr><td>2 · Action Type-afronding</td><td class="arrow">→</td><td>Geplande taak; de formulieren blijven</td><td><span class="badge tone-accent">W10</span></td></tr>
+    <tr><td>3 · Ixly-afronding</td><td class="arrow">→</td><td>Geplande taak, zelfde Azure Function</td><td><span class="badge tone-accent">W10</span></td></tr>
+    <tr><td>4 · Herinneringen</td><td class="arrow">→</td><td>Geplande taak, zelfde Azure Function<small>Zelfde kernregel: geen mail als de data niet betrouwbaar is</small></td><td><span class="badge tone-accent">W10</span></td></tr>
+    <tr><td>5–8 · Dashboard, Financieel, MiniMove, teamindeling</td><td class="arrow">→</td><td>Berekend uit de database, zonder tijdslimiet</td><td><span class="badge tone-accent">W7 · W9 · W11</span></td></tr>
+    <tr><td>Menuknoppen (uitnodiging of herinnering naar selectie)</td><td class="arrow">→</td><td>Knoppen in de beheerapp, met rollen<small>Lost het probleem op dat de knoppen voor Berry en Jeffry falen</small></td><td><span class="badge tone-accent">W7</span></td></tr>
+    <tr class="group"><td colspan="4">WordPress en koppelingen</td></tr>
+    <tr><td>Kindgegevens getypt bij de checkout</td><td class="arrow">→</td><td>Kind kiezen uit je profielen</td><td><span class="badge tone-accent">W2</span></td></tr>
+    <tr><td>Plugin: tags en router</td><td class="arrow">→</td><td>Herkent verlengingen<small>Een verlenging start Ixly en WhatsApp niet opnieuw</small></td><td><span class="badge tone-accent">W4</span></td></tr>
+    <tr><td>Mollie-betaallink bij cyclus 2 en 3</td><td class="arrow">→</td><td>Vervalt voor abonnees<small>Blijft voor cycli zolang die verkocht worden</small></td><td><span class="badge tone-accent">W4</span></td></tr>
+    <tr><td>Azure Functions (7)</td><td class="arrow">→</td><td>Blijven, aangeroepen door het platform</td><td><span class="badge tone-olive">bestaand</span></td></tr>
+    <tr><td>FunnelKit</td><td class="arrow">→</td><td>Blijft voor mails, WhatsApp en campagnes<small>Nieuw: flows voor pauze, opzegging en abonneeacties</small></td><td><span class="badge tone-accent">W4</span></td></tr>
+  </table></div>
+</section>
+
+<!-- 4. WooCommerce -->
+<section id="woocommerce">
+  <h2><span class="n">4</span>WooCommerce: standaard en maatwerk</h2>
+  <p class="lead">De omgeving voor ouders blijft de mijn-account-pagina van WooCommerce, met templates in het child-theme in Grovia-stijl. Een groot deel zit al in WooCommerce Subscriptions en Mollie.</p>
+  <div class="grid cols-2">
+    <div class="card"><h3><span class="badge tone-success">Standaard</span></h3>
+      <ul class="clean">
+        <li>Verplicht account, overzicht van abonnementen en facturen</li>
+        <li>Opzeggen, pauzeren en hervatten door de ouder zelf</li>
+        <li>Wisselen tussen speler en keeper</li>
+        <li>Eerste betaling met iDEAL, daarna automatische incasso via Mollie</li>
+        <li>Rekening wijzigen</li>
+      </ul>
+    </div>
+    <div class="card"><h3><span class="badge tone-accent">Maatwerk</span></h3>
+      <ul class="clean">
+        <li>Kindprofielen, en het kind kiezen bij een aankoop</li>
+        <li>Overzicht met een kaart per kind en meldingen</li>
+        <li>Pauze met einddatum die vanzelf afloopt</li>
+        <li>Korting bij uitval, geen incasso in vakanties en de zomer</li>
+        <li>Trainingen en afmelden (gegevens uit de beheerapp)</li>
+        <li>Abonneekorting op evenementen</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note tone-info" style="margin-top:16px"><b>Per kind een eigen incasso.</b> WooCommerce Subscriptions maakt per abonnement een eigen verlenging. Met twee kinderen krijgt een ouder dus twee incasso's. Daardoor kan het abonnement van het ene kind op pauze terwijl het andere doorloopt.</p>
+</section>
+
+<!-- 5. Werk -->
+<section id="werk">
+  <h2><span class="n">5</span>Werkpakketten en volgorde</h2>
+  <p class="lead">In drie blokken, zo ingedeeld dat er na elk blok iets werkt. Blok A is genoeg om abonnementen te verkopen. Tot blok B klaar is, doet Grovia de korting bij uitval met de hand in WooCommerce. Bij een kleine pilotgroep is dat te doen.</p>
+  <div class="blokken">
+    <div class="card blok a">
+      <h3>A · Abonnementen verkopen</h3>
+      <div class="when">December – januari · klaar voor de SVW-proeftrainingen in februari en de keuze bij cyclus 3</div>
+      <div class="wp-list">
+        <div class="wp"><span class="id">W1</span><div><b>Subscriptions en Mollie inrichten</b><small>Producten per academie, varianten speler en keeper, instellingen, testen in testmodus</small></div></div>
+        <div class="wp"><span class="id">W2</span><div><b>Kindprofielen</b><small>Profiel bij het account; kind kiezen bij een aankoop</small></div></div>
+        <div class="wp"><span class="id">W3</span><div><b>Mijn account in Grovia-stijl</b><small>Overzicht, kindpagina, pauze met einddatum, opzeggen, abonneekorting</small></div></div>
+        <div class="wp"><span class="id">W4</span><div><b>Bestaande keten aanpassen</b><small>Tags en router herkennen verlengingen; FunnelKit-flows voor pauze en opzegging</small></div></div>
+      </div>
+    </div>
+    <div class="card blok">
+      <h3>B · Database en beheerapp</h3>
+      <div class="when">Februari – april · beheer zonder Sheet voor alles rond abonnementen</div>
+      <div class="wp-list">
+        <div class="wp"><span class="id">W5</span><div><b>Database en sync</b><small>Schema, webhooks, nachtelijke controle, eenmalige migratie van de Sheet-historie</small></div></div>
+        <div class="wp"><span class="id">W6</span><div><b>Beheerapp: basis</b><small>Login met 2FA, rollen, hosting op Azure</small></div></div>
+        <div class="wp"><span class="id">W7</span><div><b>Dashboard, abonnementen, deelnemers</b><small>Inclusief acties en "Aandacht nodig"</small></div></div>
+        <div class="wp"><span class="id">W8</span><div><b>Lessen, uitval en verrekening</b><small>Korting en zomerstop automatisch in WooCommerce verwerkt</small></div></div>
+        <div class="wp"><span class="id">W9</span><div><b>Financieel</b><small>Afdracht per periode, cycli en abonnementen samen</small></div></div>
+      </div>
+    </div>
+    <div class="card blok c">
+      <h3>C · Sheet uitfaseren</h3>
+      <div class="when">April – juli · klaar voor het nieuwe seizoen, met abonnementen als standaard</div>
+      <div class="wp-list">
+        <div class="wp"><span class="id">W10</span><div><b>Apps Script omzetten</b><small>Action Type, Ixly-afronding en herinneringen als geplande taken</small></div></div>
+        <div class="wp"><span class="id">W11</span><div><b>Teamindeling en MiniMove</b><small>Scores, groepsindeling per periode, trainersweergave</small></div></div>
+        <div class="wp"><span class="id">W12</span><div><b>Klantenservice-inbox</b><small>Mail van ouders naast het abonnement van hun kind</small></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Doorlopend</h3>
+    <div class="grid cols-2" style="margin-top:10px">
+      <div class="wp"><span class="id">W13</span><div><b>Veiligheid en privacy</b><small>Controles op eigenaarschap, AVG, hardening van WordPress, review per module</small></div></div>
+      <div class="wp"><span class="id">W14</span><div><b>Testen, pilot en overdracht</b><small>Testscenario's, begeleiding van de SVW-pilot, documentatie</small></div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Tijdlijn</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 940 230" role="img" aria-label="Tijdlijn december 2026 tot september 2027">
+        <!-- zomer -->
+        <rect x="680" y="30" width="160" height="150" fill="#f3f0ea"/>
+        <text x="760" y="174" text-anchor="middle" font-size="11" fill="#74706a">zomer: geen incasso</text>
+        <!-- maanden -->
+        <g font-size="12" fill="#74706a" text-anchor="middle">
+          <text x="160" y="20">dec</text><text x="240" y="20">jan</text><text x="320" y="20">feb</text><text x="400" y="20">mrt</text><text x="480" y="20">apr</text>
+          <text x="560" y="20">mei</text><text x="640" y="20">jun</text><text x="720" y="20">jul</text><text x="800" y="20">aug</text><text x="880" y="20">sep</text>
+        </g>
+        <g stroke="#ece8e1"><path d="M120 28 V180M200 28 V180M280 28 V180M360 28 V180M440 28 V180M520 28 V180M600 28 V180M680 28 V180M760 28 V180M840 28 V180M920 28 V180"/></g>
+        <!-- rijen -->
+        <g font-size="12" font-weight="600" fill="#171A09">
+          <text x="0" y="55">A · verkopen</text><text x="0" y="90">B · beheer</text><text x="0" y="125">C · Sheet uit</text><text x="0" y="160">Doorlopend</text>
+        </g>
+        <rect x="122" y="40" width="156" height="22" rx="6" fill="#FF5C00"/><text x="132" y="55" font-size="11" fill="#fff" font-weight="600">W1–W4</text>
+        <rect x="282" y="75" width="236" height="22" rx="6" fill="#454B1B"/><text x="292" y="90" font-size="11" fill="#fff" font-weight="600">W5–W9</text>
+        <rect x="442" y="110" width="316" height="22" rx="6" fill="#8a6d1d"/><text x="452" y="125" font-size="11" fill="#fff" font-weight="600">W10–W12</text>
+        <rect x="122" y="145" width="636" height="22" rx="6" fill="#e0dcd3"/><text x="132" y="160" font-size="11" fill="#2a2c22" font-weight="600">W13 veiligheid · W14 testen en pilot</text>
+        <!-- mijlpalen -->
+        <g stroke="#E63812" stroke-width="1.5" stroke-dasharray="4 3"><path d="M314 30 V196"/><path d="M373 30 V212"/><path d="M840 30 V196"/></g>
+        <g font-size="11" fill="#E63812" font-weight="600">
+          <text x="310" y="208" text-anchor="end">SVW proeftrainingen</text>
+          <text x="378" y="224">start SVW · 6 maart</text>
+          <text x="836" y="208" text-anchor="end">nieuw seizoen</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Veiligheid -->
+<section id="veiligheid">
+  <h2><span class="n">6</span>Veiligheid en privacy</h2>
+  <p class="lead">Ouders gebruiken de accountscheiding van WordPress en WooCommerce. Het beheer krijgt een eigen, strengere login. Het meeste risico zit in het maatwerk: daar komen de controles niet vanzelf mee.</p>
+  <div class="grid cols-3">
+    <div class="card"><h3>Ouders · mijn account</h3>
+      <ul class="clean">
+        <li>Inloggen, wachtwoorden en sessies via WordPress</li>
+        <li>WooCommerce toont alleen eigen orders en abonnementen</li>
+        <li>Acties (opzeggen, pauzeren) met controle op eigenaar en een nonce</li>
+        <li>Bankgegevens blijven bij Mollie</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Maatwerk</h3>
+      <ul class="clean">
+        <li>Elke eigen pagina controleert: ingelogd, en is dit kind van deze ouder?</li>
+        <li>Nooit een nummer uit de URL vertrouwen</li>
+        <li>Nonce op elke wijziging, invoer opschonen, uitvoer escapen</li>
+        <li>Tests op deze controles en een review per module</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Beheerapp en database</h3>
+      <ul class="clean">
+        <li>Eigen login met 2FA en rollen (beheer, trainer)</li>
+        <li>API-sleutels alleen op de server, in Azure Key Vault</li>
+        <li>Database versleuteld, minimale rechten, back-ups</li>
+        <li>Gegevens van kinderen: alleen wat nodig is (AVG), privacyverklaring bijwerken</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note tone-warn" style="margin-top:16px"><b>WordPress wordt belangrijker.</b> Met verplichte accounts heeft de site straks honderden logins. Daarom ook 2FA voor beheerders, een limiet op inlogpogingen en plugins up-to-date houden.</p>
+</section>
+
+<!-- 7. Hergebruik -->
+<section id="hergebruik">
+  <h2><span class="n">7</span>Hergebruik</h2>
+  <p class="lead">Veel hoeft niet vanaf nul. Een deel draait al in productie bij een andere klant met WooCommerce-abonnementen, en de logica van Grovia zelf is uitgebreid getest.</p>
+  <div class="grid cols-3">
+    <div class="card"><h3>WooCommerce → Azure SQL</h3><p style="margin:0;color:var(--muted)">Een bestaande pipeline die klanten, orders en abonnementen uit WooCommerce in Azure SQL zet. In productie, met anonimisering. Basis voor W5.</p></div>
+    <div class="card"><h3>Beheerportal</h3><p style="margin:0;color:var(--muted)">Een bestaand intern portal met abonnementenbeheer, inbox en financieel. Zelfde stack (Python, React, Azure SQL). Basis voor W6, W7 en W12.</p></div>
+    <div class="card"><h3>Logica van Grovia</h3><p style="margin:0;color:var(--muted)">Zeven Azure Functions blijven zoals ze zijn. De regels uit Apps Script (seizoenen, herinneringen, teamindeling) zijn gedekt door 321 tests. Die gaan mee als referentie.</p></div>
+  </div>
+</section>
+
+<!-- 8. Risico -->
+<section id="risico">
+  <h2><span class="n">8</span>Risico's en open punten</h2>
+  <div class="grid cols-2">
+    <div class="card"><h3>Risico's</h3>
+      <ul class="clean">
+        <li><b>Mail:</b> meer mails (incasso, pauze, opzegging) maken de verzendlimiet van de huidige mailserver urgenter.</li>
+        <li><b>WooCommerce-API:</b> de firewall van de hosting blokkeert soms veel verzoeken achter elkaar (403). Webhooks beperken dat, maar de nachtelijke controle heeft er nog last van.</li>
+        <li><b>Verlengingen:</b> elke verlenging is een nieuwe order. Als de plugin dat niet herkent, gaan Ixly-uitnodigingen en WhatsApp opnieuw uit.</li>
+        <li><b>Twee systemen tegelijk:</b> zolang cycli en abonnementen naast elkaar lopen, moeten rapporten beide tellen.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Te beslissen door Grovia</h3>
+      <ul class="clean">
+        <li>Bedrag per 4 weken, voor speler en keeper</li>
+        <li>Minimale looptijd en opzegtermijn (voorstel: 2 periodes, daarna per periode)</li>
+        <li>Afdracht per abonnee aan de verenigingen</li>
+        <li>Datum van cyclus 3 bij Kolping en Schagen</li>
+        <li>Juridische toets van de algemene voorwaarden</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+<script>
+function toonDiagram(w) {
+  document.getElementById('d-straks').hidden = w !== 'straks';
+  document.getElementById('d-nu').hidden = w !== 'nu';
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', b.dataset.d === w));
+}
+</script>
+</body>
+</html>

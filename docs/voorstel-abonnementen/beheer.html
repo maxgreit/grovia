@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Grovia beheer — concept</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: opbouw uit Aard'g Portal (theme.css), accent naar Grovia-oranje */
+:root {
+  --paper: #fffdfb;
+  --page: #f8f6f2;
+  --surface: #f3f0ea;
+  --border: #ece8e1;
+  --border-strong: #e0dcd3;
+  --text: #2a2c22;
+  --text-strong: #171A09;
+  --muted: #74706a;
+  --accent: #FF5C00;
+  --accent-strong: #E63812;
+  --accent-soft: #fff1e8;
+  --olive: #454B1B;
+  --olive-soft: #f0f1e4;
+  --signal-bg: #fde8e4; --signal-text: #a3290f;
+  --warn-bg: #fbf1dd; --warn-text: #7a5a12;
+  --success-bg: #e5f4ea; --success-text: #1e6b3a;
+  --violet-bg: #f1ecfb; --violet-text: #5b3fa0;
+  --info-bg: #eaeefb; --info-text: #34477a;
+  --chart-1: #FF5C00; --chart-2: #454B1B; --chart-3: #3f9b4f; --chart-4: #b7841c;
+  --radius-md: 6px; --radius-lg: 10px;
+  --shadow-xs: 0 1px 2px rgba(23, 26, 9, .05);
+  --shadow-drawer: 0 4px 4px -4px rgba(12,12,13,.05), 0 16px 32px -4px rgba(12,12,13,.12);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Figtree", system-ui, sans-serif; font-size: 14px; line-height: 1.45;
+  color: var(--text); background: var(--page);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+
+/* Shell */
+.app { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+.rail {
+  background: var(--paper); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 16px 10px; position: sticky; top: 0; height: 100vh;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; }
+.brand-mark { width: 34px; height: 34px; flex: none; }
+.brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand-name { font-weight: 700; color: var(--text-strong); font-size: 15px; }
+.brand-sub { font-size: 11px; color: var(--muted); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 14px 10px 6px; }
+.nav a {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-md);
+  text-decoration: none; color: var(--text); position: relative;
+}
+.nav a:hover { background: var(--surface); }
+.nav a.active { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.nav a.active::before { content: ""; position: absolute; left: -10px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--accent); }
+.nav svg { width: 17px; height: 17px; flex: none; }
+.nav .count { margin-left: auto; font-size: 11px; background: var(--accent); color: #fff; border-radius: 999px; padding: 0 7px; line-height: 18px; }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--border);
+  background: var(--paper); position: sticky; top: 0; z-index: 5;
+}
+.search {
+  flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--page); color: var(--muted);
+}
+.search input { border: 0; background: transparent; outline: none; flex: 1; min-width: 0; }
+.concept { margin-left: auto; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-strong); background: var(--accent-soft); padding: 3px 8px; border-radius: 999px; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--olive); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+
+.page { padding: 24px; display: flex; flex-direction: column; gap: 20px; max-width: 1320px; width: 100%; }
+.page-head { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.page-head h1 { margin: 0; font-size: 22px; color: var(--text-strong); font-weight: 700; letter-spacing: -.01em; }
+.page-head p { margin: 4px 0 0; color: var(--muted); }
+.page-head .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.note { font-size: 13px; padding: 10px 14px; border-radius: var(--radius-md); border: 1px dashed var(--border-strong); background: var(--paper); color: var(--muted); }
+.note b { color: var(--text); }
+
+/* Componenten */
+.btn { border: 1px solid var(--border-strong); background: var(--paper); padding: 7px 12px; border-radius: var(--radius-md); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { background: var(--surface); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-strong); }
+.btn.danger { color: var(--signal-text); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); padding: 18px; min-width: 0; }
+.card h2 { margin: 0 0 2px; font-size: 15px; color: var(--text-strong); }
+.card .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.card-head { display: flex; align-items: flex-start; gap: 12px; }
+.card-head .actions { margin-left: auto; }
+.grid { display: grid; gap: 16px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.kpi { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; }
+.kpi .label { font-size: 12px; color: var(--muted); }
+.kpi .value { font-size: 24px; font-weight: 700; color: var(--text-strong); margin-top: 2px; letter-spacing: -.01em; }
+.kpi .delta { font-size: 12px; margin-top: 2px; }
+.delta.up { color: var(--success-text); }
+.delta.down { color: var(--signal-text); }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge.plain::before { display: none; }
+.tone-success { background: var(--success-bg); color: var(--success-text); }
+.tone-warn { background: var(--warn-bg); color: var(--warn-text); }
+.tone-signal { background: var(--signal-bg); color: var(--signal-text); }
+.tone-violet { background: var(--violet-bg); color: var(--violet-text); }
+.tone-info { background: var(--info-bg); color: var(--info-text); }
+.tone-neutral { background: var(--surface); color: var(--muted); }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tabs button { border: 0; background: none; padding: 8px 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs button.active { color: var(--text-strong); border-bottom-color: var(--accent); font-weight: 600; }
+.tabs .n { font-size: 11px; background: var(--surface); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
+.seg { display: inline-flex; background: var(--surface); border-radius: var(--radius-md); padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; padding: 5px 10px; border-radius: 4px; color: var(--muted); }
+.seg button.active { background: var(--paper); color: var(--text-strong); box-shadow: var(--shadow-xs); font-weight: 600; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 9px 12px; background: var(--surface); white-space: nowrap; }
+th:first-child { border-top-left-radius: var(--radius-md); } th:last-child { border-top-right-radius: var(--radius-md); }
+td { padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--page); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.who { display: flex; flex-direction: column; }
+.who small { color: var(--muted); font-size: 12px; }
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.input { border: 1px solid var(--border-strong); background: var(--paper); border-radius: var(--radius-md); padding: 7px 10px; }
+
+.list { display: flex; flex-direction: column; }
+.list-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.list-row:last-child { border-bottom: 0; }
+.list-row .grow { flex: 1; min-width: 0; }
+.list-row small { color: var(--muted); display: block; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* Drawer (Sally FilterDrawer-patroon) */
+.scrim { position: fixed; inset: 0; background: rgba(23,26,9,.25); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.drawer {
+  position: fixed; top: 0; right: 0; height: 100vh; width: min(480px, 100vw); background: var(--paper); z-index: 21;
+  box-shadow: var(--shadow-drawer); transform: translateX(100%); transition: transform .22s ease; display: flex; flex-direction: column;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: flex-start; }
+.drawer-head h3 { margin: 0; font-size: 17px; color: var(--text-strong); }
+.drawer-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.drawer-head .close { margin-left: auto; border: 0; background: none; font-size: 20px; color: var(--muted); line-height: 1; padding: 4px; }
+.drawer-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.drawer-foot { margin-top: auto; padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.facts div small { display: block; color: var(--muted); font-size: 12px; }
+.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 18px; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--border-strong); }
+.timeline li { position: relative; padding: 0 0 14px; }
+.timeline li::before { content: ""; position: absolute; left: -17px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--paper); border: 2px solid var(--border-strong); }
+.timeline li.t-accent::before { border-color: var(--accent); }
+.timeline li.t-warn::before { border-color: #c99a2e; }
+.timeline li.t-success::before { border-color: var(--chart-3); }
+.timeline li.t-signal::before { border-color: var(--accent-strong); }
+.timeline small { display: block; color: var(--muted); font-size: 12px; }
+.callout { border-radius: var(--radius-md); padding: 12px 14px; font-size: 13px; }
+
+/* Kalender (Aard'g MonthCalendar-patroon) */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--border); gap: 1px; }
+.cal .dow { background: var(--surface); font-size: 12px; color: var(--muted); padding: 8px; font-weight: 600; }
+.cal .day { background: var(--paper); min-height: 92px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+.cal .day.out { background: var(--page); color: #b9b4ab; }
+.cal .day.vak { background: repeating-linear-gradient(-45deg, var(--page), var(--page) 6px, var(--surface) 6px, var(--surface) 12px); }
+.cal .day .d { font-size: 12px; color: var(--muted); }
+.cal .day.today .d { color: #fff; background: var(--accent); border-radius: 999px; width: 22px; height: 22px; display: grid; place-items: center; }
+.les { border: 0; text-align: left; font-size: 12px; border-radius: 4px; padding: 4px 6px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+.les.uit { background: var(--signal-bg); color: var(--signal-text); text-decoration: line-through; }
+.les small { display: block; font-weight: 400; color: var(--muted); text-decoration: none; }
+.vak-label { font-size: 11px; color: var(--muted); }
+
+/* Inbox (Aard'g, drie kolommen) */
+.inbox { display: grid; grid-template-columns: 300px minmax(0, 1fr) 290px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--paper); overflow: hidden; min-height: 620px; }
+.inbox > div { min-width: 0; }
+.conv-list { border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.conv { padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; position: relative; }
+.conv:hover { background: var(--page); }
+.conv.active { background: var(--accent-soft); }
+.conv.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.conv .top { display: flex; gap: 8px; align-items: baseline; }
+.conv .top b { font-weight: 600; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv .top span { margin-left: auto; font-size: 12px; color: var(--muted); flex: none; }
+.conv p { margin: 2px 0 6px; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread { display: flex; flex-direction: column; }
+.thread-head { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.thread-head h3 { margin: 0; font-size: 16px; color: var(--text-strong); }
+.msgs { padding: 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex: 1; }
+.msg { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; max-width: 88%; }
+.msg.out { align-self: flex-end; background: var(--olive-soft); border-color: transparent; }
+.msg.note { align-self: stretch; max-width: none; background: #fffbea; border: 1px dashed #e3cf8a; }
+.msg .meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.composer { border-top: 1px solid var(--border); padding: 12px 18px; display: flex; gap: 8px; }
+.composer textarea { flex: 1; border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 8px 10px; resize: none; height: 40px; background: var(--page); }
+.ctx { border-left: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 16px; background: var(--page); }
+.ctx .block { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; }
+.ctx .block h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--text-strong); color: #fff; padding: 10px 16px; border-radius: var(--radius-md); opacity: 0; transition: all .2s; z-index: 30; font-size: 13px; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.chart-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+svg text { font-family: inherit; }
+
+.cols-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.cols-2e { grid-template-columns: 1fr 1fr; }
+
+.mobile-nav { display: none; }
+
+@media (max-width: 1100px) {
+  .inbox { grid-template-columns: 260px minmax(0, 1fr); }
+  .inbox .ctx { display: none; }
+  .cols-2, .cols-2e { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  .rail { display: none; }
+  .mobile-nav { display: flex; gap: 4px; overflow-x: auto; padding: 8px 16px; background: var(--paper); border-bottom: 1px solid var(--border); }
+  .mobile-nav a { text-decoration: none; padding: 6px 10px; border-radius: var(--radius-md); white-space: nowrap; color: var(--muted); }
+  .mobile-nav a.active { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+  .topbar { padding: 10px 16px; flex-wrap: wrap; }
+  .search { order: 3; max-width: none; flex-basis: 100%; }
+  .page { padding: 16px; }
+  .inbox { grid-template-columns: 1fr; }
+  .conv-list { border-right: 0; max-height: 260px; overflow-y: auto; border-bottom: 1px solid var(--border); }
+  .cal .day { min-height: 64px; padding: 4px; }
+  .les small { display: none; }
+  .facts { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark"><img src="favicongrovia-300x300.webp" alt="Grovia"></div>
+      <div><div class="brand-name">Grovia</div><div class="brand-sub">Beheer</div></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input placeholder="Zoek kind, ouder of abonnement…" id="globalSearch">
+      </label>
+      <a class="concept" href="index.html" style="text-decoration:none">Concept · alle onderdelen</a>
+      <div class="avatar" title="Berry">BM</div>
+    </header>
+    <nav class="mobile-nav" id="mobileNav"></nav>
+    <main class="page" id="view"></main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Voorbeelddata (verzonnen) ----------
+const VANDAAG = new Date(2026, 10, 10);
+const ACADEMIES = [
+  { id: 'KA', naam: 'Kolping Academie', kort: 'Kolping', dag: 3, tijd: '17:30', model: 'Keuze cyclus of abonnement' },
+  { id: 'SU', naam: 'Schagen United Academie', kort: 'Schagen', dag: 1, tijd: '18:00', model: 'Keuze cyclus of abonnement' },
+  { id: 'SVW', naam: "SVW'27 Academie", kort: "SVW'27", dag: 6, tijd: '10:00', model: 'Alleen abonnement', start: new Date(2027, 2, 6) },
+];
+const TARIEF = { Speler: 39, Keeper: 44 };           // per 4 weken, 4 lessen
+const PER_LES = { Speler: 9.75, Keeper: 11 };
+const AFDRACHT_PER_PERIODE = 6;                      // per abonnee, voorbeeld
+const VAKANTIES = [{ van: new Date(2026, 11, 19), tot: new Date(2027, 0, 3), naam: 'Kerstvakantie' }];
+
+const VOORNAMEN = ['Sem','Noah','Liam','Lucas','Finn','Levi','Milan','Bram','Luuk','Mees','Jesse','Thijs','Ruben','Siem','Olivier','Gijs','Teun','Stijn','Mila','Tess','Noor','Julia','Jens','Owen','Mats','Hugo','Jip','Lars'];
+const ACHTERNAMEN = ['de Boer','Visser','Smit','Mulder','Bakker','Kok','Jansen','Meijer','Bos','Vos','Peters','Hendriks','Dekker','Brouwer','de Wit','Dijkstra','Kramer','van Dam','Schouten','Post'];
+const OUDERS = ['Sanne','Mark','Linda','Erik','Anouk','Jeroen','Femke','Bas','Iris','Tim','Esther','Joost'];
+
+function rng(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+const r = rng(42);
+const pick = arr => arr[Math.floor(r() * arr.length)];
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+const abonnementen = [];
+let nr = 4120;
+for (let i = 0; i < 34; i++) {
+  const acad = i < 15 ? ACADEMIES[0] : i < 27 ? ACADEMIES[1] : ACADEMIES[2];
+  const achternaam = ACHTERNAMEN[i % ACHTERNAMEN.length];
+  const ouder = `${OUDERS[i % OUDERS.length]} ${achternaam}`;
+  const type = r() < .18 ? 'Keeper' : 'Speler';
+  let status = 'active';
+  const x = r();
+  if (acad.id === 'SVW') status = 'pending';
+  else if (x < .1) status = 'on-hold';
+  else if (x < .15) status = 'pending-cancel';
+  else if (x < .19) status = 'cancelled';
+  const start = acad.id === 'SVW' ? acad.start : addDays(new Date(2026, 8, 7), Math.floor(r() * 50));
+  abonnementen.push({
+    id: nr++, kind: `${VOORNAMEN[i % VOORNAMEN.length]} ${achternaam}`, ouder, email: `${OUDERS[i % OUDERS.length].toLowerCase()}.${achternaam.toLowerCase().replace(/\s+/g, '')}@voorbeeld.nl`,
+    acad: acad.id, type, status, start, geboorte: 2012 + Math.floor(r() * 7), team: `JO${9 + Math.floor(r() * 6)}-${1 + Math.floor(r() * 4)}`,
+    volgende: acad.id === 'SVW' ? acad.start : addDays(new Date(2026, 10, 16), Math.floor(r() * 21)),
+    korting: 0, ixly: pick(['Afgerond','Afgerond','Afgerond','Open']), actionType: pick(['Afgerond','Afgerond','Open']),
+    groep: pick(['C1','C2','C3']), pauzeReden: null,
+    historie: [],
+  });
+}
+// broers/zussen op één account
+abonnementen[3].ouder = abonnementen[2].ouder; abonnementen[3].email = abonnementen[2].email; abonnementen[3].kind = abonnementen[3].kind.split(' ')[0] + ' ' + abonnementen[2].kind.split(' ').slice(1).join(' ');
+abonnementen[17].ouder = abonnementen[16].ouder; abonnementen[17].email = abonnementen[16].email; abonnementen[17].kind = abonnementen[17].kind.split(' ')[0] + ' ' + abonnementen[16].kind.split(' ').slice(1).join(' ');
+abonnementen[3].status = 'on-hold'; abonnementen[3].pauzeReden = 'Blessure (enkel)';
+abonnementen.forEach(a => {
+  a.historie.push({ d: a.start, t: 'Abonnement afgesloten', s: `${a.type} · elke 4 weken`, tone: 'success' });
+  if (a.acad !== 'SVW') {
+    a.historie.push({ d: addDays(a.start, 28), t: `Incasso ${eur(TARIEF[a.type])}`, s: 'Geslaagd · SEPA-incasso via Mollie', tone: '' });
+    if (a.status === 'on-hold') a.historie.push({ d: new Date(2026, 10, 3), t: 'Gepauzeerd', s: a.pauzeReden || 'Op verzoek van ouder', tone: 'warn' });
+    if (a.status === 'pending-cancel') a.historie.push({ d: new Date(2026, 10, 6), t: 'Opgezegd per einde periode', s: 'Via mijn account', tone: 'signal' });
+    if (a.status === 'cancelled') a.historie.push({ d: new Date(2026, 9, 20), t: 'Geannuleerd', s: 'Na minimale looptijd van 2 periodes', tone: 'signal' });
+  } else {
+    a.historie.push({ d: new Date(2027, 1, 13), t: 'Proeftraining', s: 'Gepland', tone: '' });
+  }
+});
+
+// Statussen en overgangen uit Aard'g Portal (labels.ts / writes.py)
+const STATUS = {
+  'active': { label: 'Actief', tone: 'success' },
+  'on-hold': { label: 'Gepauzeerd', tone: 'warn' },
+  'pending-cancel': { label: 'Loopt af', tone: 'warn' },
+  'cancelled': { label: 'Geannuleerd', tone: 'signal' },
+  'pending': { label: 'Start in maart', tone: 'info' },
+};
+const MAG = {
+  pauzeer: ['active', 'pending'],
+  hervat: ['on-hold'],
+  zegop: ['active', 'on-hold', 'pending'],
+};
+
+const lessenUitgevallen = [ { acad: 'SU', datum: new Date(2026, 10, 2), reden: 'Veld afgekeurd' } ];
+
+const gesprekken = [
+  { id: 1, aboId: abonnementen[5].id, onderwerp: 'Pauzeren i.v.m. blessure', status: 'actief', tijd: '09:12', ongelezen: true,
+    berichten: [
+      { van: 'in', t: 'Goedemorgen, mijn zoon heeft afgelopen zaterdag zijn pols gebroken en mag zes weken niet sporten. Kunnen we het abonnement zolang stilzetten?', d: 'vandaag 09:12' },
+    ] },
+  { id: 2, aboId: abonnementen[2].id, onderwerp: 'Waarom twee incasso\'s?', status: 'actief', tijd: 'gisteren', ongelezen: true,
+    berichten: [
+      { van: 'in', t: 'Ik zie twee afschrijvingen staan van Grovia deze maand. Klopt dat?', d: 'gisteren 20:41' },
+      { van: 'note', t: 'Twee kinderen op één account, elk een eigen abonnement. Klopt dus, even uitleggen.', d: 'gisteren 21:03 · Jeffry' },
+    ] },
+  { id: 3, aboId: abonnementen[20].id, onderwerp: 'Training 2 november ging niet door', status: 'wacht', tijd: 'ma',
+    berichten: [
+      { van: 'in', t: 'De training van maandag is niet doorgegaan. Krijgen we daar iets voor terug?', d: 'ma 19:15' },
+      { van: 'out', t: 'Klopt, het veld was afgekeurd. Die les wordt automatisch verrekend: je volgende incasso is € 9,75 lager. Je hoeft niets te doen.', d: 'ma 19:40 · Berry' },
+    ] },
+  { id: 4, aboId: abonnementen[28].id, onderwerp: 'Start SVW in maart', status: 'actief', tijd: 'vr',
+    berichten: [
+      { van: 'in', t: 'Wanneer wordt de eerste keer afgeschreven? De trainingen beginnen toch pas in maart?', d: 'vr 14:02' },
+    ] },
+  { id: 5, aboId: abonnementen[9].id, onderwerp: 'Opzeggen na de winter?', status: 'gesloten', tijd: '3 nov',
+    berichten: [
+      { van: 'in', t: 'Kunnen we in december een maand overslaan en daarna weer verder?', d: '3 nov 10:20' },
+      { van: 'out', t: 'Zeker, je kunt het abonnement in je account pauzeren en zelf weer hervatten. Tijdens de kerstvakantie schrijven we sowieso niets af voor lessen die er niet zijn.', d: '3 nov 11:02 · Berry' },
+    ] },
+];
+
+// ---------- Helpers ----------
+function eur(n) { return '€ ' + n.toLocaleString('nl-NL', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+function datum(d, opt = { day: 'numeric', month: 'short' }) { return d.toLocaleDateString('nl-NL', opt); }
+function acad(id) { return ACADEMIES.find(a => a.id === id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function badge(status) { const s = STATUS[status]; return `<span class="badge tone-${s.tone}">${s.label}</span>`; }
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2600); }
+const telActief = id => abonnementen.filter(a => a.acad === id && a.status === 'active');
+const isVakantie = d => VAKANTIES.some(v => d >= v.van && d <= v.tot);
+const zelfdeDag = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const isUitgevallen = (id, d) => lessenUitgevallen.some(l => l.acad === id && zelfdeDag(l.datum, d));
+
+// ---------- Navigatie ----------
+const ICON = {
+  dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  abo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>',
+  kids: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 6 4.8"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  euro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 6.5A7 7 0 1 0 17 17.5"/><path d="M4 10h9M4 14h9"/></svg>',
+  inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></svg>',
+};
+const VIEWS = [
+  { id: 'dashboard', naam: 'Dashboard', icon: 'dashboard' },
+  { id: 'abonnementen', naam: 'Abonnementen', icon: 'abo' },
+  { id: 'deelnemers', naam: 'Deelnemers', icon: 'kids' },
+  { id: 'lessen', naam: 'Lessenkalender', icon: 'cal' },
+  { id: 'financieel', naam: 'Financieel', icon: 'euro' },
+  { id: 'klantenservice', naam: 'Klantenservice', icon: 'inbox' },
+];
+function renderNav(active) {
+  const open = gesprekken.filter(g => g.status === 'actief').length;
+  document.getElementById('nav').innerHTML = VIEWS.map(v =>
+    `<a href="#${v.id}" class="${v.id === active ? 'active' : ''}">${ICON[v.icon]}<span>${v.naam}</span>${v.id === 'klantenservice' ? `<span class="count">${open}</span>` : ''}</a>`).join('');
+  document.getElementById('mobileNav').innerHTML = VIEWS.map(v => `<a href="#${v.id}" class="${v.id === active ? 'active' : ''}">${v.naam}</a>`).join('');
+}
+
+// ---------- Views ----------
+function viewDashboard() {
+  const actief = abonnementen.filter(a => a.status === 'active');
+  const mrr = actief.reduce((s, a) => s + TARIEF[a.type], 0);
+  const gepauzeerd = abonnementen.filter(a => a.status === 'on-hold').length;
+  const opzeg = abonnementen.filter(a => ['pending-cancel', 'cancelled'].includes(a.status)).length;
+  const svw = abonnementen.filter(a => a.acad === 'SVW').length;
+  return `
+  <div class="page-head">
+    <div><h1>Goedemorgen Berry</h1><p>Periode 12 · 16 nov t/m 13 dec 2026</p></div>
+    <div class="actions"><button class="btn" onclick="location.hash='#lessen'">Les laten uitvallen</button><button class="btn primary" onclick="location.hash='#abonnementen'">Abonnementen</button></div>
+  </div>
+  <div class="kpis">
+    ${kpi('Actieve abonnementen', actief.length, `${telActief('KA').length} Kolping · ${telActief('SU').length} Schagen`, '')}
+    ${kpi('Terugkerende omzet / 4 wkn', eur(mrr), 'incl. 9% btw', '')}
+    ${kpi('Aanmeldingen SVW (maart)', svw, 'start in maart, alleen abonnement', '')}
+    ${kpi('Gepauzeerd', gepauzeerd, 'blessure of op verzoek', '')}
+    ${kpi('Opgezegd / loopt af', opzeg, `${abonnementen.filter(a => a.status === 'pending-cancel').length} loopt af aan einde periode`, '')}
+  </div>
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="card-head"><div><h2>Deelnemers door het jaar</h2><p class="sub">Cycli (nu) tegenover abonnementen (verwacht). Voorbeeldcijfers.</p></div></div>
+      ${lijnGrafiek()}
+      <div class="chart-legend"><span><i style="background:var(--chart-2)"></i>Cycli (2025/26)</span><span><i style="background:var(--chart-1)"></i>Abonnementen (verwachting)</span></div>
+    </div>
+    <div class="card">
+      <h2>Aandacht nodig</h2><p class="sub">Wat vandaag opgepakt moet worden</p>
+      <div class="list">
+        ${aandacht('signal', '2 incasso\'s mislukt', 'Mollie probeert het over 3 dagen opnieuw', '#abonnementen')}
+        ${aandacht('warn', `${gesprekken.filter(g => g.status === 'actief').length} berichten van ouders open`, 'Oudste: gisteren 20:41', '#klantenservice')}
+        ${aandacht('info', '1 les uitgevallen deze periode', 'Schagen · 2 nov · al verrekend', '#lessen')}
+        ${aandacht('neutral', 'Kerstvakantie 19 dec – 3 jan', 'Geen lessen, geen incasso voor die weken', '#lessen')}
+      </div>
+    </div>
+  </div>
+  <div class="grid cols-2e">
+    <div class="card">
+      <h2>Per academie</h2><p class="sub">Actieve abonnementen en model</p>
+      <div class="table-wrap"><table>
+        <tr><th>Academie</th><th>Model</th><th class="num">Actief</th><th class="num">Omzet / 4 wkn</th></tr>
+        ${ACADEMIES.map(a => { const n = telActief(a.id); return `<tr><td>${a.naam}</td><td><span class="badge plain tone-${a.id === 'SVW' ? 'info' : 'neutral'}">${a.model}</span></td><td class="num">${a.id === 'SVW' ? '—' : n.length}</td><td class="num">${a.id === 'SVW' ? 'vanaf maart' : eur(n.reduce((s, x) => s + TARIEF[x.type], 0))}</td></tr>`; }).join('')}
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Bestaande koppelingen</h2><p class="sub">Blijven werken zoals nu</p>
+      <div class="list">
+        ${koppeling('Ixly-assessments', 'Uitnodiging, status en scores', 'success', 'Actief')}
+        ${koppeling('Action Type-test', 'Formulier en afronding', 'success', 'Actief')}
+        ${koppeling('FunnelKit', 'Welkomstmail, WhatsApp-groep, mailings', 'success', 'Actief')}
+        ${koppeling('Teamindeling', 'Per periode in plaats van per cyclus', 'warn', 'Aanpassen')}
+        ${koppeling('Mollie', 'Automatische incasso (SEPA)', 'info', 'Nieuw')}
+      </div>
+    </div>
+  </div>`;
+}
+function kpi(label, value, delta, dir) { return `<div class="kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="delta ${dir}">${delta}</div></div>`; }
+function aandacht(tone, t, s, href) { return `<a class="list-row" href="${href}" style="text-decoration:none"><span class="dot" style="background:var(--${tone === 'neutral' ? 'border-strong' : tone + '-text'})"></span><div class="grow">${t}<small>${s}</small></div><span style="color:var(--muted)">›</span></a>`; }
+function koppeling(t, s, tone, label) { return `<div class="list-row"><div class="grow">${t}<small>${s}</small></div><span class="badge tone-${tone}">${label}</span></div>`; }
+
+function lijnGrafiek() {
+  const maanden = ['sep','okt','nov','dec','jan','feb','mrt','apr','mei','jun'];
+  const cycli = [21, 22, 22, 13, 12, 13, 25, 27, 26, 25];
+  const abo = [21, 22, 22, 22, 23, 24, 31, 33, 34, 33];
+  const W = 640, H = 220, p = { l: 34, r: 10, t: 10, b: 26 };
+  const max = 40, x = i => p.l + i * (W - p.l - p.r) / (maanden.length - 1), y = v => p.t + (H - p.t - p.b) * (1 - v / max);
+  const pad = arr => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const grid = [0, 10, 20, 30, 40].map(v => `<line x1="${p.l}" x2="${W - p.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${p.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Deelnemers per maand">
+    ${grid}
+    ${maanden.map((m, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">${m}</text>`).join('')}
+    <rect x="${x(3) - 14}" y="${p.t}" width="${x(5) - x(3) + 28}" height="${H - p.t - p.b}" fill="var(--accent-soft)" opacity=".6"/>
+    <text x="${(x(3) + x(5)) / 2}" y="${p.t + 14}" text-anchor="middle" font-size="11" fill="var(--accent-strong)">dip na cyclus 1</text>
+    <path d="${pad(cycli)}" fill="none" stroke="var(--chart-2)" stroke-width="2.2"/>
+    <path d="${pad(abo)}" fill="none" stroke="var(--chart-1)" stroke-width="2.6" stroke-dasharray="0"/>
+  </svg>`;
+}
+
+const aboFilter = { status: 'alle', acad: 'alle', q: '' };
+function viewAbonnementen() {
+  const tellers = s => abonnementen.filter(a => s === 'alle' || a.status === s).length;
+  const rows = abonnementen.filter(a =>
+    (aboFilter.status === 'alle' || a.status === aboFilter.status) &&
+    (aboFilter.acad === 'alle' || a.acad === aboFilter.acad) &&
+    (!aboFilter.q || (a.kind + ' ' + a.ouder + ' ' + a.id).toLowerCase().includes(aboFilter.q.toLowerCase())));
+  return `
+  <div class="page-head">
+    <div><h1>Abonnementen</h1><p>Eén abonnement per kind. Meerdere kinderen kunnen op één account en één bankrekening.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Export naar CSV (concept)')">Exporteren</button><button class="btn primary" onclick="toast('Nieuw abonnement aanmaken (concept)')">+ Nieuw abonnement</button></div>
+  </div>
+  <div class="card">
+    <div class="tabs" style="margin-bottom:14px">
+      ${['alle', 'active', 'on-hold', 'pending-cancel', 'cancelled', 'pending'].map(s => `<button class="${aboFilter.status === s ? 'active' : ''}" onclick="aboFilter.status='${s}';render()">${s === 'alle' ? 'Alle' : STATUS[s].label}<span class="n">${tellers(s)}</span></button>`).join('')}
+    </div>
+    <div class="toolbar">
+      <input class="input" placeholder="Zoek op kind, ouder of nummer" value="${esc(aboFilter.q)}" oninput="aboFilter.q=this.value;renderKeepFocus(this)" data-focus="aboq" style="min-width:240px">
+      <div class="seg">${[['alle', 'Alle academies'], ...ACADEMIES.map(a => [a.id, a.kort])].map(([id, n]) => `<button class="${aboFilter.acad === id ? 'active' : ''}" onclick="aboFilter.acad='${id}';render()">${n}</button>`).join('')}</div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>#</th><th>Kind</th><th>Academie</th><th>Type</th><th>Status</th><th>Volgende incasso</th><th class="num">Bedrag</th></tr>
+      ${rows.map(a => `<tr class="click" onclick="openAbo(${a.id})">
+        <td style="color:var(--muted)">${a.id}</td>
+        <td><div class="who">${a.kind}<small>${a.ouder}${abonnementen.filter(b => b.email === a.email).length > 1 ? ' · 2 kinderen' : ''}</small></div></td>
+        <td>${acad(a.acad).kort}</td><td>${a.type}</td><td>${badge(a.status)}</td>
+        <td>${['cancelled', 'pending-cancel', 'on-hold'].includes(a.status) ? '<span style="color:var(--muted)">—</span>' : datum(a.volgende, { day: 'numeric', month: 'short', year: a.acad === 'SVW' ? 'numeric' : undefined })}</td>
+        <td class="num">${eur(TARIEF[a.type] - a.korting)}${a.korting ? `<div style="font-size:12px;color:var(--success-text)">−${eur(a.korting)} uitval</div>` : ''}</td>
+      </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">Geen abonnementen gevonden</td></tr>'}
+    </table></div>
+  </div>`;
+}
+
+function openAbo(id) {
+  const a = abonnementen.find(x => x.id === id);
+  const broers = abonnementen.filter(b => b.email === a.email && b.id !== a.id);
+  const ac = acad(a.acad);
+  drawer(`
+    <div class="drawer-head"><div><h3>${a.kind}</h3><p>Abonnement #${a.id} · ${ac.naam}</p></div><button class="close" onclick="closeDrawer()" aria-label="Sluiten">×</button></div>
+    <div class="drawer-body">
+      <div>${badge(a.status)} ${a.pauzeReden && a.status === 'on-hold' ? `<span style="color:var(--muted);font-size:13px;margin-left:6px">${a.pauzeReden}</span>` : ''}</div>
+      <div class="facts">
+        <div><small>Ouder / account</small>${a.ouder}</div>
+        <div><small>E-mail</small>${a.email}</div>
+        <div><small>Type</small>${a.type} · ${ac.tijd}, ${['zo','ma','di','wo','do','vr','za'][ac.dag]}</div>
+        <div><small>Frequentie</small>Elke 4 weken</div>
+        <div><small>Bedrag</small>${eur(TARIEF[a.type])} <span style="color:var(--muted)">(${eur(PER_LES[a.type])} per les)</span></div>
+        <div><small>Volgende incasso</small>${a.status === 'on-hold' ? 'Gepauzeerd' : ['cancelled', 'pending-cancel'].includes(a.status) ? '—' : datum(a.volgende, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+        <div><small>Betaalmethode</small>SEPA-incasso · NL•• •••• 4821</div>
+        <div><small>Minimale looptijd</small>2 periodes, daarna per periode opzegbaar</div>
+      </div>
+      ${a.korting ? `<div class="callout tone-success">Volgende incasso ${eur(a.korting)} lager: uitgevallen les wordt verrekend.</div>` : ''}
+      <div class="callout tone-neutral">Zomerstop: in juli en augustus wordt niet afgeschreven. Het abonnement loopt automatisch door in september.</div>
+      ${broers.length ? `<div><p class="section-title">Ook op dit account</p>${broers.map(b => `<a href="javascript:openAbo(${b.id})" class="list-row" style="text-decoration:none"><div class="grow">${b.kind}<small>#${b.id} · ${b.type}</small></div>${badge(b.status)}</a>`).join('')}</div>` : ''}
+      <div><p class="section-title">Koppelingen</p>
+        <div class="facts"><div><small>Ixly-assessment</small>${a.ixly}</div><div><small>Action Type</small>${a.actionType}</div><div><small>Team bij club</small>${a.team}</div><div><small>Groep bij Grovia</small>${a.groep}</div></div>
+      </div>
+      <div><p class="section-title">Tijdlijn</p>
+        <ul class="timeline">${[...a.historie].sort((x, y) => y.d - x.d).map(h => `<li class="t-${h.tone}">${h.t}<small>${datum(h.d, { day: 'numeric', month: 'short', year: 'numeric' })} · ${h.s}</small></li>`).join('')}</ul>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn" ${MAG.pauzeer.includes(a.status) ? '' : 'disabled'} onclick="actie(${a.id},'pauzeer')">Pauzeren</button>
+      <button class="btn" ${MAG.hervat.includes(a.status) ? '' : 'disabled'} onclick="actie(${a.id},'hervat')">Hervatten</button>
+      <button class="btn" onclick="actie(${a.id},'korting')">Korting geven</button>
+      <button class="btn danger" ${MAG.zegop.includes(a.status) ? '' : 'disabled'} onclick="actie(${a.id},'zegop')" style="margin-left:auto">Opzeggen</button>
+    </div>`);
+}
+function actie(id, wat) {
+  const a = abonnementen.find(x => x.id === id);
+  if (wat === 'pauzeer') { a.status = 'on-hold'; a.pauzeReden = 'Op verzoek van ouder'; a.historie.push({ d: VANDAAG, t: 'Gepauzeerd', s: 'Door Berry · geen incasso tot hervatten', tone: 'warn' }); toast(`${a.kind}: gepauzeerd. De ouder krijgt een bevestiging per mail.`); }
+  if (wat === 'hervat') { a.status = 'active'; a.pauzeReden = null; a.volgende = addDays(VANDAAG, 7); a.historie.push({ d: VANDAAG, t: 'Hervat', s: `Volgende incasso ${datum(a.volgende)}`, tone: 'success' }); toast(`${a.kind}: hervat.`); }
+  if (wat === 'zegop') { a.status = 'pending-cancel'; a.historie.push({ d: VANDAAG, t: 'Opgezegd per einde periode', s: 'Door Berry', tone: 'signal' }); toast(`${a.kind}: loopt af aan het einde van de periode.`); }
+  if (wat === 'korting') { a.korting += PER_LES[a.type]; a.historie.push({ d: VANDAAG, t: `Korting ${eur(PER_LES[a.type])}`, s: 'Op de volgende incasso', tone: 'accent' }); toast(`${a.kind}: korting op de volgende incasso.`); }
+  render(); openAbo(id);
+}
+
+const dlnFilter = { q: '', acad: 'alle' };
+function viewDeelnemers() {
+  const rows = abonnementen.filter(a => (dlnFilter.acad === 'alle' || a.acad === dlnFilter.acad) && (!dlnFilter.q || (a.kind + ' ' + a.ouder).toLowerCase().includes(dlnFilter.q.toLowerCase())));
+  const tone = v => v === 'Afgerond' ? 'success' : 'warn';
+  return `
+  <div class="page-head">
+    <div><h1>Deelnemers</h1><p>Eén record per kind, gekoppeld aan het account van de ouder. Vervangt het tabblad Deelnemers in de Google Sheet.</p></div>
+    <div class="actions"><button class="btn" onclick="toast('Overzicht voor trainers delen (concept)')">Lijst voor trainers</button></div>
+  </div>
+  <div class="note"><b>Waarom:</b> nu koppelen we op de naam die een ouder bij elke bestelling intypt. Een andere spelling geeft een dubbele rij en soms een onterecht betaalverzoek. Met een account en een vast kindprofiel kan dat niet meer.</div>
+  <div class="card">
+    <div class="toolbar">
+      <input class="input" placeholder="Zoek kind of ouder" value="${esc(dlnFilter.q)}" oninput="dlnFilter.q=this.value;renderKeepFocus(this)" data-focus="dlnq" style="min-width:240px">
+      <div class="seg">${[['alle', 'Alle academies'], ...ACADEMIES.map(a => [a.id, a.kort])].map(([id, n]) => `<button class="${dlnFilter.acad === id ? 'active' : ''}" onclick="dlnFilter.acad='${id}';render()">${n}</button>`).join('')}</div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Kind</th><th>Geboortejaar</th><th>Academie</th><th>Club / team</th><th>Abonnement</th><th>Ixly</th><th>Action Type</th><th>Groep</th></tr>
+      ${rows.map(a => `<tr class="click" onclick="openAbo(${a.id})"><td><div class="who">${a.kind}<small>${a.ouder}</small></div></td><td>${a.geboorte}</td><td>${acad(a.acad).kort}</td><td>${a.team}</td><td>${badge(a.status)}</td><td><span class="badge tone-${tone(a.ixly)}">${a.ixly}</span></td><td><span class="badge tone-${tone(a.actionType)}">${a.actionType}</span></td><td>${a.acad === 'SVW' ? '<span style="color:var(--muted)">na testdag</span>' : a.groep}</td></tr>`).join('')}
+    </table></div>
+  </div>`;
+}
+
+let calMaand = new Date(2026, 10, 1);
+let calAcad = 'SU';
+function viewLessen() {
+  const ac = acad(calAcad);
+  const y = calMaand.getFullYear(), m = calMaand.getMonth();
+  const eerste = new Date(y, m, 1);
+  const offset = (eerste.getDay() + 6) % 7;
+  const start = addDays(eerste, -offset);
+  const cells = [];
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i);
+    const inMaand = d.getMonth() === m;
+    const vak = isVakantie(d);
+    const heeftLes = inMaand && d.getDay() === ac.dag && !vak && (!ac.start || d >= ac.start);
+    const uit = heeftLes && isUitgevallen(ac.id, d);
+    cells.push(`<div class="day ${inMaand ? '' : 'out'} ${vak && inMaand ? 'vak' : ''} ${zelfdeDag(d, VANDAAG) ? 'today' : ''}">
+      <span class="d">${d.getDate()}</span>
+      ${heeftLes ? `<button class="les ${uit ? 'uit' : ''}" onclick="openLes('${ac.id}', ${d.getTime()})">${ac.tijd} ${uit ? 'uitgevallen' : 'training'}<small>${telActief(ac.id).length} kinderen</small></button>` : ''}
+      ${vak && inMaand && d.getDay() === ac.dag ? '<span class="vak-label">vakantie</span>' : ''}
+    </div>`);
+  }
+  const verrekeningen = lessenUitgevallen.map(l => {
+    const n = telActief(l.acad);
+    return { ...l, n: n.length, bedrag: n.reduce((s, a) => s + PER_LES[a.type], 0) };
+  });
+  return `
+  <div class="page-head">
+    <div><h1>Lessenkalender</h1><p>Valt een les uit, dan krijgen alle actieve abonnees van die academie automatisch die les terug op hun volgende incasso.</p></div>
+  </div>
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="toolbar" style="justify-content:space-between">
+        <div class="seg">${ACADEMIES.map(a => `<button class="${calAcad === a.id ? 'active' : ''}" onclick="calAcad='${a.id}';render()">${a.kort}</button>`).join('')}</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn" onclick="calMaand=new Date(calMaand.getFullYear(), calMaand.getMonth()-1, 1);render()" aria-label="Vorige maand">‹</button>
+          <b style="min-width:120px;text-align:center;text-transform:capitalize">${datum(calMaand, { month: 'long', year: 'numeric' })}</b>
+          <button class="btn" onclick="calMaand=new Date(calMaand.getFullYear(), calMaand.getMonth()+1, 1);render()" aria-label="Volgende maand">›</button>
+        </div>
+      </div>
+      ${ac.start && calMaand < new Date(ac.start.getFullYear(), ac.start.getMonth(), 1) ? `<div class="callout tone-info" style="margin-bottom:12px">${ac.naam} start op ${datum(ac.start, { day: 'numeric', month: 'long', year: 'numeric' })}. Proeftrainingen in februari. Blader naar maart.</div>` : ''}
+      <div class="cal">${['ma','di','wo','do','vr','za','zo'].map(d => `<div class="dow">${d}</div>`).join('')}${cells.join('')}</div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <h2>Verrekeningen</h2><p class="sub">Korting op de volgende incasso, geen terugstorting</p>
+        <div class="list">${verrekeningen.map(v => `<div class="list-row"><div class="grow">${acad(v.acad).kort} · ${datum(v.datum, { weekday: 'short', day: 'numeric', month: 'short' })}<small>${v.reden} · ${v.n} abonnees</small></div><b>−${eur(v.bedrag)}</b></div>`).join('') || '<p class="sub">Nog geen uitgevallen lessen.</p>'}</div>
+      </div>
+      <div class="card">
+        <h2>Zo werkt de berekening</h2>
+        <p class="sub" style="margin:0">Een abonnement is ${eur(TARIEF.Speler)} per 4 weken voor 4 lessen (${eur(PER_LES.Speler)} per les; keepers ${eur(PER_LES.Keeper)}). Weken zonder les, zoals vakanties en de zomer, worden niet gefactureerd. Een uitgevallen les gaat van de volgende incasso af.</p>
+      </div>
+    </div>
+  </div>`;
+}
+function openLes(acadId, ts) {
+  const d = new Date(ts), ac = acad(acadId);
+  const uit = isUitgevallen(acadId, d);
+  const n = telActief(acadId);
+  const bedrag = n.reduce((s, a) => s + PER_LES[a.type], 0);
+  drawer(`
+    <div class="drawer-head"><div><h3>Training ${ac.kort}</h3><p>${datum(d, { weekday: 'long', day: 'numeric', month: 'long' })} · ${ac.tijd}</p></div><button class="close" onclick="closeDrawer()" aria-label="Sluiten">×</button></div>
+    <div class="drawer-body">
+      ${uit ? `<div class="callout tone-signal">Deze les is uitgevallen en al verrekend bij ${n.length} abonnees.</div>` : `
+      <div><p class="section-title">Les laten uitvallen</p>
+        <label style="display:block;margin-bottom:6px">Reden</label>
+        <select class="input" id="lesReden" style="width:100%"><option>Veld afgekeurd</option><option>Weer (onweer, storm)</option><option>Trainer ziek, geen vervanging</option><option>Anders</option></select>
+      </div>
+      <div class="callout tone-info"><b>Effect:</b> ${n.length} actieve abonnees krijgen samen <b>${eur(bedrag)}</b> korting op hun volgende incasso. Ouders krijgen automatisch een bericht via FunnelKit.</div>`}
+      <div><p class="section-title">Op de lijst (${n.length})</p>
+        <div class="list">${n.slice(0, 8).map(a => `<div class="list-row"><div class="grow">${a.kind}<small>${a.type}</small></div><span style="color:var(--muted)">−${eur(PER_LES[a.type])}</span></div>`).join('')}${n.length > 8 ? `<p class="sub">en ${n.length - 8} anderen</p>` : ''}</div>
+      </div>
+    </div>
+    <div class="drawer-foot">${uit ? '<button class="btn" onclick="closeDrawer()">Sluiten</button>' : `<button class="btn" onclick="closeDrawer()">Annuleren</button><button class="btn primary" style="margin-left:auto" onclick="lesUitvallen('${acadId}', ${ts})">Les laten uitvallen</button>`}</div>`);
+}
+function lesUitvallen(acadId, ts) {
+  const reden = document.getElementById('lesReden').value;
+  lessenUitgevallen.push({ acad: acadId, datum: new Date(ts), reden });
+  telActief(acadId).forEach(a => { a.korting += PER_LES[a.type]; a.historie.push({ d: VANDAAG, t: `Korting ${eur(PER_LES[a.type])}`, s: `Les ${datum(new Date(ts))} uitgevallen`, tone: 'accent' }); });
+  closeDrawer(); render(); toast('Les uitgevallen. Korting verwerkt en ouders krijgen bericht.');
+}
+
+let finPeriode = 2;
+function viewFinancieel() {
+  const perioden = ['P10 · 21 sep', 'P11 · 19 okt', 'P12 · 16 nov', 'P13 · 14 dec'];
+  const nu = abonnementen.filter(a => a.status === 'active').reduce((s, a) => s + TARIEF[a.type], 0);
+  const omzet = [Math.round(nu * .9), Math.round(nu * .95), nu, Math.round(nu / 2)];
+  const verrekening = [0, 0, 0, 0];
+  const huidigeVerrekening = lessenUitgevallen.reduce((s, l) => s + telActief(l.acad).reduce((t, a) => t + PER_LES[a.type], 0), 0);
+  verrekening[2] = huidigeVerrekening;
+  const incl = omzet[finPeriode] - verrekening[finPeriode], excl = incl / 1.09;
+  const W = 520, H = 200, max = Math.max(...omzet) * 1.15, bw = 64;
+  const bars = omzet.map((v, i) => {
+    const x = 50 + i * 120, h = (H - 40) * v / max;
+    return `<rect x="${x}" y="${H - 24 - h}" width="${bw}" height="${h}" rx="4" fill="${i === finPeriode ? 'var(--chart-1)' : 'var(--border-strong)'}" style="cursor:pointer" onclick="finPeriode=${i};render()"/>
+      <text x="${x + bw / 2}" y="${H - 30 - h}" text-anchor="middle" font-size="11" fill="var(--muted)">${eur(v)}</text>
+      <text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${perioden[i].split(' · ')[0]}</text>`;
+  }).join('');
+  return `
+  <div class="page-head">
+    <div><h1>Financieel</h1><p>Per periode van 4 weken. Afdracht aan de verenigingen per actieve abonnee.</p></div>
+    <div class="actions"><div class="seg">${perioden.map((p, i) => `<button class="${finPeriode === i ? 'active' : ''}" onclick="finPeriode=${i};render()">${p}</button>`).join('')}</div></div>
+  </div>
+  <div class="kpis">
+    ${kpi('Omzet incl. btw', eur(Math.round(incl)), finPeriode === 3 ? 'kerstvakantie: 2 van 4 weken' : '4 lessen in deze periode', '')}
+    ${kpi('Omzet excl. 9% btw', eur(Math.round(excl)), '', '')}
+    ${kpi('Verrekend door uitval', eur(verrekening[finPeriode]), 'korting op volgende incasso', '')}
+    ${kpi('Afdracht verenigingen', eur(telActief('KA').length * AFDRACHT_PER_PERIODE + telActief('SU').length * AFDRACHT_PER_PERIODE), `${eur(AFDRACHT_PER_PERIODE)} per abonnee (voorbeeld)`, '')}
+  </div>
+  <div class="grid cols-2">
+    <div class="card"><h2>Omzet per periode</h2><p class="sub">Klik op een staaf om de periode te kiezen</p>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Omzet per periode">${bars}</svg>
+    </div>
+    <div class="card"><h2>Afdracht per vereniging</h2><p class="sub">${perioden[finPeriode]}</p>
+      <div class="table-wrap"><table>
+        <tr><th>Vereniging</th><th class="num">Abonnees</th><th class="num">Afdracht</th></tr>
+        ${ACADEMIES.map(a => { const n = a.id === 'SVW' ? 0 : telActief(a.id).length; return `<tr><td>${a.kort}</td><td class="num">${a.id === 'SVW' ? '—' : n}</td><td class="num">${a.id === 'SVW' ? 'vanaf maart' : eur(n * AFDRACHT_PER_PERIODE)}</td></tr>`; }).join('')}
+      </table></div>
+    </div>
+  </div>`;
+}
+
+let gesprekActief = 1, ksTab = 'actief';
+function viewKlantenservice() {
+  const lijst = gesprekken.filter(g => g.status === ksTab);
+  if (!lijst.find(g => g.id === gesprekActief) && lijst.length) gesprekActief = lijst[0].id;
+  const g = gesprekken.find(x => x.id === gesprekActief && x.status === ksTab);
+  const a = g ? abonnementen.find(x => x.id === g.aboId) : null;
+  const n = s => gesprekken.filter(x => x.status === s).length;
+  return `
+  <div class="page-head">
+    <div><h1>Klantenservice</h1><p>Mails van ouders op één plek, direct naast het abonnement van hun kind.</p></div>
+  </div>
+  <div class="inbox">
+    <div class="conv-list">
+      <div class="tabs" style="padding:0 8px">${[['actief', 'Actief'], ['wacht', 'Wacht op ouder'], ['gesloten', 'Gesloten']].map(([id, l]) => `<button class="${ksTab === id ? 'active' : ''}" onclick="ksTab='${id}';render()">${l}<span class="n">${n(id)}</span></button>`).join('')}</div>
+      ${lijst.map(x => { const ab = abonnementen.find(y => y.id === x.aboId); return `<div class="conv ${x.id === gesprekActief ? 'active' : ''}" onclick="gesprekActief=${x.id};render()">
+        <div class="top"><b>${ab.ouder}</b><span>${x.tijd}</span></div>
+        <p>${x.onderwerp}</p>
+        <span class="badge plain tone-neutral">${acad(ab.acad).kort}</span> ${x.ongelezen ? '<span class="badge tone-signal">nieuw</span>' : ''}
+      </div>`; }).join('') || '<p class="sub" style="padding:16px">Niets in deze map.</p>'}
+    </div>
+    <div class="thread">
+      ${g ? `<div class="thread-head"><h3>${g.onderwerp}</h3><p class="sub" style="margin:2px 0 0">${a.ouder} · over ${a.kind}</p></div>
+      <div class="msgs">${g.berichten.map(m => `<div class="msg ${m.van}"><div class="meta">${m.van === 'in' ? a.ouder : m.van === 'note' ? 'Interne notitie' : 'Grovia'} · ${m.d}</div>${m.t}</div>`).join('')}</div>
+      <div class="composer"><textarea placeholder="Antwoord aan ${a.ouder.split(' ')[0]}…" id="antwoord"></textarea><button class="btn primary" onclick="stuur()">Versturen</button></div>` : '<div class="msgs"><p class="sub">Kies een gesprek.</p></div>'}
+    </div>
+    <div class="ctx">
+      ${a ? `<div class="block"><h4>Kind</h4><b>${a.kind}</b><div class="sub" style="margin:2px 0 0">${acad(a.acad).naam} · ${a.type} · ${a.team}</div></div>
+      <div class="block"><h4>Abonnementen op dit account</h4>${abonnementen.filter(b => b.email === a.email).map(b => `<div class="list-row"><div class="grow">${b.kind}<small>#${b.id} · ${eur(TARIEF[b.type])} / 4 wkn</small></div>${badge(b.status)}</div>`).join('')}
+        <button class="btn" style="width:100%;justify-content:center;margin-top:8px" onclick="openAbo(${a.id})">Abonnement openen</button></div>
+      <div class="block"><h4>Snelle acties</h4><div style="display:flex;flex-direction:column;gap:6px">
+        <button class="btn" ${MAG.pauzeer.includes(a.status) ? '' : 'disabled'} onclick="actie(${a.id},'pauzeer');closeDrawer()">Abonnement pauzeren</button>
+        <button class="btn" onclick="actie(${a.id},'korting');closeDrawer()">Les als korting geven</button>
+      </div></div>` : ''}
+    </div>
+  </div>`;
+}
+function stuur() {
+  const t = document.getElementById('antwoord').value.trim();
+  if (!t) return toast('Typ eerst een antwoord.');
+  const g = gesprekken.find(x => x.id === gesprekActief);
+  g.berichten.push({ van: 'out', t: esc(t), d: 'zojuist · Berry' }); g.status = 'wacht'; g.ongelezen = false; ksTab = 'wacht';
+  render(); toast('Verstuurd. Gesprek staat nu bij "Wacht op ouder".');
+}
+
+// ---------- Drawer en render ----------
+function drawer(html) {
+  const d = document.getElementById('drawer'); d.innerHTML = html; d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+  document.getElementById('scrim').classList.add('open');
+}
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawer').setAttribute('aria-hidden', 'true'); document.getElementById('scrim').classList.remove('open'); }
+document.getElementById('scrim').onclick = closeDrawer;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+const RENDERS = { dashboard: viewDashboard, abonnementen: viewAbonnementen, deelnemers: viewDeelnemers, lessen: viewLessen, financieel: viewFinancieel, klantenservice: viewKlantenservice };
+function huidige() { const h = location.hash.slice(1); return RENDERS[h] ? h : 'dashboard'; }
+function render() { const v = huidige(); renderNav(v); document.getElementById('view').innerHTML = RENDERS[v](); }
+function renderKeepFocus(el) {
+  const key = el.dataset.focus, pos = el.selectionStart; render();
+  const nieuw = document.querySelector(`[data-focus="${key}"]`); if (nieuw) { nieuw.focus(); nieuw.setSelectionRange(pos, pos); }
+}
+window.addEventListener('hashchange', () => { closeDrawer(); render(); window.scrollTo(0, 0); });
+document.getElementById('globalSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { aboFilter.q = e.target.value; aboFilter.status = 'alle'; location.hash = '#abonnementen'; render(); }
+});
+// Uitval van 2 nov al verrekend bij Schagen
+telActief('SU').forEach(a => { a.korting = PER_LES[a.type]; a.historie.push({ d: new Date(2026, 10, 2), t: `Korting ${eur(PER_LES[a.type])}`, s: 'Les 2 nov uitgevallen (veld afgekeurd)', tone: 'accent' }); });
+render();
+</script>
+</body>
+</html>

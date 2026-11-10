@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Abonnementen bij Grovia — presentatie</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #fffdfb; --page: #f8f6f2; --surface: #f3f0ea; --border: #ece8e1; --border-strong: #e0dcd3;
+  --text: #2a2c22; --text-strong: #171A09; --muted: #74706a;
+  --accent: #FF5C00; --accent-strong: #E63812; --accent-soft: #fff1e8;
+  --olive: #454B1B; --olive-strong: #2C3011; --olive-soft: #f0f1e4;
+  --signal-bg: #fde8e4; --signal-text: #a3290f;
+  --success-bg: #e5f4ea; --success-text: #1e6b3a;
+  --info-bg: #eaeefb; --info-text: #34477a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #1d1f14; overflow: hidden; }
+body { font-family: "Figtree", system-ui, sans-serif; color: var(--text); }
+
+/* Slides op 1600×900, geschaald naar het venster */
+.stage { position: fixed; inset: 0; display: grid; place-items: center; }
+.deck { width: 1600px; height: 900px; position: relative; transform-origin: center center; }
+.slide { position: absolute; inset: 0; background: var(--page); padding: 80px 96px; display: none; flex-direction: column; overflow: hidden; }
+.slide.active { display: flex; }
+.slide.dark { background: var(--olive); color: #fff; }
+.slide.dark h1, .slide.dark h2 { color: #fff; }
+
+.kicker { font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-strong); margin-bottom: 14px; }
+.dark .kicker { color: #ffbc7d; }
+h1 { font-size: 84px; line-height: 1.04; margin: 0; color: var(--text-strong); letter-spacing: -.02em; font-weight: 800; }
+h2 { font-size: 54px; line-height: 1.1; margin: 0 0 28px; color: var(--text-strong); letter-spacing: -.015em; font-weight: 800; }
+.lead { font-size: 28px; line-height: 1.4; color: var(--muted); max-width: 1100px; margin: 0; }
+.dark .lead { color: rgba(255,255,255,.85); }
+.foot { position: absolute; left: 96px; right: 96px; bottom: 36px; display: flex; align-items: center; gap: 14px; font-size: 16px; color: var(--muted); }
+.dark .foot { color: rgba(255,255,255,.6); }
+.foot img { height: 30px; }
+.foot .nr { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.cols { display: grid; gap: 40px; flex: 1; min-height: 0; }
+.c-2 { grid-template-columns: 1fr 1fr; }
+.c-3 { grid-template-columns: repeat(3, 1fr); }
+.c-demo { grid-template-columns: 520px 1fr; align-items: start; }
+.c-phone { grid-template-columns: 1fr 420px; align-items: center; }
+
+.points { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.points li { font-size: 27px; line-height: 1.35; padding-left: 44px; position: relative; color: var(--text); }
+.points li::before { content: ""; position: absolute; left: 0; top: 9px; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); }
+.points li b { color: var(--text-strong); }
+.points li small { display: block; font-size: 21px; color: var(--muted); margin-top: 2px; }
+.dark .points li { color: #fff; }
+.dark .points li b { color: #fff; }
+.dark .points li small { color: rgba(255,255,255,.7); }
+
+.box { background: var(--paper); border: 1px solid var(--border); border-radius: 22px; padding: 34px; box-shadow: 0 1px 2px rgba(23,26,9,.05); }
+.box h3 { font-size: 30px; margin: 0 0 12px; color: var(--text-strong); }
+.box p { font-size: 23px; line-height: 1.45; margin: 0; color: var(--muted); }
+.box .big { font-size: 64px; font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 14px; }
+.box.olive { background: var(--olive-soft); border-color: #d9dcc3; }
+.box.accent { background: var(--accent-soft); border-color: #f6cdb4; }
+
+/* Prototype in beeld: echte pagina in een frame */
+.screen { border-radius: 18px; overflow: hidden; border: 1px solid var(--border-strong); box-shadow: 0 24px 60px rgba(23,26,9,.18); background: #fff; position: relative; }
+.screen .bar { height: 34px; background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--border); }
+.screen .bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border-strong); }
+.screen .bar span { margin-left: 12px; font-size: 13px; color: var(--muted); }
+.screen .viewport { position: relative; overflow: hidden; }
+.screen iframe { border: 0; position: absolute; top: 0; left: 0; transform-origin: 0 0; background: var(--page); }
+.phone { width: 360px; height: 712px; border-radius: 56px; background: #1d1f14; padding: 14px; box-shadow: 0 30px 70px rgba(23,26,9,.3); justify-self: center; }
+.phone .viewport { width: 100%; height: 100%; border-radius: 44px; overflow: hidden; position: relative; background: #fff; }
+.phone iframe { border: 0; width: 375px; height: 762px; position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.open-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; font-size: 20px; font-weight: 600; color: var(--accent-strong); text-decoration: none; }
+.hint { font-size: 19px; color: var(--muted); margin-top: 14px; }
+
+/* Stappen en tijdlijn */
+.blokken { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.blok { background: var(--paper); border-radius: 22px; border: 1px solid var(--border); border-top: 8px solid var(--accent); padding: 30px 30px 26px; }
+.blok.b { border-top-color: var(--olive); }
+.blok.c { border-top-color: #8a6d1d; }
+.blok .letter { font-size: 18px; font-weight: 800; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.blok h3 { font-size: 32px; margin: 6px 0 6px; color: var(--text-strong); }
+.blok .when { font-size: 20px; color: var(--accent-strong); font-weight: 600; margin-bottom: 18px; }
+.blok.b .when { color: var(--olive); }
+.blok.c .when { color: #8a6d1d; }
+.blok ul { margin: 0; padding-left: 24px; font-size: 22px; line-height: 1.5; }
+.blok .result { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 20px; color: var(--text-strong); font-weight: 600; }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.chg { display: grid; grid-template-columns: 1fr 50px 1fr; align-items: center; gap: 10px; padding: 16px 0; border-bottom: 1px solid var(--border); font-size: 23px; }
+.chg:last-child { border-bottom: 0; }
+.chg .nu { color: var(--muted); }
+.chg .pijl { color: var(--accent); font-weight: 800; text-align: center; font-size: 28px; }
+.chg .straks { color: var(--text-strong); font-weight: 600; }
+.th { display: grid; grid-template-columns: 1fr 50px 1fr; gap: 10px; font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-bottom: 6px; }
+
+.check { list-style: none; padding: 0; margin: 0; display: grid; gap: 26px; align-content: start; }
+.check li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; font-size: 25px; align-items: start; }
+.check li span { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.check li small { display: block; font-size: 20px; color: var(--muted); }
+
+/* Bediening */
+.nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; background: rgba(23,26,9,.72); padding: 6px; border-radius: 999px; z-index: 10; opacity: .25; transition: opacity .2s; }
+.nav:hover, .nav:focus-within { opacity: 1; }
+.nav button { border: 0; background: transparent; color: #fff; font: inherit; font-size: 15px; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.nav button:hover { background: rgba(255,255,255,.15); }
+.nav .count { color: rgba(255,255,255,.8); font-size: 14px; padding: 0 6px; font-variant-numeric: tabular-nums; }
+.progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); z-index: 10; transition: width .2s; }
+
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { overflow: visible; height: auto; background: none; }
+  .stage { position: static; display: block; }
+  .deck { transform: none !important; width: 1600px; height: auto; }
+  .slide { position: relative; display: flex !important; width: 1600px; height: 900px; page-break-after: always; }
+  .nav, .progress { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="stage"><div class="deck" id="deck">
+
+<!-- 1 -->
+<section class="slide dark">
+  <div style="margin-top:auto">
+    <img src="logogroviawit-600x445.webp" alt="Grovia" style="height:120px;margin-bottom:48px">
+    <div class="kicker">Concept · november 2026</div>
+    <h1>Abonnementen<br>bij Grovia</h1>
+    <p class="lead" style="margin-top:28px">Hoe het eruit kan zien voor ouders en voor jullie, en wat er moet gebeuren om het te bouwen.</p>
+  </div>
+  <div style="margin-top:auto"></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">Waarom</div>
+  <h2>Van drie cycli naar een abonnement dat doorloopt</h2>
+  <div class="cols c-3" style="margin-top:20px">
+    <div class="box"><div class="big">↘</div><h3>Dip na cyclus 1</h3><p>Rond de feestdagen schrijven ouders zich niet in voor cyclus 2, terwijl die veel meer weken beslaat dan december.</p></div>
+    <div class="box"><div class="big">↕</div><h3>Op- en afschalen</h3><p>In het voorjaar weer een piek. Trainers moeten steeds snel bij of af, en dat wordt lastiger naarmate Grovia groeit.</p></div>
+    <div class="box"><div class="big">✎</div><h3>Namen die niet kloppen</h3><p>Een naam die elke keer anders getypt wordt, geeft dubbele inschrijvingen en betaalverzoeken die niet terecht zijn.</p></div>
+  </div>
+  <div class="box accent" style="margin-top:34px;display:flex;gap:30px;align-items:center">
+    <div style="font-size:30px;font-weight:800;color:var(--accent-strong);white-space:nowrap">Het idee</div>
+    <p style="font-size:25px;color:var(--text)">Per kind een abonnement dat het hele seizoen doorloopt, met een lage instap. Een stabiele groep, minder pieken en dalen, en minder administratie.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">Voor ouders</div>
+  <h2>Zo werkt het</h2>
+  <div class="cols c-2" style="margin-top:10px">
+    <ul class="points">
+      <li><b>Eén account per gezin</b><small>Elk kind een eigen profiel en een eigen abonnement</small></li>
+      <li><b>Elke 4 weken een vast bedrag</b><small>Eerste keer met iDEAL, daarna automatische incasso</small></li>
+      <li><b>Zelf pauzeren of opzeggen</b><small>Bij een blessure op pauze, daarna weer verder</small></li>
+    </ul>
+    <ul class="points">
+      <li><b>Les uitgevallen? Komt vanzelf terug</b><small>Als korting op de volgende incasso, je hoeft niets te doen</small></li>
+      <li><b>Vakantie en zomer: niets afgeschreven</b><small>Geen training, geen incasso</small></li>
+      <li><b>Evenementen erbij boeken</b><small>Zoals het LED-event, met korting voor abonnees</small></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="cols c-phone">
+    <div>
+      <div class="kicker">Mijn account · overzicht</div>
+      <h2>Alles per kind op één plek</h2>
+      <ul class="points">
+        <li><b>Status, volgende training en volgende incasso</b></li>
+        <li><b>Meldingen</b><small>Uitgevallen les, vakantie, pauze</small></li>
+        <li><b>Evenementen met abonneekorting</b></li>
+      </ul>
+      <a class="open-link" href="account.html" target="_blank">Zelf doorklikken →</a>
+    </div>
+    <div class="phone"><div class="viewport"><iframe data-src="account.html#overzicht" title="Mijn account, overzicht"></iframe></div></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="cols c-phone">
+    <div>
+      <div class="kicker">Mijn account · per kind</div>
+      <h2>Pauzeren en opzeggen doet de ouder zelf</h2>
+      <ul class="points">
+        <li><b>Pauzeren</b><small>Met een reden en een einddatum, of tot de ouder hervat</small></li>
+        <li><b>Opzeggen</b><small>Eén duidelijke stap: laatste training en laatste incasso staan erbij</small></li>
+        <li><b>Trainingen</b><small>Met vakanties en uitgevallen lessen zichtbaar</small></li>
+      </ul>
+      <p class="hint">Het profiel van het kind staat vast. Geen naam meer intypen bij elke inschrijving.</p>
+    </div>
+    <div class="phone"><div class="viewport"><iframe data-src="account.html#kind/sem" title="Mijn account, kindpagina"></iframe></div></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="cols c-phone">
+    <div>
+      <div class="kicker">Mijn account · aanmelden</div>
+      <h2>Een kind aanmelden in drie stappen</h2>
+      <ul class="points">
+        <li><b>Kind</b><small>Naam, geboortedatum, club en team, één keer</small></li>
+        <li><b>Training</b><small>Academie, en speler of keeper</small></li>
+        <li><b>Bevestigen en betalen</b><small>Bedrag per 4 weken, looptijd en de voorwaarden op een rij</small></li>
+      </ul>
+      <p class="hint">Elk kind heeft een eigen incasso. Zo kan het ene kind pauzeren terwijl het andere doorgaat.</p>
+    </div>
+    <div class="phone"><div class="viewport"><iframe data-src="account.html#aanmelden" title="Mijn account, kind aanmelden"></iframe></div></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="cols c-demo">
+    <div>
+      <div class="kicker">Voor Grovia · beheer</div>
+      <h2>In één oogopslag hoe het ervoor staat</h2>
+      <ul class="points">
+        <li><b>Actieve abonnementen en omzet per 4 weken</b></li>
+        <li><b>Wat er vandaag aandacht nodig heeft</b><small>Mislukte incasso's, open berichten, uitgevallen lessen</small></li>
+        <li><b>Per academie</b></li>
+      </ul>
+      <a class="open-link" href="beheer.html" target="_blank">Zelf doorklikken →</a>
+    </div>
+    <div class="screen"><div class="bar"><i></i><i></i><i></i><span>Grovia beheer · dashboard</span></div><div class="viewport" style="height:620px"><iframe data-src="beheer.html#dashboard" data-w="1200" title="Beheer, dashboard"></iframe></div></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="cols c-demo">
+    <div>
+      <div class="kicker">Voor Grovia · abonnementen</div>
+      <h2>Elk abonnement met zijn hele verhaal</h2>
+      <ul class="points">
+        <li><b>Zoeken en filteren</b><small>Op status, academie, kind of ouder</small></li>
+        <li><b>Per abonnement een tijdlijn</b><small>Incasso's, pauzes, kortingen</small></li>
+        <li><b>Zelf pauzeren, hervatten, korting geven</b></li>
+      </ul>
+    </div>
+    <div class="screen"><div class="bar"><i></i><i></i><i></i><span>Grovia beheer · abonnementen</span></div><div class="viewport" style="height:620px"><iframe data-src="beheer.html#abonnementen" data-w="1200" title="Beheer, abonnementen"></iframe></div></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="cols c-demo">
+    <div>
+      <div class="kicker">Voor Grovia · lessen</div>
+      <h2>Les laten uitvallen, de rest gaat vanzelf</h2>
+      <ul class="points">
+        <li><b>Eén klik in de kalender</b><small>Met een reden, bijvoorbeeld een afgekeurd veld</small></li>
+        <li><b>Korting automatisch verrekend</b><small>Bij alle abonnees van die academie, op de volgende incasso</small></li>
+        <li><b>Ouders krijgen bericht</b></li>
+      </ul>
+    </div>
+    <div class="screen"><div class="bar"><i></i><i></i><i></i><span>Grovia beheer · lessenkalender</span></div><div class="viewport" style="height:620px"><iframe data-src="beheer.html#lessen" data-w="1200" title="Beheer, lessenkalender"></iframe></div></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="cols c-demo">
+    <div>
+      <div class="kicker">Voor Grovia · contact en geld</div>
+      <h2>Mail van ouders naast het abonnement</h2>
+      <ul class="points">
+        <li><b>Klantenservice</b><small>Vraag van een ouder, en direct kunnen pauzeren of korting geven</small></li>
+        <li><b>Financieel per 4 weken</b><small>Omzet, verrekeningen en afdracht per vereniging</small></li>
+        <li><b>Deelnemers</b><small>Eén vast record per kind, met assessments en groep</small></li>
+      </ul>
+    </div>
+    <div class="screen"><div class="bar"><i></i><i></i><i></i><span>Grovia beheer · klantenservice</span></div><div class="viewport" style="height:620px"><iframe data-src="beheer.html#klantenservice" data-w="1200" title="Beheer, klantenservice"></iframe></div></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide dark">
+  <div style="margin:auto 0">
+    <div class="kicker">Wat er moet gebeuren</div>
+    <h1 style="font-size:72px">De winkel blijft.<br>De administratie verhuist.</h1>
+    <p class="lead" style="margin-top:28px;max-width:1150px">Ouders blijven bestellen op grovia.nl, met hun eigen account. Voor jullie komt er een beheeromgeving in plaats van de Google Sheet. Ixly, de Action Type-test, de mails en de WhatsApp-groepen blijven werken.</p>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Wat er moet gebeuren</div>
+  <h2>In drie stappen, en na elke stap werkt er iets</h2>
+  <div class="blokken" style="margin-top:6px">
+    <div class="blok">
+      <div class="letter">Stap A</div><h3>Abonnementen verkopen</h3><div class="when">December – januari</div>
+      <ul><li>Abonnementen en incasso in de webshop</li><li>Vast profiel per kind</li><li>Mijn account in Grovia-stijl</li><li>Mails en WhatsApp herkennen abonnementen</li></ul>
+      <div class="result">Klaar voor SVW in februari</div>
+    </div>
+    <div class="blok b">
+      <div class="letter">Stap B</div><h3>Beheeromgeving</h3><div class="when">Februari – april</div>
+      <ul><li>Een eigen database</li><li>Beheer: dashboard, abonnementen, deelnemers</li><li>Lessen, uitval en verrekening</li><li>Financieel per 4 weken</li></ul>
+      <div class="result">Abonnementen beheren zonder Sheet</div>
+    </div>
+    <div class="blok c">
+      <div class="letter">Stap C</div><h3>Weg van de Sheet</h3><div class="when">April – juli</div>
+      <ul><li>Herinneringen en Ixly-controles</li><li>Action Type-koppeling</li><li>Teamindeling en MiniMove</li><li>Klantenservice-inbox</li></ul>
+      <div class="result">Klaar voor het nieuwe seizoen</div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Wat er moet gebeuren · stap A</div>
+  <h2>Wat ouders merken, en wat er achter zit</h2>
+  <div class="row">
+    <div class="box olive">
+      <h3>Ouders merken</h3>
+      <ul class="points" style="gap:16px">
+        <li style="font-size:24px">Een account aanmaken bij de eerste inschrijving</li>
+        <li style="font-size:24px">Kind kiezen in plaats van de naam typen</li>
+        <li style="font-size:24px">Een abonnement in plaats van een cyclus</li>
+        <li style="font-size:24px">Zelf pauzeren en opzeggen</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Achter de schermen</h3>
+      <ul class="points" style="gap:16px">
+        <li style="font-size:24px">WooCommerce Subscriptions met Mollie-incasso</li>
+        <li style="font-size:24px">Producten per academie, speler en keeper</li>
+        <li style="font-size:24px">De huidige koppelingen herkennen een verlenging, zodat Ixly en WhatsApp niet opnieuw uitgaan</li>
+        <li style="font-size:24px">Tot stap B: korting bij uitval met de hand</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Wat er moet gebeuren · stap B en C</div>
+  <h2>Wat er voor jullie verandert</h2>
+  <div class="th"><span>Nu</span><span></span><span>Straks</span></div>
+  <div>
+    <div class="chg"><span class="nu">Google Sheet met een script om 07:00</span><span class="pijl">→</span><span class="straks">Beheeromgeving, altijd bij</span></div>
+    <div class="chg"><span class="nu">Koppelen op de getypte naam</span><span class="pijl">→</span><span class="straks">Vast profiel per kind</span></div>
+    <div class="chg"><span class="nu">Knoppen die niet werken door beveiliging</span><span class="pijl">→</span><span class="straks">Eigen login met rollen</span></div>
+    <div class="chg"><span class="nu">Financieel per cyclus</span><span class="pijl">→</span><span class="straks">Per 4 weken, met verrekeningen</span></div>
+    <div class="chg"><span class="nu">Mail in een losse mailbox</span><span class="pijl">→</span><span class="straks">Naast het abonnement van het kind</span></div>
+    <div class="chg"><span class="nu">Teamindeling in werkboeken per vereniging</span><span class="pijl">→</span><span class="straks">In de beheeromgeving of als export voor trainers</span></div>
+  </div>
+  <p class="hint" style="margin-top:18px">Alles gaat stap voor stap over. De Sheet blijft draaien tot elk onderdeel goed werkt.</p>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">Planning</div>
+  <h2>Van pilot naar nieuw seizoen</h2>
+  <svg viewBox="0 0 1400 400" style="width:100%;margin-top:10px" role="img" aria-label="Tijdlijn">
+    <rect x="1000" y="40" width="200" height="270" fill="#f3f0ea"/>
+    <text x="1100" y="300" text-anchor="middle" font-size="18" fill="#74706a">zomer: geen incasso</text>
+    <g font-size="20" fill="#74706a" text-anchor="middle">
+      <text x="250" y="28">dec</text><text x="350" y="28">jan</text><text x="450" y="28">feb</text><text x="550" y="28">mrt</text><text x="650" y="28">apr</text>
+      <text x="750" y="28">mei</text><text x="850" y="28">jun</text><text x="950" y="28">jul</text><text x="1050" y="28">aug</text><text x="1150" y="28">sep</text>
+    </g>
+    <g stroke="#e0dcd3"><path d="M200 40 V310M300 40 V310M400 40 V310M500 40 V310M600 40 V310M700 40 V310M800 40 V310M900 40 V310M1000 40 V310M1100 40 V310M1200 40 V310"/></g>
+    <g font-size="22" font-weight="700" fill="#171A09"><text x="0" y="92">A · verkopen</text><text x="0" y="162">B · beheer</text><text x="0" y="232">C · Sheet uit</text></g>
+    <rect x="202" y="66" width="196" height="40" rx="10" fill="#FF5C00"/>
+    <rect x="402" y="136" width="296" height="40" rx="10" fill="#454B1B"/>
+    <rect x="602" y="206" width="396" height="40" rx="10" fill="#8a6d1d"/>
+    <g stroke="#E63812" stroke-width="2.5" stroke-dasharray="7 5"><path d="M442 40 V340"/><path d="M518 40 V370"/><path d="M1100 40 V340"/></g>
+    <g font-size="20" fill="#E63812" font-weight="700">
+      <text x="436" y="360" text-anchor="end">SVW proeftrainingen</text>
+      <text x="526" y="390">start SVW · 6 maart</text>
+      <text x="1094" y="360" text-anchor="end">nieuw seizoen</text>
+    </g>
+  </svg>
+  <div class="cols c-2" style="gap:28px;flex:0;margin-top:6px">
+    <div class="box" style="padding:24px 28px"><p style="font-size:22px"><b style="color:var(--text-strong)">SVW start meteen met abonnementen.</b> Een nieuwe academie, dus een goede pilot.</p></div>
+    <div class="box" style="padding:24px 28px"><p style="font-size:22px"><b style="color:var(--text-strong)">Kolping en Schagen krijgen bij cyclus 3 de keuze:</b> cyclus of abonnement. Vanaf het nieuwe seizoen is het abonnement de standaard.</p></div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <div class="kicker">Van jullie nodig</div>
+  <h2>Keuzes om te maken</h2>
+  <div class="cols c-2">
+    <ul class="check">
+      <li><span>1</span><div>Bedrag per 4 weken<small>Voor spelers en voor keepers</small></div></li>
+      <li><span>2</span><div>Minimale looptijd en opzegtermijn<small>Voorstel: twee periodes, daarna per periode opzegbaar</small></div></li>
+      <li><span>3</span><div>Afdracht per abonnee aan de verenigingen</div></li>
+    </ul>
+    <ul class="check">
+      <li><span>4</span><div>Startdatum van cyclus 3 bij Kolping en Schagen</div></li>
+      <li><span>5</span><div>Algemene voorwaarden juridisch laten toetsen<small>Vooral de verrekening en het opzeggen</small></div></li>
+      <li><span>6</span><div>Wat er gebeurt met MiniMove<small>Voorstel: blijft een strippenkaart</small></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="slide dark">
+  <div style="margin:auto 0">
+    <div class="kicker">Volgende stap</div>
+    <h1 style="font-size:72px">Samen de keuzes maken,<br>dan start stap A.</h1>
+    <p class="lead" style="margin-top:28px">Daarna kan SVW in februari met abonnementen beginnen.</p>
+  </div>
+</section>
+
+</div></div>
+
+<nav class="nav" aria-label="Navigatie">
+  <button onclick="ga(-1)" aria-label="Vorige">‹</button>
+  <span class="count" id="count"></span>
+  <button onclick="ga(1)" aria-label="Volgende">›</button>
+  <button onclick="volledig()" aria-label="Volledig scherm">⛶</button>
+</nav>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let huidig = 0;
+
+// Voettekst op lichte slides
+slides.forEach((s, i) => {
+  if (i === 0) return;
+  const f = document.createElement('div');
+  f.className = 'foot';
+  f.innerHTML = `<img src="${s.classList.contains('dark') ? 'logogroviawit-600x445.webp' : 'favicongrovia-300x300.webp'}" alt=""><span>Abonnementen bij Grovia · concept</span><span class="nr">${i + 1} / ${slides.length}</span>`;
+  s.appendChild(f);
+});
+
+function schaal() {
+  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  document.getElementById('deck').style.transform = `scale(${s})`;
+}
+// Prototype-frames passend maken in hun kader
+function frames(slide) {
+  slide.querySelectorAll('iframe[data-src]').forEach(f => {
+    if (!f.src) f.src = f.dataset.src;
+    const vp = f.parentElement;
+    if (f.dataset.w) {
+      const w = +f.dataset.w, k = vp.clientWidth / w;
+      f.style.width = w + 'px'; f.style.height = (vp.clientHeight / k) + 'px'; f.style.transform = `scale(${k})`;
+    } else {
+      const k = vp.clientWidth / 375;
+      f.style.height = (vp.clientHeight / k) + 'px'; f.style.transform = `scale(${k})`;
+    }
+  });
+}
+function toon(n) {
+  huidig = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, i) => s.classList.toggle('active', i === huidig));
+  frames(slides[huidig]);
+  // De volgende slide alvast laden
+  if (slides[huidig + 1]) slides[huidig + 1].querySelectorAll('iframe[data-src]').forEach(f => { if (!f.src) f.src = f.dataset.src; });
+  document.getElementById('count').textContent = `${huidig + 1} / ${slides.length}`;
+  document.getElementById('progress').style.width = ((huidig + 1) / slides.length * 100) + '%';
+  history.replaceState(null, '', '#' + (huidig + 1));
+}
+function ga(d) { toon(huidig + d); }
+function volledig() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+
+document.addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ga(1); }
+  if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ga(-1); }
+  if (e.key === 'Home') toon(0);
+  if (e.key === 'End') toon(slides.length - 1);
+  if (e.key === 'f') volledig();
+});
+// Klik op de slide (niet op een prototype of link) gaat naar de volgende
+document.getElementById('deck').addEventListener('click', e => {
+  if (e.target.closest('a, iframe, .screen, .phone, button')) return;
+  ga(e.clientX < innerWidth / 3 ? -1 : 1);
+});
+let startX = null;
+document.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend', e => { if (startX === null) return; const dx = e.changedTouches[0].clientX - startX; if (Math.abs(dx) > 50) ga(dx < 0 ? 1 : -1); startX = null; });
+addEventListener('resize', () => { schaal(); frames(slides[huidig]); });
+window.addEventListener('beforeprint', () => slides.forEach(s => { s.classList.add('active'); frames(s); }));
+window.addEventListener('afterprint', () => toon(huidig));
+
+schaal();
+toon((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

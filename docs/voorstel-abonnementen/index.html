@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Abonnementen bij Grovia — concept</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #fffdfb; --page: #f8f6f2; --surface: #f3f0ea; --border: #ece8e1;
+  --text: #2a2c22; --text-strong: #171A09; --muted: #74706a;
+  --accent: #FF5C00; --accent-strong: #E63812; --accent-soft: #fff1e8;
+  --olive: #454B1B; --olive-strong: #2C3011; --olive-soft: #f0f1e4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Figtree", system-ui, sans-serif; font-size: 15px; line-height: 1.55; color: var(--text); background: var(--page); }
+.hero { background: var(--olive); color: #fff; }
+.hero-inner { max-width: 1040px; margin: 0 auto; padding: 28px 16px 44px; }
+.hero img { height: 64px; display: block; margin-bottom: 26px; }
+.hero .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #ffbc7d; }
+.hero h1 { margin: 6px 0 10px; font-size: 36px; line-height: 1.15; letter-spacing: -.01em; }
+.hero p { margin: 0; max-width: 680px; font-size: 17px; opacity: .9; }
+main { max-width: 1040px; margin: -24px auto 0; padding: 0 16px 60px; display: grid; gap: 16px; }
+.step { display: grid; grid-template-columns: 56px 1fr auto; gap: 18px; align-items: center; background: var(--paper); border: 1px solid var(--border); border-radius: 14px; padding: 20px; text-decoration: none; box-shadow: 0 1px 2px rgba(23,26,9,.05); transition: border-color .15s, transform .15s; }
+a.step:hover { border-color: var(--accent); transform: translateY(-1px); }
+.step .nr { width: 56px; height: 56px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-strong); display: grid; place-items: center; font-size: 22px; font-weight: 700; }
+.step h2 { margin: 0 0 2px; font-size: 19px; color: var(--text-strong); }
+.step p { margin: 0; color: var(--muted); }
+.step .go { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.step.later { opacity: .65; }
+.step.later .nr { background: var(--surface); color: var(--muted); }
+.foot { color: var(--muted); font-size: 13px; margin-top: 8px; }
+@media (max-width: 640px) {
+  .hero h1 { font-size: 28px; }
+  .step { grid-template-columns: 44px 1fr; gap: 14px; }
+  .step .nr { width: 44px; height: 44px; font-size: 18px; }
+  .step .go { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-inner">
+  <img src="logogroviawit-600x445.webp" alt="Grovia">
+  <div class="eyebrow">Concept · november 2026</div>
+  <h1>Abonnementen bij Grovia</h1>
+  <p>Van drie losse cycli per jaar naar een doorlopend abonnement per kind. Hieronder hoe dat eruit kan zien voor Grovia en voor ouders, en wat er nodig is om het te bouwen.</p>
+</div></header>
+<main>
+  <a class="step" href="presentatie.html"><span class="nr">▶</span><div><h2>Presentatie</h2><p>Het verhaal in één keer: waarom abonnementen, hoe het eruitziet voor ouders en voor Grovia, en wat er moet gebeuren.</p></div><span class="go">Starten →</span></a>
+  <a class="step" href="beheer.html"><span class="nr">1</span><div><h2>Beheeromgeving voor Grovia</h2><p>Dashboard, abonnementen, deelnemers, lessen met uitval, financieel en klantenservice. Klikbaar, met voorbeelddata.</p></div><span class="go">Bekijken →</span></a>
+  <a class="step" href="account.html"><span class="nr">2</span><div><h2>Mijn account voor ouders</h2><p>Per kind een abonnement: pauzeren, opzeggen, trainingen, betalingen en evenementen. Ook op de telefoon.</p></div><span class="go">Bekijken →</span></a>
+  <a class="step" href="realisatie.html"><span class="nr">3</span><div><h2>Wat er nodig is</h2><p>De opzet nu en straks, de database, het omzetten van de Google Sheet, de werkpakketten en de volgorde.</p></div><span class="go">Bekijken →</span></a>
+  <p class="foot">Alle namen, bedragen en cijfers in de voorbeelden zijn verzonnen.</p>
+</main>
+</body>
+</html>

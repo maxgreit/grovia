@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mijn account — Grovia (concept)</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Zelfde tokens als beheer.html */
+:root {
+  --paper: #fffdfb;
+  --page: #f8f6f2;
+  --surface: #f3f0ea;
+  --border: #ece8e1;
+  --border-strong: #e0dcd3;
+  --text: #2a2c22;
+  --text-strong: #171A09;
+  --muted: #74706a;
+  --accent: #FF5C00;
+  --accent-strong: #E63812;
+  --accent-soft: #fff1e8;
+  --olive: #454B1B;
+  --olive-strong: #2C3011;
+  --olive-soft: #f0f1e4;
+  --signal-bg: #fde8e4; --signal-text: #a3290f;
+  --warn-bg: #fbf1dd; --warn-text: #7a5a12;
+  --success-bg: #e5f4ea; --success-text: #1e6b3a;
+  --info-bg: #eaeefb; --info-text: #34477a;
+  --radius-md: 8px; --radius-lg: 14px;
+  --shadow-xs: 0 1px 2px rgba(23, 26, 9, .05);
+  --shadow-sheet: 0 -8px 32px rgba(12,12,13,.14);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Figtree", system-ui, sans-serif; font-size: 15px; line-height: 1.5; color: var(--text); background: var(--page); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+h1, h2, h3 { color: var(--text-strong); letter-spacing: -.01em; }
+
+/* Sitekop zoals grovia.nl, in olijfgroen */
+.site { background: var(--olive); color: #fff; }
+.site-inner { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 20px; }
+.site-logo img { height: 46px; display: block; }
+.site-nav { display: flex; gap: 18px; font-size: 14px; opacity: .9; }
+.site-nav a { text-decoration: none; }
+.site-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.concept { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--olive-strong); background: #fff; padding: 3px 8px; border-radius: 999px; }
+.site-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 60px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
+.acc-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; align-self: start; }
+.acc-nav .who { padding: 4px 12px 14px; }
+.acc-nav .who b { display: block; color: var(--text-strong); font-size: 16px; }
+.acc-nav .who small { color: var(--muted); }
+.acc-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-md); text-decoration: none; }
+.acc-nav a:hover { background: var(--surface); }
+.acc-nav a.active { background: var(--paper); box-shadow: var(--shadow-xs); border: 1px solid var(--border); color: var(--text-strong); font-weight: 600; }
+.acc-nav a .kid-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--olive); flex: none; }
+.acc-nav .sep { height: 1px; background: var(--border); margin: 8px 12px; }
+.acc-nav svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+
+.content { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.head h1 { margin: 0; font-size: 26px; }
+.head p { margin: 4px 0 0; color: var(--muted); }
+.back { font-size: 14px; color: var(--muted); text-decoration: none; display: inline-block; margin-bottom: 6px; }
+
+.card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); padding: 20px; min-width: 0; }
+.card h2 { margin: 0 0 4px; font-size: 17px; }
+.card .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.grid { display: grid; gap: 16px; }
+.cols-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.cols-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+.btn { border: 1px solid var(--border-strong); background: var(--paper); padding: 10px 16px; border-radius: var(--radius-md); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+.btn:hover { background: var(--surface); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-strong); }
+.btn.olive { background: var(--olive); border-color: var(--olive); color: #fff; }
+.btn.link { border: 0; background: none; padding: 6px 0; color: var(--muted); font-weight: 500; text-decoration: underline; }
+.btn.danger { color: var(--signal-text); }
+.btn.block { width: 100%; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tone-success { background: var(--success-bg); color: var(--success-text); }
+.tone-warn { background: var(--warn-bg); color: var(--warn-text); }
+.tone-signal { background: var(--signal-bg); color: var(--signal-text); }
+.tone-info { background: var(--info-bg); color: var(--info-text); }
+.tone-olive { background: var(--olive-soft); color: var(--olive-strong); }
+
+.kid-card { display: flex; flex-direction: column; gap: 14px; }
+.kid-top { display: flex; align-items: center; gap: 12px; }
+.kid-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--olive); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 17px; flex: none; }
+.kid-top h3 { margin: 0; font-size: 18px; }
+.kid-top small { color: var(--muted); display: block; }
+.kid-top .badge { margin-left: auto; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.facts div small { display: block; color: var(--muted); font-size: 13px; }
+.facts div b { color: var(--text-strong); font-weight: 600; }
+.kid-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.notice { display: flex; gap: 12px; align-items: flex-start; border-radius: var(--radius-md); padding: 12px 14px; font-size: 14px; }
+.notice .ic { font-size: 18px; line-height: 1.2; }
+.notice b { display: block; }
+
+.event { display: flex; flex-direction: column; gap: 10px; }
+.event .img { height: 110px; border-radius: var(--radius-md); display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 20px; letter-spacing: .02em; }
+.event h3 { margin: 0; font-size: 16px; }
+.event .meta { color: var(--muted); font-size: 14px; }
+.price { display: flex; align-items: baseline; gap: 8px; }
+.price s { color: var(--muted); }
+.price b { font-size: 18px; color: var(--text-strong); }
+
+.list-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.list-row:last-child { border-bottom: 0; }
+.list-row .grow { flex: 1; min-width: 0; }
+.list-row small { color: var(--muted); display: block; font-size: 13px; }
+.date-chip { width: 48px; flex: none; text-align: center; border-radius: var(--radius-md); background: var(--surface); padding: 4px 0; line-height: 1.15; }
+.date-chip b { display: block; font-size: 17px; color: var(--text-strong); }
+.date-chip span { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+.date-chip.uit { background: var(--signal-bg); }
+.date-chip.vak { background: repeating-linear-gradient(-45deg, var(--page), var(--page) 5px, var(--surface) 5px, var(--surface) 10px); }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 600; padding: 8px 10px; background: var(--surface); }
+td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+
+label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; color: var(--text-strong); }
+label.f small { font-weight: 400; color: var(--muted); }
+.input { border: 1px solid var(--border-strong); background: var(--paper); border-radius: var(--radius-md); padding: 10px 12px; width: 100%; font-weight: 400; }
+.input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.choice label { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; background: var(--paper); font-weight: 400; }
+.choice label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice input { accent-color: var(--accent); margin-top: 3px; }
+.choice b { display: block; color: var(--text-strong); }
+.choice small { color: var(--muted); }
+.form { display: grid; gap: 16px; }
+.form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.summary { background: var(--olive-soft); border-radius: var(--radius-md); padding: 16px; display: grid; gap: 8px; }
+.summary .line { display: flex; justify-content: space-between; gap: 12px; }
+.summary .total { border-top: 1px solid #d9dcc3; padding-top: 8px; font-weight: 700; color: var(--text-strong); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.check input { accent-color: var(--accent); margin-top: 4px; }
+.steps { display: flex; gap: 8px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.steps span { display: inline-flex; align-items: center; gap: 6px; }
+.steps i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--surface); font-weight: 700; font-size: 12px; }
+.steps .on { color: var(--text-strong); font-weight: 600; }
+.steps .on i { background: var(--accent); color: #fff; }
+
+/* Bottom sheet / paneel */
+.scrim { position: fixed; inset: 0; background: rgba(23,26,9,.3); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; left: 50%; bottom: 0; width: min(560px, 100vw); max-height: 92vh; overflow-y: auto; background: var(--paper); z-index: 21;
+  border-radius: 18px 18px 0 0; box-shadow: var(--shadow-sheet); transform: translate(-50%, 100%); transition: transform .24s ease; }
+.sheet.open { transform: translate(-50%, 0); }
+.sheet-head { padding: 18px 20px 8px; display: flex; gap: 12px; align-items: flex-start; }
+.sheet-head h3 { margin: 0; font-size: 19px; }
+.sheet-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.sheet-head .close { margin-left: auto; border: 0; background: none; font-size: 24px; color: var(--muted); line-height: 1; padding: 2px 6px; }
+.sheet-body { padding: 8px 20px 20px; display: grid; gap: 16px; }
+.sheet-foot { padding: 14px 20px 20px; display: grid; gap: 8px; border-top: 1px solid var(--border); }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--text-strong); color: #fff; padding: 10px 16px; border-radius: var(--radius-md); opacity: 0; transition: all .2s; z-index: 30; font-size: 14px; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.mobile-tabs { display: none; }
+
+@media (min-width: 900px) {
+  .sheet { left: auto; right: 0; top: 0; bottom: 0; max-height: none; height: 100vh; border-radius: 0; transform: translateX(100%); width: 460px; }
+  .sheet.open { transform: translateX(0); }
+}
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; padding-top: 0; gap: 16px; }
+  .acc-nav { display: none; }
+  .mobile-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 12px 16px; background: var(--paper); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  .mobile-tabs a { text-decoration: none; white-space: nowrap; padding: 7px 12px; border-radius: 999px; font-size: 14px; border: 1px solid var(--border-strong); }
+  .mobile-tabs a.active { background: var(--olive); color: #fff; border-color: var(--olive); }
+  .site-nav { display: none; }
+  .site-logo img { height: 38px; }
+  .head h1 { font-size: 22px; }
+  .form .row { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .facts { grid-template-columns: 1fr; }
+  .card { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="site-inner">
+    <a class="site-logo" href="#overzicht"><img src="logogroviawit-600x445.webp" alt="Grovia"></a>
+    <nav class="site-nav"><a href="#">Trainingen</a><a href="#">Academies</a><a href="#evenementen">Evenementen</a><a href="#">Over Grovia</a><a href="#">Contact</a></nav>
+    <div class="site-right"><a class="concept" href="index.html" style="text-decoration:none">Concept</a><div class="site-avatar" title="Mijn account">SB</div></div>
+  </div>
+</header>
+<nav class="mobile-tabs" id="mobileTabs"></nav>
+<div class="wrap">
+  <aside class="acc-nav" id="accNav"></aside>
+  <main class="content" id="view"></main>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" aria-hidden="true"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Voorbeelddata (verzonnen gezin) ----------
+const VANDAAG = new Date(2026, 10, 10);
+const TARIEF = { Speler: 39, Keeper: 44 };
+const PER_LES = { Speler: 9.75, Keeper: 11 };
+const ABONNEE_KORTING = 5;
+const VAKANTIES = [{ van: new Date(2026, 11, 19), tot: new Date(2027, 0, 3), naam: 'Kerstvakantie' }];
+const ACADEMIES = {
+  SU: { naam: 'Schagen United Academie', kort: 'Schagen United', dag: 1, tijd: '18:00 – 19:15', plek: 'Sportpark Schagen, veld 3' },
+  KA: { naam: 'Kolping Academie', kort: 'Kolping', dag: 3, tijd: '17:30 – 18:45', plek: 'Sportpark Kolping, veld 2' },
+  SVW: { naam: "SVW'27 Academie", kort: "SVW'27", dag: 6, tijd: '10:00 – 11:15', plek: "Sportpark SVW'27", start: new Date(2027, 2, 6) },
+};
+const UITGEVALLEN = [{ acad: 'SU', datum: new Date(2026, 10, 2), reden: 'Veld afgekeurd' }];
+
+const ouder = { naam: 'Sanne de Boer', email: 'sanne.deboer@voorbeeld.nl', tel: '06 12 34 56 78', adres: 'Voorbeeldstraat 12', pc: '1741 AB Schagen', iban: 'NL•• •••• •••• 4821' };
+const kinderen = [
+  { id: 'sem', voornaam: 'Sem', naam: 'Sem de Boer', geboorte: '2015-04-12', club: 'vv Voorbeeld', team: 'JO12-2', acad: 'SU', type: 'Speler', status: 'active', nr: 4142, start: new Date(2026, 8, 7), korting: 9.75, pauze: null },
+  { id: 'noor', voornaam: 'Noor', naam: 'Noor de Boer', geboorte: '2017-09-30', club: 'vv Voorbeeld', team: 'JO10-1', acad: 'SU', type: 'Keeper', status: 'active', nr: 4143, start: new Date(2026, 8, 7), korting: 11, pauze: null },
+];
+const EVENEMENTEN = [
+  { id: 'led', titel: 'LED-event', datum: 'za 20 december', meta: 'Avondtraining met licht en muziek · 8–14 jaar', prijs: 17.5, kleur: 'linear-gradient(135deg, #2C3011, #FF5C00)' },
+  { id: 'keeper', titel: 'Keepersclinic', datum: 'za 17 januari', meta: 'Ochtend met een keeperstrainer · alle leeftijden', prijs: 25, kleur: 'linear-gradient(135deg, #454B1B, #8a9440)' },
+  { id: 'zomer', titel: 'Zomerspektakel', datum: '13 – 16 juli', meta: 'Vier dagen voetbalkamp · 7–13 jaar', prijs: 129, kleur: 'linear-gradient(135deg, #E63812, #FFBC7D)' },
+];
+
+// ---------- Helpers ----------
+const eur = n => '€ ' + n.toLocaleString('nl-NL', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const datum = (d, opt = { weekday: 'short', day: 'numeric', month: 'short' }) => d.toLocaleDateString('nl-NL', opt);
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const zelfdeDag = (a, b) => a.toDateString() === b.toDateString();
+const isVakantie = d => VAKANTIES.some(v => d >= v.van && d <= v.tot);
+const kind = id => kinderen.find(k => k.id === id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2800); }
+const STATUS = {
+  'active': ['Actief', 'success'], 'on-hold': ['Gepauzeerd', 'warn'], 'pending-cancel': ['Loopt af', 'signal'], 'pending': ['Start in maart', 'info'],
+};
+const badge = s => `<span class="badge tone-${STATUS[s][1]}">${STATUS[s][0]}</span>`;
+const VOLGENDE_INCASSO = new Date(2026, 10, 16);
+
+function lessen(k, aantal = 6, vanaf = addDays(VANDAAG, -14)) {
+  const a = ACADEMIES[k.acad], out = [];
+  let d = new Date(vanaf);
+  while (out.length < aantal) {
+    if (d.getDay() === a.dag && (!a.start || d >= a.start)) {
+      const uit = UITGEVALLEN.find(u => u.acad === k.acad && zelfdeDag(u.datum, d));
+      out.push({ d: new Date(d), vak: isVakantie(d), uit: uit ? uit.reden : null, verleden: d < VANDAAG });
+    }
+    d = addDays(d, 1);
+  }
+  return out;
+}
+const volgendeLes = k => lessen(k, 10, VANDAAG).find(l => !l.vak && !l.uit);
+const incassoBedrag = k => TARIEF[k.type] - k.korting;
+
+// ---------- Navigatie ----------
+const IC = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+  euro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 6.5A7 7 0 1 0 17 17.5"/><path d="M4 10h9M4 14h9"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+};
+function renderNav(route) {
+  const items = [
+    ['overzicht', 'Overzicht', IC.home],
+    ...kinderen.map(k => [`kind/${k.id}`, k.voornaam, `<span class="kid-dot">${k.voornaam[0]}</span>`]),
+    ['aanmelden', 'Kind aanmelden', IC.plus],
+    'sep',
+    ['evenementen', 'Evenementen', IC.star],
+    ['betalingen', 'Betalingen', IC.euro],
+    ['gegevens', 'Mijn gegevens', IC.user],
+  ];
+  document.getElementById('accNav').innerHTML = `<div class="who"><b>${ouder.naam}</b><small>${ouder.email}</small></div>` +
+    items.map(i => i === 'sep' ? '<div class="sep"></div>' : `<a href="#${i[0]}" class="${route === i[0] ? 'active' : ''}">${i[2]}<span>${i[1]}</span></a>`).join('') +
+    `<div class="sep"></div><a href="javascript:toast('Uitgelogd (concept)')">${IC.out}<span>Uitloggen</span></a>`;
+  document.getElementById('mobileTabs').innerHTML = items.filter(i => i !== 'sep').map(i => `<a href="#${i[0]}" class="${route === i[0] ? 'active' : ''}">${i[1]}</a>`).join('');
+}
+
+// ---------- Views ----------
+function viewOverzicht() {
+  const meldingen = [];
+  const verrekend = kinderen.filter(k => k.korting > 0 && k.status === 'active');
+  if (verrekend.length) meldingen.push(`<div class="notice tone-info"><span class="ic">ⓘ</span><div><b>Training van ma 2 november ging niet door</b>Het veld was afgekeurd. Die les krijg je terug: je volgende incasso is ${eur(verrekend.reduce((s, k) => s + k.korting, 0))} lager. Je hoeft niets te doen.</div></div>`);
+  meldingen.push(`<div class="notice tone-olive"><span class="ic">❄</span><div><b>Kerstvakantie 19 december t/m 3 januari</b>Geen trainingen, en voor die weken wordt ook niets afgeschreven.</div></div>`);
+  kinderen.filter(k => k.status === 'on-hold').forEach(k => meldingen.push(`<div class="notice tone-warn"><span class="ic">⏸</span><div><b>Het abonnement van ${k.voornaam} staat op pauze</b>${k.pauze.tot ? `Tot en met ${datum(k.pauze.tot, { day: 'numeric', month: 'long' })}.` : 'Tot je het zelf hervat.'} <a href="#kind/${k.id}">Bekijken</a></div></div>`));
+  return `
+  <div class="head"><h1>Hoi ${ouder.naam.split(' ')[0]}</h1><p>Hier regel je alles voor je kinderen bij Grovia.</p></div>
+  <div class="grid">${meldingen.join('')}</div>
+  <div class="grid cols-2">
+    ${kinderen.map(kindKaart).join('')}
+    <a class="card" href="#aanmelden" style="text-decoration:none;display:grid;place-items:center;text-align:center;border-style:dashed;min-height:200px">
+      <div><div style="font-size:30px;color:var(--accent)">+</div><b style="color:var(--text-strong)">Nog een kind aanmelden</b><div class="sub" style="margin:4px 0 0">Elk kind krijgt een eigen abonnement op jouw account</div></div>
+    </a>
+  </div>
+  <div>
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:12px"><h2 style="margin:0;font-size:19px">Evenementen</h2><span class="badge tone-olive">Abonnees ${eur(ABONNEE_KORTING)} korting</span><a href="#evenementen" style="margin-left:auto;font-size:14px;color:var(--muted)">Alles bekijken</a></div>
+    <div class="grid cols-3">${EVENEMENTEN.slice(0, 3).map(eventKaart).join('')}</div>
+  </div>`;
+}
+function kindKaart(k) {
+  const a = ACADEMIES[k.acad], les = volgendeLes(k);
+  return `<div class="card kid-card">
+    <div class="kid-top"><div class="kid-avatar">${k.voornaam[0]}</div><div><h3>${k.voornaam}</h3><small>${a.kort} · ${k.type}</small></div>${badge(k.status)}</div>
+    <div class="facts">
+      <div><small>Volgende training</small><b>${k.status === 'on-hold' ? 'Gepauzeerd' : les ? datum(les.d, { weekday: 'long', day: 'numeric', month: 'short' }) : '—'}</b>${k.status !== 'on-hold' && les ? `<div style="font-size:13px;color:var(--muted)">${a.tijd.split(' ')[0]}</div>` : ''}</div>
+      <div><small>Volgende incasso</small><b>${k.status === 'active' ? `${eur(incassoBedrag(k))}` : '—'}</b>${k.status === 'active' ? `<div style="font-size:13px;color:var(--muted)">${datum(VOLGENDE_INCASSO, { day: 'numeric', month: 'long' })}${k.korting ? ` · ${eur(k.korting)} korting` : ''}</div>` : ''}</div>
+    </div>
+    <div class="kid-actions"><a class="btn" href="#kind/${k.id}">Bekijken</a>${k.status === 'active' ? `<button class="btn" onclick="pauzeSheet('${k.id}')">Pauzeren</button>` : k.status === 'on-hold' ? `<button class="btn" onclick="hervat('${k.id}')">Hervatten</button>` : ''}</div>
+  </div>`;
+}
+function eventKaart(e) {
+  return `<div class="card event"><div class="img" style="background:${e.kleur}">${e.titel}</div><div><h3>${e.titel}</h3><div class="meta">${e.datum} · ${e.meta}</div></div>
+    <div class="price"><b>${eur(e.prijs - ABONNEE_KORTING)}</b><s>${eur(e.prijs)}</s></div>
+    <button class="btn primary" onclick="eventSheet('${e.id}')">Aanmelden</button></div>`;
+}
+
+function viewKind(id) {
+  const k = kind(id); if (!k) return viewOverzicht();
+  const a = ACADEMIES[k.acad];
+  const ls = lessen(k, 7);
+  return `
+  <div class="head"><a class="back" href="#overzicht">‹ Overzicht</a><h1>${k.naam} ${badge(k.status)}</h1><p>${a.naam} · ${k.type} · abonnement #${k.nr}</p></div>
+  ${k.status === 'on-hold' ? `<div class="notice tone-warn"><span class="ic">⏸</span><div><b>Gepauzeerd: ${esc(k.pauze.reden)}</b>${k.pauze.tot ? `Het abonnement loopt automatisch weer vanaf ${datum(addDays(k.pauze.tot, 1), { day: 'numeric', month: 'long' })}.` : 'Het abonnement loopt weer zodra je op Hervatten klikt.'} Tijdens de pauze wordt niets afgeschreven.</div></div>` : ''}
+  ${k.status === 'pending-cancel' ? `<div class="notice tone-signal"><span class="ic">✓</span><div><b>Opgezegd</b>Laatste training ${datum(k.einde.les, { weekday: 'long', day: 'numeric', month: 'long' })}. Er volgt geen nieuwe incasso. Je kunt dit tot die datum terugdraaien.</div></div>` : ''}
+  <div class="grid cols-2">
+    <div class="card">
+      <h2>Abonnement</h2><p class="sub">Elke 4 weken, automatisch via incasso</p>
+      <div class="facts">
+        <div><small>Bedrag</small><b>${eur(TARIEF[k.type])}</b> <span style="color:var(--muted);font-size:13px">per 4 weken</span></div>
+        <div><small>Volgende incasso</small><b>${k.status === 'active' ? `${eur(incassoBedrag(k))} op ${datum(VOLGENDE_INCASSO, { day: 'numeric', month: 'short' })}` : '—'}</b></div>
+        <div><small>Training</small><b>${['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'][a.dag]}</b> ${a.tijd}</div>
+        <div><small>Locatie</small>${a.plek}</div>
+        <div><small>Lid sinds</small>${datum(k.start, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+        <div><small>Opzegtermijn</small>Per periode van 4 weken</div>
+      </div>
+      <div class="kid-actions" style="margin-top:18px">
+        ${k.status === 'active' ? `<button class="btn" onclick="pauzeSheet('${k.id}')">Pauzeren</button>` : ''}
+        ${k.status === 'on-hold' ? `<button class="btn primary" onclick="hervat('${k.id}')">Hervatten</button>` : ''}
+        ${k.status === 'pending-cancel' ? `<button class="btn" onclick="terugdraaien('${k.id}')">Opzegging terugdraaien</button>` : ''}
+        ${['active', 'on-hold'].includes(k.status) ? `<button class="btn danger" onclick="opzegSheet('${k.id}')">Opzeggen</button>` : ''}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Profiel van ${k.voornaam}</h2><p class="sub">Vast aan dit abonnement gekoppeld, je hoeft het niet steeds opnieuw in te vullen</p>
+      <div class="facts">
+        <div><small>Naam</small><b>${k.naam}</b></div>
+        <div><small>Geboortedatum</small>${new Date(k.geboorte).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+        <div><small>Club</small>${k.club}</div>
+        <div><small>Team</small>${k.team}</div>
+        <div><small>Speler of keeper</small>${k.type}</div>
+        <div><small>Assessment</small><span class="badge tone-success">Afgerond</span></div>
+      </div>
+      <button class="btn link" onclick="toast('Profiel wijzigen (concept)')">Gegevens wijzigen</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Trainingen</h2><p class="sub">${a.kort}, ${['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'][a.dag]} ${a.tijd}</p>
+    ${ls.map(l => `<div class="list-row" style="${l.verleden ? 'opacity:.6' : ''}">
+      <div class="date-chip ${l.uit ? 'uit' : l.vak ? 'vak' : ''}"><b>${l.d.getDate()}</b><span>${datum(l.d, { month: 'short' }).replace('.', '')}</span></div>
+      <div class="grow">${l.uit ? `<b>Uitgevallen</b><small>${l.uit} · ${eur(PER_LES[k.type])} korting op je volgende incasso</small>` : l.vak ? `<b>Geen training</b><small>Kerstvakantie · wordt niet gefactureerd</small>` : `<b>Training</b><small>${a.tijd} · ${a.plek}</small>`}</div>
+      ${l.verleden && !l.uit && !l.vak ? '<span style="font-size:13px;color:var(--muted)">geweest</span>' : ''}
+      ${!l.verleden && !l.uit && !l.vak && k.status === 'active' ? `<button class="btn link" onclick="toast('Afgemeld voor ${datum(l.d)}. De trainer weet het.')">Afmelden</button>` : ''}
+    </div>`).join('')}
+  </div>`;
+}
+
+let nieuw = { stap: 1, voornaam: '', achternaam: 'de Boer', geboorte: '', club: '', team: '', acad: 'SU', type: 'Speler', akkoord: false };
+function viewAanmelden() {
+  const n = nieuw;
+  const stappen = `<div class="steps">${['Kind', 'Training', 'Bevestigen'].map((s, i) => `<span class="${n.stap === i + 1 ? 'on' : ''}"><i>${i + 1}</i>${s}</span>`).join('<span>›</span>')}</div>`;
+  let body = '';
+  if (n.stap === 1) body = `
+    <div class="form">
+      <div class="row"><label class="f">Voornaam<input class="input" id="f-voornaam" value="${esc(n.voornaam)}" placeholder="Bijv. Mees"></label><label class="f">Achternaam<input class="input" id="f-achternaam" value="${esc(n.achternaam)}"></label></div>
+      <div class="row"><label class="f">Geboortedatum<input class="input" type="date" id="f-geboorte" value="${n.geboorte}"></label><label class="f">Club<input class="input" id="f-club" value="${esc(n.club)}" placeholder="Bijv. vv Voorbeeld"></label></div>
+      <label class="f">Team bij de club <small>Bijv. JO11-2. Weet je het niet? Laat dan leeg.</small><input class="input" id="f-team" value="${esc(n.team)}"></label>
+      <div class="notice tone-olive"><span class="ic">✓</span><div>Dit profiel bewaren we bij je account. Bij een volgende inschrijving of evenement kies je je kind, je hoeft de naam niet opnieuw te typen.</div></div>
+    </div>
+    <div style="display:flex;gap:8px"><button class="btn primary" onclick="stap1()">Volgende</button></div>`;
+  if (n.stap === 2) body = `
+    <div class="form">
+      <div><div class="f" style="margin-bottom:8px;font-weight:600">Academie</div>
+        <div class="choice">${Object.entries(ACADEMIES).map(([id, a]) => `<label><input type="radio" name="acad" value="${id}" ${n.acad === id ? 'checked' : ''} onchange="nieuw.acad=this.value;render()"><span><b>${a.kort}</b><small>${['zo','ma','di','wo','do','vr','za'][a.dag]} ${a.tijd.split(' ')[0]}${a.start ? ' · start maart' : ''}</small></span></label>`).join('')}</div></div>
+      <div><div class="f" style="margin-bottom:8px;font-weight:600">Speler of keeper</div>
+        <div class="choice">${['Speler', 'Keeper'].map(t => `<label><input type="radio" name="type" value="${t}" ${n.type === t ? 'checked' : ''} onchange="nieuw.type=this.value;render()"><span><b>${t}</b><small>${eur(TARIEF[t])} per 4 weken</small></span></label>`).join('')}</div></div>
+    </div>
+    <div style="display:flex;gap:8px"><button class="btn" onclick="nieuw.stap=1;render()">Terug</button><button class="btn primary" onclick="nieuw.stap=3;render()">Volgende</button></div>`;
+  if (n.stap === 3) {
+    const a = ACADEMIES[n.acad];
+    const eersteLes = lessen({ acad: n.acad }, 1, VANDAAG)[0];
+    body = `
+    <div class="summary">
+      <div class="line"><span>${esc(n.voornaam)} ${esc(n.achternaam)}</span><span>${n.type}</span></div>
+      <div class="line"><span>${a.naam}</span><span>${['zo','ma','di','wo','do','vr','za'][a.dag]} ${a.tijd.split(' ')[0]}</span></div>
+      <div class="line"><span>Eerste training</span><span>${datum(eersteLes.d, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div>
+      <div class="line"><span>Elke 4 weken</span><span>${eur(TARIEF[n.type])}</span></div>
+      <div class="line total"><span>Nu te betalen (eerste periode)</span><span>${eur(TARIEF[n.type])}</span></div>
+    </div>
+    <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:14px">
+      <li>Je betaalt nu met iDEAL. Daarmee geef je ook toestemming voor de automatische incasso elke 4 weken.</li>
+      <li>Minimaal 2 periodes, daarna per periode opzegbaar in je account.</li>
+      <li>In vakanties en in juli en augustus wordt niets afgeschreven.</li>
+      <li>Valt een training uit, dan gaat die van je volgende incasso af.</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="f-akkoord" ${n.akkoord ? 'checked' : ''} onchange="nieuw.akkoord=this.checked"> <span>Ik ga akkoord met de <a href="#" onclick="toast('Algemene voorwaarden (concept)');return false">algemene voorwaarden</a></span></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="nieuw.stap=2;render()">Terug</button><button class="btn primary" onclick="afrekenen()">Betalen met iDEAL · ${eur(TARIEF[n.type])}</button></div>`;
+  }
+  return `
+  <div class="head"><a class="back" href="#overzicht">‹ Overzicht</a><h1>Kind aanmelden</h1><p>Een abonnement per kind, op jouw account.</p></div>
+  <div class="card" style="max-width:640px;display:grid;gap:18px">${stappen}${body}</div>`;
+}
+function stap1() {
+  const v = id => document.getElementById(id).value.trim();
+  Object.assign(nieuw, { voornaam: v('f-voornaam'), achternaam: v('f-achternaam'), geboorte: v('f-geboorte'), club: v('f-club'), team: v('f-team') });
+  if (!nieuw.voornaam || !nieuw.achternaam || !nieuw.geboorte) return toast('Vul naam en geboortedatum in.');
+  nieuw.stap = 2; render();
+}
+function afrekenen() {
+  if (!nieuw.akkoord) return toast('Vink eerst de algemene voorwaarden aan.');
+  const id = nieuw.voornaam.toLowerCase().replace(/[^a-z]/g, '') + kinderen.length;
+  kinderen.push({ id, voornaam: nieuw.voornaam, naam: `${nieuw.voornaam} ${nieuw.achternaam}`, geboorte: nieuw.geboorte, club: nieuw.club || '—', team: nieuw.team || '—', acad: nieuw.acad, type: nieuw.type, status: ACADEMIES[nieuw.acad].start ? 'pending' : 'active', nr: 4144 + kinderen.length, start: VANDAAG, korting: 0, pauze: null });
+  nieuw = { stap: 1, voornaam: '', achternaam: 'de Boer', geboorte: '', club: '', team: '', acad: 'SU', type: 'Speler', akkoord: false };
+  toast('Betaling gelukt (concept). Het abonnement staat in je account.');
+  location.hash = '#kind/' + id;
+}
+
+function viewEvenementen() {
+  return `
+  <div class="head"><h1>Evenementen</h1><p>Losse activiteiten naast de trainingen. Als abonnee krijg je ${eur(ABONNEE_KORTING)} korting.</p></div>
+  <div class="grid cols-3">${EVENEMENTEN.map(eventKaart).join('')}</div>`;
+}
+function eventSheet(id) {
+  const e = EVENEMENTEN.find(x => x.id === id);
+  sheet(`
+    <div class="sheet-head"><div><h3>${e.titel}</h3><p>${e.datum}</p></div><button class="close" onclick="closeSheet()" aria-label="Sluiten">×</button></div>
+    <div class="sheet-body">
+      <div class="f" style="font-weight:600">Voor wie?</div>
+      <div class="choice">${kinderen.map((k, i) => `<label><input type="checkbox" name="ev" value="${k.id}" ${i === 0 ? 'checked' : ''} onchange="eventTotaal(${e.prijs})"><span><b>${k.voornaam}</b><small>${k.team}</small></span></label>`).join('')}</div>
+      <div class="summary" id="evSum"></div>
+    </div>
+    <div class="sheet-foot"><button class="btn primary block" onclick="closeSheet();toast('In winkelwagen (concept). Afrekenen gaat via de gewone checkout.')">In winkelwagen</button></div>`);
+  eventTotaal(e.prijs);
+}
+function eventTotaal(prijs) {
+  const n = document.querySelectorAll('input[name=ev]:checked').length;
+  document.getElementById('evSum').innerHTML = `<div class="line"><span>${n} × ${eur(prijs)}</span><span>${eur(n * prijs)}</span></div><div class="line"><span>Abonneekorting</span><span>− ${eur(n * ABONNEE_KORTING)}</span></div><div class="line total"><span>Totaal</span><span>${eur(n * (prijs - ABONNEE_KORTING))}</span></div>`;
+}
+
+function viewBetalingen() {
+  // WooCommerce Subscriptions maakt per abonnement een eigen verlengingsorder, dus per kind een eigen incasso
+  const rijen = kinderen.filter(k => k.status !== 'pending').flatMap(k => [
+    ...(k.status === 'active' ? [{ d: VOLGENDE_INCASSO, kind: k.voornaam, oms: 'Periode 12 · 16 nov – 13 dec', bedrag: incassoBedrag(k), status: 'Gepland', tone: 'info', kort: k.korting }] : []),
+    { d: new Date(2026, 9, 19), kind: k.voornaam, oms: 'Periode 11 · 19 okt – 15 nov', bedrag: TARIEF[k.type], status: 'Betaald', tone: 'success' },
+    { d: new Date(2026, 8, 21), kind: k.voornaam, oms: 'Periode 10 · 21 sep – 18 okt', bedrag: TARIEF[k.type], status: 'Betaald', tone: 'success' },
+    { d: new Date(2026, 8, 7), kind: k.voornaam, oms: 'Eerste betaling (iDEAL) · 7 – 20 sep', bedrag: TARIEF[k.type] / 2, status: 'Betaald', tone: 'success' },
+  ]).sort((a, b) => b.d - a.d);
+  return `
+  <div class="head"><h1>Betalingen</h1><p>Elk kind heeft een eigen abonnement en dus een eigen incasso. Zo kan het abonnement van het ene kind op pauze terwijl het andere doorloopt.</p></div>
+  <div class="grid cols-2">
+    <div class="card"><h2>Betaalmethode</h2><p class="sub">Automatische incasso</p>
+      <div class="facts"><div><small>Rekening</small><b>${ouder.iban}</b></div><div><small>Op naam van</small>${ouder.naam}</div></div>
+      <button class="btn link" onclick="toast('Rekening wijzigen via een nieuwe iDEAL-betaling van € 0,01 (concept)')">Rekening wijzigen</button>
+    </div>
+    <div class="card"><h2>Volgende incasso's</h2><p class="sub">${datum(VOLGENDE_INCASSO, { weekday: 'long', day: 'numeric', month: 'long' })}, per kind apart</p>
+      ${kinderen.filter(k => k.status === 'active').map(k => `<div class="list-row"><div class="grow">${k.voornaam}<small>${k.type} · ${eur(TARIEF[k.type])}${k.korting ? ` − ${eur(k.korting)} uitgevallen les` : ''}</small></div><b>${eur(incassoBedrag(k))}</b></div>`).join('') || '<p class="sub">Geen actieve abonnementen.</p>'}
+    </div>
+  </div>
+  <div class="card"><h2>Facturen</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Datum</th><th>Kind</th><th>Omschrijving</th><th>Status</th><th class="num">Bedrag</th><th></th></tr>
+      ${rijen.map(r => `<tr><td>${datum(r.d, { day: 'numeric', month: 'short', year: 'numeric' })}</td><td>${r.kind}</td><td>${r.oms}${r.kort ? `<div style="font-size:13px;color:var(--success-text)">incl. ${eur(r.kort)} korting uitgevallen les</div>` : ''}</td><td><span class="badge tone-${r.tone}">${r.status}</span></td><td class="num">${eur(r.bedrag)}</td><td>${r.status === 'Betaald' ? `<button class="btn link" onclick="toast('Factuur gedownload (concept)')">PDF</button>` : ''}</td></tr>`).join('')}
+    </table></div>
+  </div>`;
+}
+
+function viewGegevens() {
+  return `
+  <div class="head"><h1>Mijn gegevens</h1></div>
+  <div class="grid cols-2">
+    <div class="card"><h2>Contact</h2>
+      <div class="form">
+        <label class="f">Naam<input class="input" value="${ouder.naam}"></label>
+        <label class="f">E-mail<input class="input" value="${ouder.email}"></label>
+        <label class="f">Telefoon <small>Voor de WhatsApp-groep van de academie</small><input class="input" value="${ouder.tel}"></label>
+        <button class="btn primary" onclick="toast('Opgeslagen (concept)')">Opslaan</button>
+      </div>
+    </div>
+    <div class="card"><h2>Adres en wachtwoord</h2>
+      <div class="form">
+        <label class="f">Adres<input class="input" value="${ouder.adres}"></label>
+        <label class="f">Postcode en plaats<input class="input" value="${ouder.pc}"></label>
+        <button class="btn" onclick="toast('Wachtwoord wijzigen (concept)')">Wachtwoord wijzigen</button>
+      </div>
+    </div>
+    <div class="card"><h2>Berichten van Grovia</h2><p class="sub">Belangrijke berichten over trainingen en betalingen krijg je altijd</p>
+      <label class="check"><input type="checkbox" checked> Nieuws en evenementen</label>
+      <label class="check" style="margin-top:8px"><input type="checkbox" checked> Herinnering een dag voor de training</label>
+    </div>
+  </div>`;
+}
+
+// ---------- Acties ----------
+function pauzeSheet(id) {
+  const k = kind(id);
+  sheet(`
+    <div class="sheet-head"><div><h3>${k.voornaam} pauzeren</h3><p>Tijdens een pauze traint ${k.voornaam} niet en wordt er niets afgeschreven.</p></div><button class="close" onclick="closeSheet()" aria-label="Sluiten">×</button></div>
+    <div class="sheet-body">
+      <div class="f" style="font-weight:600">Waarom?</div>
+      <div class="choice" style="grid-template-columns:1fr">
+        ${['Blessure', 'Even geen tijd of zin', 'Vakantie', 'Anders'].map((r, i) => `<label><input type="radio" name="reden" value="${r}" ${i === 0 ? 'checked' : ''}><span><b>${r}</b></span></label>`).join('')}
+      </div>
+      <label class="f">Tot wanneer?
+        <select class="input" id="pauzeTot"><option value="4">4 weken</option><option value="8">8 weken</option><option value="12">12 weken</option><option value="">Tot ik het zelf hervat</option></select>
+      </label>
+      <div class="notice tone-olive"><span class="ic">ⓘ</span><div>De pauze gaat in na de training van vandaag. De incasso van ${datum(VOLGENDE_INCASSO, { day: 'numeric', month: 'long' })} vervalt.</div></div>
+    </div>
+    <div class="sheet-foot"><button class="btn primary block" onclick="pauzeer('${id}')">Pauzeren</button><button class="btn block" onclick="closeSheet()">Annuleren</button></div>`);
+}
+function pauzeer(id) {
+  const k = kind(id);
+  const reden = document.querySelector('input[name=reden]:checked').value;
+  const weken = document.getElementById('pauzeTot').value;
+  k.status = 'on-hold'; k.pauze = { reden, tot: weken ? addDays(VANDAAG, weken * 7) : null };
+  closeSheet(); render(); toast(`${k.voornaam} staat op pauze. Je krijgt een bevestiging per mail.`);
+}
+function hervat(id) { const k = kind(id); k.status = 'active'; k.pauze = null; render(); toast(`Welkom terug! ${k.voornaam} traint weer mee vanaf de volgende training.`); }
+
+function opzegSheet(id) {
+  const k = kind(id);
+  const laatste = lessen(k, 8, VANDAAG).filter(l => !l.vak && l.d < addDays(VOLGENDE_INCASSO, 28)).pop();
+  sheet(`
+    <div class="sheet-head"><div><h3>Abonnement van ${k.voornaam} opzeggen</h3><p>Je zegt op per het einde van de periode.</p></div><button class="close" onclick="closeSheet()" aria-label="Sluiten">×</button></div>
+    <div class="sheet-body">
+      <div class="summary">
+        <div class="line"><span>Laatste incasso</span><span>${datum(VOLGENDE_INCASSO, { day: 'numeric', month: 'long' })}</span></div>
+        <div class="line"><span>Laatste training</span><span>${datum(laatste.d, { weekday: 'short', day: 'numeric', month: 'long' })}</span></div>
+        <div class="line"><span>Minimale looptijd (2 periodes)</span><span>Voldaan</span></div>
+      </div>
+      <label class="f">Mogen we vragen waarom? <small>Niet verplicht</small>
+        <select class="input"><option>Kies een reden</option><option>Te duur</option><option>Te ver of te laat</option><option>Kind wil niet meer</option><option>Ander sport of club</option><option>Anders</option></select>
+      </label>
+      <div class="notice tone-olive"><span class="ic">ⓘ</span><div>Is het tijdelijk, bijvoorbeeld door een blessure? Dan kun je het abonnement ook <a href="javascript:closeSheet();pauzeSheet('${k.id}')">pauzeren</a>.</div></div>
+    </div>
+    <div class="sheet-foot"><button class="btn primary block" onclick="zegOp('${id}', ${laatste.d.getTime()})">Opzeggen</button><button class="btn block" onclick="closeSheet()">Annuleren</button></div>`);
+}
+function zegOp(id, ts) { const k = kind(id); k.status = 'pending-cancel'; k.einde = { les: new Date(ts) }; closeSheet(); render(); toast('Opgezegd. Je krijgt direct een bevestiging per mail.'); }
+function terugdraaien(id) { const k = kind(id); k.status = 'active'; k.einde = null; render(); toast(`Fijn! ${k.voornaam} blijft trainen.`); }
+
+// ---------- Sheet en render ----------
+function sheet(html) { const s = document.getElementById('sheet'); s.innerHTML = html; s.classList.add('open'); s.setAttribute('aria-hidden', 'false'); document.getElementById('scrim').classList.add('open'); }
+function closeSheet() { const s = document.getElementById('sheet'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); document.getElementById('scrim').classList.remove('open'); }
+document.getElementById('scrim').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+function route() { return location.hash.slice(1) || 'overzicht'; }
+function render() {
+  const r = route();
+  renderNav(r);
+  const [v, arg] = r.split('/');
+  const view = { overzicht: viewOverzicht, kind: () => viewKind(arg), aanmelden: viewAanmelden, evenementen: viewEvenementen, betalingen: viewBetalingen, gegevens: viewGegevens }[v] || viewOverzicht;
+  document.getElementById('view').innerHTML = view();
+}
+window.addEventListener('hashchange', () => { closeSheet(); render(); window.scrollTo(0, 0); });
+render();
+</script>
+</body>
+</html>
