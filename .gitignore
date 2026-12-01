@@ -42,3 +42,6 @@ beheerapp/.env
 beheerapp/backend/.env
 __pycache__/
 .ruff_cache/
+beheerapp/backend/*.sqlite
+beheerapp/frontend/*.tsbuildinfo
+!beheerapp/frontend/package-lock.json

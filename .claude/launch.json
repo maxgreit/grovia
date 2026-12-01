@@ -18,6 +18,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8767", "--bind", "127.0.0.1", "--directory", "docs/mockups-abonnementen"],
       "port": 8767
+    },
+    {
+      "name": "beheerapp",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "cd beheerapp/backend && GROVIA_DATABASE_URL=sqlite:///./lokaal.sqlite GROVIA_DEV_GEBRUIKER=max@voorbeeld.nl .venv/bin/uvicorn app.main:maak_app --factory --port 8010"],
+      "port": 8010
     }
   ]
 }

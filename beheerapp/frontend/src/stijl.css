@@ -1,0 +1,42 @@
+/* Stijl van de beheerapp, overgenomen uit docs/mockups-abonnementen/beheer.html:
+   donkere Grovia-zijbalk, licht werkvlak, Figtree, Grovia-oranje als accent. */
+:root {
+  --donker: #171a09; --band: #2c3011; --olijf: #454b1b; --oranje: #ff5c00;
+  --papier: #f5f4ee; --kaart: #fff; --inkt: #1e2110; --grijs: #6b6e5e; --lijn: #e4e3da;
+  --goed: #3f7d20; --goed-bg: #e8f2df; --fout: #b23a12; --fout-bg: #fbe4dc;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--papier); color: var(--inkt); font: 14px/1.5 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+.app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.zij { background: var(--donker); color: rgba(255,255,255,.75); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; }
+.merk { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; color: #fff; font-weight: 700; }
+.merk img { height: 38px; }
+.merk small { display: block; font-weight: 500; color: rgba(255,255,255,.55); font-size: 12px; }
+.menu-item { padding: 10px 12px; border-radius: 10px; font-weight: 600; display: flex; justify-content: space-between; }
+.menu-item.aan { background: var(--band); color: #fff; box-shadow: inset 3px 0 0 var(--oranje); }
+.menu-item.later { opacity: .45; }
+.menu-item small { font-weight: 500; font-size: 11px; }
+.voet { margin-top: auto; font-size: 12px; color: rgba(255,255,255,.5); padding: 8px 12px; }
+.voet a { color: rgba(255,255,255,.75); }
+.werk { padding: 24px 28px 48px; min-width: 0; }
+.kop p { margin: 2px 0 18px; color: var(--grijs); }
+.kop h1 { font-size: 26px; }
+.kaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.kaart { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 14px; padding: 16px 18px; }
+.kaart .label { color: var(--grijs); font-size: 13px; }
+.kaart .waarde { font-size: 20px; font-weight: 700; margin-top: 2px; word-break: break-word; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #efeee6; margin-top: 6px; }
+.badge.goed { background: var(--goed-bg); color: var(--goed); }
+.badge.fout { background: var(--fout-bg); color: var(--fout); }
+.melding { background: var(--fout-bg); color: var(--fout); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .zij { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; padding: 10px 12px; }
+  .merk { width: 100%; padding: 2px 4px 8px; }
+  .merk img { height: 30px; }
+  .menu-item { padding: 7px 10px; font-size: 13px; }
+  .menu-item small, .voet { display: none; }
+  .werk { padding: 18px 16px 40px; }
+}
