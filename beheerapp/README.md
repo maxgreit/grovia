@@ -2,10 +2,23 @@
 
 De beheeromgeving voor Grovia (project 2, ADR-023 en ADR-024): één container op Azure Container Apps.
 FastAPI levert `/api` en serveert de gebouwde React-app. De database is Azure SQL (Basic). De app
-meldt zich daar aan met een managed identity, zonder wachtwoord.
+meldt zich daar aan met een managed identity, zonder wachtwoord (azure-identity haalt het token op en geeft het aan de ODBC-driver).
 
 - Ontwerp: [`docs/superpowers/specs/2026-12-01-beheerapp-basis-design.md`](../docs/superpowers/specs/2026-12-01-beheerapp-basis-design.md)
 - Plan: [`docs/superpowers/plans/2026-12-01-beheerapp-basis.md`](../docs/superpowers/plans/2026-12-01-beheerapp-basis.md)
+
+## In Azure
+
+| | |
+|---|---|
+| Resourcegroep | `grovia-beheer` (subscription "greit abonnement") |
+| App | https://grovia-beheer.gentleground-4768c89e.westeurope.azurecontainerapps.io (later `intern.grovia.nl`, GRO-118) |
+| Register | `groviabeheerds5zn2nevlr42.azurecr.io` |
+| Database | `grovia-beheer` op `grovia-beheer-sql-pojzxwcrpeh5e.database.windows.net` (North Europe; West Europe nam op 1 december geen nieuwe SQL-servers aan) |
+| Identiteit | `grovia-beheer-app` (user-assigned): AcrPull op het register, gebruiker in de database |
+
+De interne sleutel staat alleen als secret `grovia-intern-sleutel` in de Container App
+(`az containerapp secret show -n grovia-beheer -g grovia-beheer --secret-name grovia-intern-sleutel`).
 
 ## Mappen
 
@@ -92,10 +105,10 @@ blijft de vorige draaien.
 ```bash
 az group create -n grovia-beheer -l westeurope
 az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
-  -p sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> internSleutel=<sleutel> uitrolPrincipalId=<object-id van de GitHub-service principal>
+  -p sqlLocatie=northeurope sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> internSleutel=<sleutel> uitrolPrincipalId=<object-id van de GitHub-service principal>
 # image bouwen en pushen (zie de workflow), daarna:
 az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
-  -p sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> metApp=true image=<register>/beheerapp:<tag> internSleutel=<sleutel>
+  -p sqlLocatie=northeurope sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> metApp=true image=<register>/beheerapp:<tag> internSleutel=<sleutel>
 # eenmalig als Entra-beheerder in de database: beheerapp/infra/sql-gebruiker.sql
 ```
 
