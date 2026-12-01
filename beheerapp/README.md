@@ -114,7 +114,7 @@ az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
 
 Gebruik in beide fases dezelfde `internSleutel` (minimaal 32 tekens, bijvoorbeeld `openssl rand -hex 32`). Zet daarna de repo-variabele `BEHEERAPP_UITROL` op `aan`; pas dan rolt de workflow uit. `loginActief=true` pas zetten als de ingebouwde login aan staat (GRO-118): tot die tijd negeert de app de login-header.
 
-De service principal van GitHub Actions heeft `Contributor` op `grovia-beheer` nodig (voor `az containerapp update`) en `AcrPush` op het register (zet de Bicep met `uitrolPrincipalId`).
+De service principal van GitHub Actions is `github-actions` (app-ID `ca2bb1f9-…`, **object-ID `d964147c-b160-4bf0-bd2e-8e2a06c67ff3`**; `uitrolPrincipalId` vraagt het object-ID). Hij heeft `Contributor` op `grovia-beheer` nodig (voor `az containerapp update`) en `AcrPush` op het register. Beide zijn op 1 december met de hand gezet; laat `uitrolPrincipalId` daarom leeg bij een nieuwe Bicep-uitrol (anders meldt Azure dat de toewijzing al bestaat). Alleen bij een nieuwe resourcegroep vul je hem in.
 
 ## Kosten
 
