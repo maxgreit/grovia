@@ -1,0 +1,73 @@
+"""De beheerapp: FastAPI levert /api en serveert de gebouwde React-app."""
+import logging
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from sqlalchemy import Engine, text
+from sqlalchemy.orm import sessionmaker
+
+from .beveiliging import huidige_gebruiker, vereis_interne_sleutel
+from .database import maak_engine
+from .instellingen import Instellingen, haal_instellingen
+from .modellen import Gebruiker
+
+log = logging.getLogger("grovia.beheerapp")
+
+
+def _api_router() -> APIRouter:
+    api = APIRouter(prefix="/api")
+
+    @api.get("/health")
+    def health(request: Request) -> dict:
+        try:
+            with request.app.state.engine.connect() as verbinding:
+                verbinding.execute(text("SELECT 1"))
+            database = "ok"
+        except Exception:  # noqa: BLE001 — health mag nooit crashen
+            log.exception("databasecontrole mislukt")
+            database = "fout"
+        return {"status": "ok", "database": database}
+
+    @api.get("/ik")
+    def ik(gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> dict:
+        return {"email": gebruiker.email, "naam": gebruiker.naam, "rol": gebruiker.rol}
+
+    @api.get("/intern/ping", dependencies=[Depends(vereis_interne_sleutel)])
+    def intern_ping() -> dict:
+        return {"status": "ok"}
+
+    return api
+
+
+def _spa_router(frontend_map: Path) -> APIRouter:
+    """Onbekende paden geven index.html (React regelt de route); /api blijft 404."""
+    spa = APIRouter()
+    index = frontend_map / "index.html"
+
+    @spa.get("/{pad:path}", include_in_schema=False)
+    def spa_bestand(pad: str):
+        if pad == "api" or pad.startswith("api/"):
+            raise HTTPException(404, "Not Found")
+        bestand = (frontend_map / pad).resolve()
+        if pad and bestand.is_file() and frontend_map.resolve() in bestand.parents:
+            return FileResponse(bestand)
+        if index.is_file():
+            return FileResponse(index)
+        raise HTTPException(404, "Not Found")
+
+    return spa
+
+
+def maak_app(instellingen: Instellingen | None = None, engine: Engine | None = None) -> FastAPI:
+    instellingen = instellingen or haal_instellingen()
+    engine = engine or maak_engine(instellingen)
+
+    app = FastAPI(title="Grovia beheer", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.instellingen = instellingen
+    app.state.engine = engine
+    app.state.sessiefabriek = sessionmaker(engine, expire_on_commit=False)
+
+    app.include_router(_api_router())
+    app.include_router(_spa_router(instellingen.frontend_map))
+    return app

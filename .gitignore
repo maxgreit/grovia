@@ -33,3 +33,12 @@ docs/*.pdf
 # Vertrouwelijk voorstel (uren en samenwerking), niet in de repo
 docs/voorstel-intern/
 docs/voorstel-abonnementen/kosten.html
+
+# Beheerapp
+beheerapp/backend/.venv/
+beheerapp/frontend/node_modules/
+beheerapp/frontend/dist/
+beheerapp/.env
+beheerapp/backend/.env
+__pycache__/
+.ruff_cache/
