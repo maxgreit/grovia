@@ -36,3 +36,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** geen (hosting en WordPress-instellingen)
 **Commit:** n.v.t.
 **Voorgestelde plek:** ARCHITECTURE, onder hosting; de tijdzone ook bij de beschrijving van de orderdatums.
+
+## 2026-12-01 — GRO-116 — ARCHITECTURE.md
+
+**Wat:** Nieuw onderdeel "Beheerapp" (ADR-024): map `beheerapp/` met FastAPI (`/api/health`, `/api/leeft`, `/api/ik`, `/api/intern/*`) en een React-build in één container op Azure Container Apps, Azure SQL Basic via een user-assigned managed identity, Alembic-migraties bij het starten, uitrol via `.github/workflows/beheerapp.yml` (alleen als de repo-variabele `BEHEERAPP_UITROL` 'aan' is). Rollen in de tabel `gebruiker`; de login-header telt pas als `GROVIA_LOGIN_ACTIEF` aan staat (GRO-118). De Functions-workflow negeert `beheerapp/**`.
+**Code:** `beheerapp/`, `.github/workflows/beheerapp.yml`
+**Commit:** branch `GRO-116`
+**Voorgestelde plek:** ARCHITECTURE, nieuw onderdeel 8 "Beheerapp" en de lege sectie Infrastructuur (resourcegroep `grovia-beheer`, kosten); de tabel Externe koppelingen (Azure SQL is nu de database van de beheerapp, niet meer alleen "data warehouse").
