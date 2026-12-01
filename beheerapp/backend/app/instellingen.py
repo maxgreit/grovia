@@ -26,6 +26,10 @@ class Instellingen(BaseSettings):
     # Sleutel voor machine-naar-machine-aanroepen op /api/intern/*.
     intern_sleutel: SecretStr | None = None
 
+    # Staat de ingebouwde login van Container Apps aan? Alleen dan telt de header
+    # X-MS-CLIENT-PRINCIPAL; anders kan iedereen hem zelf meesturen.
+    login_actief: bool = False
+
     # Alleen lokaal: doe alsof deze gebruiker is ingelogd.
     dev_gebruiker: str | None = None
 

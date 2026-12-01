@@ -32,10 +32,13 @@ def email_uit_principal(waarde: str) -> str | None:
         principal = json.loads(base64.b64decode(waarde, validate=False))
     except (binascii.Error, ValueError, UnicodeDecodeError):
         return None
-    claims = {c.get("typ"): c.get("val") for c in principal.get("claims", []) if isinstance(c, dict)}
+    if not isinstance(principal, dict) or not isinstance(principal.get("claims"), list):
+        return None
+    claims = {c.get("typ"): c.get("val") for c in principal["claims"] if isinstance(c, dict)}
     for naam in _EMAIL_CLAIMS:
-        if claims.get(naam) and "@" in claims[naam]:
-            return claims[naam].strip().lower()
+        waarde = claims.get(naam)
+        if isinstance(waarde, str) and "@" in waarde:
+            return waarde.strip().lower()
     return None
 
 
@@ -47,7 +50,7 @@ def huidige_gebruiker(
     instellingen = request.app.state.instellingen
     if instellingen.dev_gebruiker:
         email = instellingen.dev_gebruiker.strip().lower()
-    elif x_ms_client_principal:
+    elif x_ms_client_principal and instellingen.login_actief:
         email = email_uit_principal(x_ms_client_principal)
     else:
         email = None
@@ -62,6 +65,8 @@ def huidige_gebruiker(
 
 def vereis_rol(minimaal: str):
     """Dependency-fabriek: de gebruiker moet minstens deze rol hebben."""
+    if minimaal not in _RANG:
+        raise ValueError(f"onbekende rol {minimaal!r}")
 
     def _controleer(gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> Gebruiker:
         if _RANG.get(gebruiker.rol, 0) < _RANG[minimaal]:

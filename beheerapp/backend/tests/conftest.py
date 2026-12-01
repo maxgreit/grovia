@@ -21,6 +21,7 @@ def instellingen(tmp_path) -> Instellingen:
         omgeving="test",
         database_url="sqlite://",
         intern_sleutel=INTERNE_SLEUTEL,
+        login_actief=True,
         frontend_map=tmp_path / "geen-frontend",
     )
 

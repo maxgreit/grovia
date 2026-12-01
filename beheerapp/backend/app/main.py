@@ -18,6 +18,11 @@ log = logging.getLogger("grovia.beheerapp")
 def _api_router() -> APIRouter:
     api = APIRouter(prefix="/api")
 
+    @api.get("/leeft")
+    def leeft() -> dict:
+        """Voor de liveness-probe: zegt alleen dat het proces draait, zonder database."""
+        return {"status": "ok"}
+
     @api.get("/health")
     def health(request: Request) -> dict:
         try:

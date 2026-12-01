@@ -63,6 +63,7 @@ Allemaal met het voorvoegsel `GROVIA_`:
 | `GROVIA_SQL_SERVER`, `GROVIA_SQL_DATABASE` | Azure | server en database; aanmelden met de managed identity |
 | `GROVIA_SQL_IDENTITEIT_CLIENT_ID` | Azure | client-ID van de user-assigned identity |
 | `GROVIA_INTERN_SLEUTEL` | Azure (secret) | sleutel voor `/api/intern/*`, voor de Azure Functions |
+| `GROVIA_LOGIN_ACTIEF` | Azure | `true` zodra de ingebouwde login aan staat; anders telt de login-header niet |
 | `GROVIA_DEV_GEBRUIKER` | alleen lokaal | doet alsof deze gebruiker is ingelogd; de app weigert te starten als dit in productie gezet is |
 
 ## Login en rollen
@@ -91,12 +92,14 @@ blijft de vorige draaien.
 ```bash
 az group create -n grovia-beheer -l westeurope
 az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
-  -p sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> uitrolPrincipalId=<object-id van de GitHub-service principal>
+  -p sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> internSleutel=<sleutel> uitrolPrincipalId=<object-id van de GitHub-service principal>
 # image bouwen en pushen (zie de workflow), daarna:
 az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
   -p sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> metApp=true image=<register>/beheerapp:<tag> internSleutel=<sleutel>
 # eenmalig als Entra-beheerder in de database: beheerapp/infra/sql-gebruiker.sql
 ```
+
+Gebruik in beide fases dezelfde `internSleutel` (minimaal 32 tekens, bijvoorbeeld `openssl rand -hex 32`). Zet daarna de repo-variabele `BEHEERAPP_UITROL` op `aan`; pas dan rolt de workflow uit. `loginActief=true` pas zetten als de ingebouwde login aan staat (GRO-118): tot die tijd negeert de app de login-header.
 
 De service principal van GitHub Actions heeft `Contributor` op `grovia-beheer` nodig (voor `az containerapp update`) en `AcrPush` op het register (zet de Bicep met `uitrolPrincipalId`).
 

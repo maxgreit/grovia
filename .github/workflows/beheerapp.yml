@@ -18,18 +18,16 @@ env:
 jobs:
   testen:
     runs-on: ubuntu-latest
-    services:
-      sql:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: "Y"
-          # Wegwerpcontainer alleen voor deze run; geen echt geheim.
-          MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-Aa1!
-        ports: ["1433:1433"]
-    env:
-      SA_WACHTWOORD: Ci-${{ github.run_id }}-Aa1!
     steps:
       - uses: actions/checkout@v4
+
+      - name: SQL Server starten (wegwerpcontainer, wachtwoord per run gegenereerd)
+        run: |
+          SA_WACHTWOORD="$(openssl rand -hex 16)Aa1!"
+          echo "::add-mask::$SA_WACHTWOORD"
+          echo "SA_WACHTWOORD=$SA_WACHTWOORD" >> "$GITHUB_ENV"
+          docker run -d --name sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$SA_WACHTWOORD" \
+            -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
 
       - uses: actions/setup-python@v5
         with:
@@ -89,7 +87,8 @@ jobs:
 
   uitrollen:
     needs: testen
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Pas uitrollen als de infra er staat: zet de repo-variabele BEHEERAPP_UITROL op 'aan'.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BEHEERAPP_UITROL == 'aan'
     runs-on: ubuntu-latest
     concurrency: beheerapp-uitrol
     steps:

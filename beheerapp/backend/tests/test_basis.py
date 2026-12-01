@@ -65,6 +65,13 @@ def test_health_meldt_database_fout_zonder_te_crashen(instellingen):
     assert antwoord.json()["database"] == "fout"
 
 
+def test_leeft_zonder_database(instellingen):
+    kapot = create_engine("sqlite:////map/die/niet/bestaat/db.sqlite")
+    antwoord = TestClient(maak_app(instellingen, engine=kapot)).get("/api/leeft")
+    assert antwoord.status_code == 200
+    assert antwoord.json() == {"status": "ok"}
+
+
 def test_email_wordt_genormaliseerd_en_is_uniek(engine):
     with Session(engine) as sessie:
         sessie.add(Gebruiker(email="  Berry@Voorbeeld.NL ", naam="Berry", rol="beheerder"))

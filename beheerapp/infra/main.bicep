@@ -21,9 +21,13 @@ param metApp bool = false
 @description('Volledig image, bijv. <register>.azurecr.io/beheerapp:<sha>.')
 param image string = ''
 
-@description('Gedeelde sleutel voor /api/intern/* (de Azure Functions).')
+@description('Gedeelde sleutel voor /api/intern/* (de Azure Functions). Zelfde waarde in beide fases.')
 @secure()
-param internSleutel string = ''
+@minLength(32)
+param internSleutel string
+
+@description('Staat de ingebouwde login (Entra External ID) aan? Pas dan vertrouwt de app de login-header (GRO-118).')
+param loginActief bool = false
 
 @description('Object-ID van de service principal van GitHub Actions; krijgt AcrPush. Leeg = overslaan.')
 param uitrolPrincipalId string = ''
@@ -166,18 +170,22 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
             { name: 'GROVIA_SQL_DATABASE', value: database.name }
             { name: 'GROVIA_SQL_IDENTITEIT_CLIENT_ID', value: identiteit.properties.clientId }
             { name: 'GROVIA_INTERN_SLEUTEL', secretRef: 'grovia-intern-sleutel' }
+            { name: 'GROVIA_LOGIN_ACTIEF', value: string(loginActief) }
           ]
           probes: [
             {
               type: 'Liveness'
-              httpGet: { path: '/api/health', port: 8000 }
+              // Zonder database: een trage database mag geen herstart veroorzaken.
+              httpGet: { path: '/api/leeft', port: 8000 }
               initialDelaySeconds: 20
               periodSeconds: 30
+              timeoutSeconds: 5
             }
           ]
         }
       ]
-      scale: { minReplicas: 0, maxReplicas: 2 }
+      // Eén replica: migraties draaien bij het starten en hebben geen vergrendeling.
+      scale: { minReplicas: 0, maxReplicas: 1 }
     }
   }
 }

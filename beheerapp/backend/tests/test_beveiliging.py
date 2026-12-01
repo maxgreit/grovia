@@ -23,6 +23,26 @@ def test_kapotte_principal_geeft_geen_email():
     assert email_uit_principal("geen-base64!!") is None
 
 
+def test_header_telt_niet_zolang_de_ingebouwde_login_uit_staat(instellingen, engine, voeg_gebruiker_toe):
+    voeg_gebruiker_toe("max@voorbeeld.nl", "beheerder")
+    inst = instellingen.model_copy(update={"login_actief": False})
+    antwoord = TestClient(maak_app(inst, engine=engine)).get(
+        "/api/ik", headers=principal_header("max@voorbeeld.nl")
+    )
+    assert antwoord.status_code == 401
+
+
+@pytest.mark.parametrize("payload", [b"[1, 2]", b'"tekst"', b'{"claims": [{"typ": "emails", "val": 5}]}'])
+def test_vreemde_principal_geeft_geen_email(payload):
+    import base64
+    assert email_uit_principal(base64.b64encode(payload).decode()) is None
+
+
+def test_onbekende_rol_in_vereis_rol_faalt_meteen():
+    with pytest.raises(ValueError, match="onbekende rol"):
+        vereis_rol("beheer")
+
+
 def test_zonder_header_401(client):
     assert client.get("/api/ik").status_code == 401
 
