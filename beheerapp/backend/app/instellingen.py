@@ -20,6 +20,8 @@ class Instellingen(BaseSettings):
     # In Azure: server en database; aanmelden met de managed identity, zonder wachtwoord.
     sql_server: str | None = None
     sql_database: str | None = None
+    # Client-ID van de user-assigned managed identity (leeg = system-assigned).
+    sql_identiteit_client_id: str | None = None
 
     # Sleutel voor machine-naar-machine-aanroepen op /api/intern/*.
     intern_sleutel: SecretStr | None = None

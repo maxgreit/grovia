@@ -24,6 +24,8 @@ def bouw_database_url(instellingen: Instellingen) -> str:
             "Encrypt=yes;TrustServerCertificate=no;Connection Timeout=30;"
             "Authentication=ActiveDirectoryMsi"
         )
+        if instellingen.sql_identiteit_client_id:
+            odbc += f";UID={instellingen.sql_identiteit_client_id}"
         return "mssql+pyodbc:///?odbc_connect=" + quote_plus(odbc)
     raise ValueError(
         "geen database ingesteld: zet GROVIA_DATABASE_URL of GROVIA_SQL_SERVER en GROVIA_SQL_DATABASE"

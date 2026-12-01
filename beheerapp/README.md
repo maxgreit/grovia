@@ -1,0 +1,107 @@
+# Beheerapp Grovia
+
+De beheeromgeving voor Grovia (project 2, ADR-023 en ADR-024): één container op Azure Container Apps.
+FastAPI levert `/api` en serveert de gebouwde React-app. De database is Azure SQL (Basic). De app
+meldt zich daar aan met een managed identity, zonder wachtwoord.
+
+- Ontwerp: [`docs/superpowers/specs/2026-12-01-beheerapp-basis-design.md`](../docs/superpowers/specs/2026-12-01-beheerapp-basis-design.md)
+- Plan: [`docs/superpowers/plans/2026-12-01-beheerapp-basis.md`](../docs/superpowers/plans/2026-12-01-beheerapp-basis.md)
+
+## Mappen
+
+| Map | Inhoud |
+|---|---|
+| `backend/` | FastAPI-app (`app/`), Alembic-migraties (`migraties/`), tests |
+| `frontend/` | React + Vite + TypeScript |
+| `infra/` | Bicep voor de resourcegroep `grovia-beheer`, en `sql-gebruiker.sql` |
+| `Dockerfile`, `entrypoint.sh` | De container: eerst `alembic upgrade head`, dan uvicorn |
+| `docker-compose.yml` | Lokaal draaien met een SQL Server-compatibele database |
+
+## Lokaal
+
+**Alleen de backend, met SQLite en een nep-gebruiker:**
+
+```bash
+cd beheerapp/backend
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+GROVIA_DATABASE_URL=sqlite:///./lokaal.sqlite .venv/bin/alembic upgrade head
+GROVIA_DATABASE_URL=sqlite:///./lokaal.sqlite .venv/bin/python -m app.beheer gebruiker-toevoegen max@voorbeeld.nl "Max" beheerder
+GROVIA_DATABASE_URL=sqlite:///./lokaal.sqlite GROVIA_DEV_GEBRUIKER=max@voorbeeld.nl .venv/bin/uvicorn app.main:maak_app --factory --port 8010
+```
+
+Frontend erbij met hot reload: `cd beheerapp/frontend && npm install && npm run dev` (stuurt `/api` door naar poort 8000; pas `vite.config.ts` aan als je een andere poort gebruikt). Of eenmalig `npm run build`: FastAPI serveert dan `frontend/dist`.
+
+**De hele container met database:**
+
+```bash
+cd beheerapp
+cp .env.example .env   # vul een eigen testwachtwoord in
+docker compose up --build
+# http://localhost:8020
+docker compose exec app python -m app.beheer gebruiker-toevoegen max@voorbeeld.nl "Max" beheerder
+```
+
+Lokaal draait Azure SQL Edge (werkt ook op Apple Silicon). CI test de migraties tegen SQL Server 2022.
+
+## Testen
+
+```bash
+cd beheerapp/backend && .venv/bin/ruff check . && .venv/bin/pytest -q
+cd beheerapp/frontend && npm run lint && npm run build
+```
+
+Met `GROVIA_TEST_DATABASE_URL` draaien de migratietests tegen die database in plaats van SQLite.
+
+## Instellingen
+
+Allemaal met het voorvoegsel `GROVIA_`:
+
+| Variabele | Waar | Betekenis |
+|---|---|---|
+| `GROVIA_OMGEVING` | overal | `ontwikkeling`, `test` of `productie` |
+| `GROVIA_DATABASE_URL` | lokaal, CI | volledige SQLAlchemy-URL |
+| `GROVIA_SQL_SERVER`, `GROVIA_SQL_DATABASE` | Azure | server en database; aanmelden met de managed identity |
+| `GROVIA_SQL_IDENTITEIT_CLIENT_ID` | Azure | client-ID van de user-assigned identity |
+| `GROVIA_INTERN_SLEUTEL` | Azure (secret) | sleutel voor `/api/intern/*`, voor de Azure Functions |
+| `GROVIA_DEV_GEBRUIKER` | alleen lokaal | doet alsof deze gebruiker is ingelogd; de app weigert te starten als dit in productie gezet is |
+
+## Login en rollen
+
+In Azure zit de ingebouwde login van Container Apps (Entra External ID) vóór de app (GRO-118). Die stuurt de
+gebruiker mee in `X-MS-CLIENT-PRINCIPAL`. De rol (`beheerder` of `lezer`) staat in de tabel `gebruiker`;
+wie niet in die tabel staat of niet actief is, krijgt 403.
+
+```bash
+python -m app.beheer gebruiker-toevoegen berry@voorbeeld.nl "Berry" beheerder
+python -m app.beheer gebruiker-uitzetten berry@voorbeeld.nl
+```
+
+## Uitrollen
+
+Bij een push naar `main` die `beheerapp/**` raakt, doet `.github/workflows/beheerapp.yml` het volgende:
+1. Testen, met de migraties tegen SQL Server 2022.
+2. Het image bouwen en naar het register pushen, met de commit-SHA als tag.
+3. Een nieuwe revisie uitrollen en wachten tot `/api/health` `database: ok` geeft.
+
+De migraties draaien bij het starten van de container. Mislukt een migratie, dan start de nieuwe revisie niet en
+blijft de vorige draaien.
+
+**Eerste keer (infra):**
+
+```bash
+az group create -n grovia-beheer -l westeurope
+az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
+  -p sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> uitrolPrincipalId=<object-id van de GitHub-service principal>
+# image bouwen en pushen (zie de workflow), daarna:
+az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
+  -p sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> metApp=true image=<register>/beheerapp:<tag> internSleutel=<sleutel>
+# eenmalig als Entra-beheerder in de database: beheerapp/infra/sql-gebruiker.sql
+```
+
+De service principal van GitHub Actions heeft `Contributor` op `grovia-beheer` nodig (voor `az containerapp update`) en `AcrPush` op het register (zet de Bicep met `uitrolPrincipalId`).
+
+## Kosten
+
+Ongeveer € 9 à 10 per maand: Azure SQL Basic (± € 4,50) en ACR Basic (± € 4,60). Container Apps (consumption,
+schaalt naar nul) en Log Analytics blijven binnen het gratis maandtegoed. Na stilte duurt de eerste aanvraag
+enkele seconden (koude start).

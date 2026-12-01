@@ -41,6 +41,17 @@ def test_database_url_in_azure_gebruikt_managed_identity():
     assert "Password" not in url and "PWD" not in url
 
 
+def test_database_url_met_user_assigned_identity():
+    inst = Instellingen(
+        omgeving="productie",
+        sql_server="grovia-beheer-sql.database.windows.net",
+        sql_database="grovia-beheer",
+        sql_identiteit_client_id="11111111-2222-3333-4444-555555555555",
+        intern_sleutel="s",
+    )
+    assert "UID%3D11111111-2222-3333-4444-555555555555" in bouw_database_url(inst)
+
+
 def test_health_meldt_database_ok(client):
     antwoord = client.get("/api/health")
     assert antwoord.status_code == 200

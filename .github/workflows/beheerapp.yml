@@ -1,0 +1,122 @@
+name: Beheerapp
+
+on:
+  push:
+    branches: [main]
+    paths: ["beheerapp/**", ".github/workflows/beheerapp.yml"]
+  pull_request:
+    paths: ["beheerapp/**", ".github/workflows/beheerapp.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RESOURCEGROEP: grovia-beheer
+  APP: grovia-beheer
+
+jobs:
+  testen:
+    runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Wegwerpcontainer alleen voor deze run; geen echt geheim.
+          MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}-Aa1!
+        ports: ["1433:1433"]
+    env:
+      SA_WACHTWOORD: Ci-${{ github.run_id }}-Aa1!
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: beheerapp/backend/requirements*.txt
+
+      - name: ODBC Driver 18 controleren
+        run: |
+          if ! odbcinst -q -d | grep -q "ODBC Driver 18"; then
+            curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+            curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+            sudo apt-get update && sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+          fi
+
+      - name: Backend installeren
+        working-directory: beheerapp/backend
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        working-directory: beheerapp/backend
+        run: ruff check .
+
+      - name: Testdatabase aanmaken
+        working-directory: beheerapp/backend
+        run: |
+          python - <<'EOF'
+          import os, time, pyodbc
+          verbinding = ("Driver={ODBC Driver 18 for SQL Server};Server=localhost,1433;UID=sa;"
+                        f"PWD={os.environ['SA_WACHTWOORD']};TrustServerCertificate=yes")
+          for poging in range(30):
+              try:
+                  with pyodbc.connect(verbinding, autocommit=True, timeout=5) as c:
+                      c.execute("IF DB_ID('grovia') IS NULL CREATE DATABASE grovia")
+                  break
+              except pyodbc.Error:
+                  time.sleep(3)
+          else:
+              raise SystemExit("SQL Server kwam niet op")
+          EOF
+
+      - name: Tests (migraties tegen SQL Server)
+        working-directory: beheerapp/backend
+        env:
+          GROVIA_TEST_DATABASE_URL: mssql+pyodbc://sa:${{ env.SA_WACHTWOORD }}@localhost:1433/grovia?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes
+        run: pytest -q
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: beheerapp/frontend/package-lock.json
+
+      - name: Frontend bouwen
+        working-directory: beheerapp/frontend
+        run: npm ci --no-audit --no-fund && npm run lint && npm run build
+
+  uitrollen:
+    needs: testen
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: beheerapp-uitrol
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inloggen bij Azure
+        uses: azure/login@v2
+        with:
+          creds: '{"clientId":"${{ secrets.AZURE_CLIENT_ID }}","clientSecret":"${{ secrets.AZURE_CLIENT_SECRET }}","subscriptionId":"${{ secrets.AZURE_SUBSCRIPTION_ID }}","tenantId":"${{ secrets.AZURE_TENANT_ID }}"}'
+
+      - name: Image bouwen en naar het register
+        run: |
+          REGISTER=$(az acr list -g "$RESOURCEGROEP" --query "[0].name" -o tsv)
+          SERVER=$(az acr show -n "$REGISTER" --query loginServer -o tsv)
+          az acr login -n "$REGISTER"
+          docker build --platform linux/amd64 -t "$SERVER/beheerapp:${{ github.sha }}" beheerapp
+          docker push "$SERVER/beheerapp:${{ github.sha }}"
+          echo "IMAGE=$SERVER/beheerapp:${{ github.sha }}" >> "$GITHUB_ENV"
+
+      - name: Nieuwe revisie
+        run: az containerapp update -n "$APP" -g "$RESOURCEGROEP" --image "$IMAGE"
+
+      - name: Health controleren
+        run: |
+          ADRES=$(az containerapp show -n "$APP" -g "$RESOURCEGROEP" --query properties.configuration.ingress.fqdn -o tsv)
+          for _ in $(seq 1 20); do
+            if curl -fsS "https://$ADRES/api/health" | tee /dev/stderr | grep -q '"database":"ok"'; then exit 0; fi
+            sleep 15
+          done
+          echo "health niet ok"; exit 1

@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+    # De beheerapp heeft een eigen workflow (beheerapp.yml).
+    paths-ignore:
+      - "beheerapp/**"
+      - ".github/workflows/beheerapp.yml"
 
 jobs:
   deploy:

@@ -1,0 +1,191 @@
+// Beheerapp Grovia (ADR-024): alles in één resourcegroep.
+// Eerst met metApp = false (register en database), dan het image bouwen,
+// daarna met metApp = true en het image uit het register.
+targetScope = 'resourceGroup'
+
+@description('Azure-regio.')
+param locatie string = 'westeurope'
+
+@description('Voorvoegsel voor de namen van de resources.')
+param naam string = 'grovia-beheer'
+
+@description('Entra-beheerder van de SQL-server: e-mailadres of UPN.')
+param sqlBeheerderLogin string
+
+@description('Object-ID van die beheerder in Entra.')
+param sqlBeheerderObjectId string
+
+@description('Container App aanmaken of bijwerken (pas als er een image in het register staat).')
+param metApp bool = false
+
+@description('Volledig image, bijv. <register>.azurecr.io/beheerapp:<sha>.')
+param image string = ''
+
+@description('Gedeelde sleutel voor /api/intern/* (de Azure Functions).')
+@secure()
+param internSleutel string = ''
+
+@description('Object-ID van de service principal van GitHub Actions; krijgt AcrPush. Leeg = overslaan.')
+param uitrolPrincipalId string = ''
+
+var achtervoegsel = uniqueString(resourceGroup().id)
+var tags = { project: 'grovia-beheerapp', adr: 'ADR-024' }
+
+// --- Logging ---
+resource logboek 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: '${naam}-log'
+  location: locatie
+  tags: tags
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+  }
+}
+
+// --- Containerregister (Basic) ---
+resource register 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
+  name: take('groviabeheer${achtervoegsel}', 50)
+  location: locatie
+  tags: tags
+  sku: { name: 'Basic' }
+  properties: { adminUserEnabled: false }
+}
+
+// --- Identiteit van de app: haalt images op en meldt zich aan bij de database ---
+resource identiteit 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: '${naam}-app'
+  location: locatie
+  tags: tags
+}
+
+var acrPullRol = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')
+var acrPushRol = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '8311e382-0749-4cb8-b61a-304f252e45ec')
+
+resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(register.id, identiteit.id, 'AcrPull')
+  scope: register
+  properties: {
+    roleDefinitionId: acrPullRol
+    principalId: identiteit.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource acrPush 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(uitrolPrincipalId)) {
+  name: guid(register.id, uitrolPrincipalId, 'AcrPush')
+  scope: register
+  properties: {
+    roleDefinitionId: acrPushRol
+    principalId: uitrolPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// --- Database: Azure SQL Basic, alleen Entra-authenticatie ---
+resource sqlServer 'Microsoft.Sql/servers@2023-08-01-preview' = {
+  name: '${naam}-sql-${achtervoegsel}'
+  location: locatie
+  tags: tags
+  properties: {
+    minimalTlsVersion: '1.2'
+    publicNetworkAccess: 'Enabled'
+    administrators: {
+      administratorType: 'ActiveDirectory'
+      azureADOnlyAuthentication: true
+      login: sqlBeheerderLogin
+      sid: sqlBeheerderObjectId
+      tenantId: subscription().tenantId
+      principalType: 'User'
+    }
+  }
+}
+
+// Alleen verkeer vanuit Azure (de Container App); geen open toegang van buiten.
+resource sqlAzureToegang 'Microsoft.Sql/servers/firewallRules@2023-08-01-preview' = {
+  parent: sqlServer
+  name: 'AllowAllWindowsAzureIps'
+  properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
+}
+
+resource database 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
+  parent: sqlServer
+  name: naam
+  location: locatie
+  tags: tags
+  sku: { name: 'Basic', tier: 'Basic' }
+  properties: { maxSizeBytes: 2147483648 }
+}
+
+// --- Container Apps ---
+resource omgeving 'Microsoft.App/managedEnvironments@2024-03-01' = {
+  name: '${naam}-omgeving'
+  location: locatie
+  tags: tags
+  properties: {
+    appLogsConfiguration: {
+      destination: 'log-analytics'
+      logAnalyticsConfiguration: {
+        customerId: logboek.properties.customerId
+        sharedKey: logboek.listKeys().primarySharedKey
+      }
+    }
+  }
+}
+
+resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
+  name: naam
+  location: locatie
+  tags: tags
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: { '${identiteit.id}': {} }
+  }
+  dependsOn: [ acrPull ]
+  properties: {
+    managedEnvironmentId: omgeving.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        targetPort: 8000
+        transport: 'auto'
+        allowInsecure: false
+      }
+      registries: [ { server: register.properties.loginServer, identity: identiteit.id } ]
+      secrets: [ { name: 'grovia-intern-sleutel', value: internSleutel } ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'beheerapp'
+          image: image
+          resources: { cpu: json('0.25'), memory: '0.5Gi' }
+          env: [
+            { name: 'GROVIA_OMGEVING', value: 'productie' }
+            { name: 'GROVIA_SQL_SERVER', value: sqlServer.properties.fullyQualifiedDomainName }
+            { name: 'GROVIA_SQL_DATABASE', value: database.name }
+            { name: 'GROVIA_SQL_IDENTITEIT_CLIENT_ID', value: identiteit.properties.clientId }
+            { name: 'GROVIA_INTERN_SLEUTEL', secretRef: 'grovia-intern-sleutel' }
+          ]
+          probes: [
+            {
+              type: 'Liveness'
+              httpGet: { path: '/api/health', port: 8000 }
+              initialDelaySeconds: 20
+              periodSeconds: 30
+            }
+          ]
+        }
+      ]
+      scale: { minReplicas: 0, maxReplicas: 2 }
+    }
+  }
+}
+
+output registerServer string = register.properties.loginServer
+output registerNaam string = register.name
+output sqlServer string = sqlServer.properties.fullyQualifiedDomainName
+output database string = database.name
+output identiteitNaam string = identiteit.name
+output identiteitClientId string = identiteit.properties.clientId
+output appAdres string = metApp ? app!.properties.configuration.ingress.fqdn : ''

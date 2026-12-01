@@ -1,0 +1,45 @@
+# Lokaal draaien met een SQL Server-compatibele database. Wachtwoorden komen uit .env (zie .env.example).
+# Azure SQL Edge draait ook op Apple Silicon; CI test de migraties tegen SQL Server 2022.
+services:
+  db:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${GROVIA_LOKAAL_SA_WACHTWOORD:?zet GROVIA_LOKAAL_SA_WACHTWOORD in .env}
+    ports: ["14330:1433"]
+
+  db-init:
+    build: .
+    platform: linux/amd64
+    depends_on: [db]
+    environment:
+      SA_WACHTWOORD: ${GROVIA_LOKAAL_SA_WACHTWOORD}
+    entrypoint:
+      - python
+      - -c
+      - |
+        import os, time, pyodbc
+        verbinding = ("Driver={ODBC Driver 18 for SQL Server};Server=db,1433;UID=sa;"
+                      f"PWD={os.environ['SA_WACHTWOORD']};TrustServerCertificate=yes")
+        for _ in range(40):
+            try:
+                with pyodbc.connect(verbinding, autocommit=True, timeout=5) as c:
+                    c.execute("IF DB_ID('grovia') IS NULL CREATE DATABASE grovia")
+                print("database grovia klaar")
+                break
+            except pyodbc.Error:
+                time.sleep(3)
+        else:
+            raise SystemExit("database kwam niet op")
+
+  app:
+    build: .
+    platform: linux/amd64
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+    environment:
+      GROVIA_OMGEVING: ontwikkeling
+      GROVIA_DATABASE_URL: mssql+pyodbc://sa:${GROVIA_LOKAAL_SA_WACHTWOORD}@db:1433/grovia?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes
+      GROVIA_DEV_GEBRUIKER: ${GROVIA_DEV_GEBRUIKER:-max@voorbeeld.nl}
+      GROVIA_INTERN_SLEUTEL: ${GROVIA_LOKAAL_INTERN_SLEUTEL:-lokaal}
+    ports: ["8020:8000"]

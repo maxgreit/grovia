@@ -45,3 +45,4 @@ __pycache__/
 beheerapp/backend/*.sqlite
 beheerapp/frontend/*.tsbuildinfo
 !beheerapp/frontend/package-lock.json
+!beheerapp/.env.example
