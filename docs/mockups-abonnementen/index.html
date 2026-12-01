@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-ups abonnementen | Grovia</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="grovia.css">
+<style>
+  .schermen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .scherm { text-decoration: none; display: flex; flex-direction: column; gap: 8px; }
+  .scherm:hover { border-color: var(--oranje); }
+  .scherm .label { font-size: 12px; font-weight: 700; color: var(--oranje-tekst); text-transform: uppercase; letter-spacing: .06em; }
+  .scherm h2 { font-size: 20px; }
+  .scherm ul { margin: 4px 0 0; padding-left: 18px; color: var(--zacht); font-size: 14px; }
+  .scherm .naar { margin-top: auto; font-weight: 700; color: var(--oranje-tekst); }
+  h2.sectie { font-size: 24px; margin: 40px 0 6px; }
+  .keuzelijst { counter-reset: k; display: grid; gap: 10px; margin-top: 14px; }
+  .keuze { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: start; }
+  .keuze::before { counter-increment: k; content: counter(k); width: 30px; height: 30px; border-radius: 50%; background: var(--band); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .keuze b { color: var(--inkt); display: block; }
+  .keuze span { color: var(--zacht); font-size: 14px; }
+  .vast { columns: 2; column-gap: 28px; margin: 12px 0 0; padding-left: 18px; }
+  .vast li { margin: 0 0 8px; break-inside: avoid; }
+  @media (max-width: 860px) {
+    .schermen { grid-template-columns: 1fr; }
+    .keuze { grid-template-columns: 34px 1fr; }
+    .keuze .badge { grid-column: 2; justify-self: start; }
+    .vast { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="schetsband">Mock-ups voor Grovia · alle namen, prijzen en aantallen zijn voorbeelden</div>
+
+<header class="site-kop"><div class="in">
+  <nav><a href="#">Home</a><a href="#">Het concept</a><a href="product.html">Clubs ▾</a><a href="#">Over ons</a><a href="#">Contact</a></nav>
+  <a class="logo" href="#"><img src="logogroviawit-600x445.webp" alt="Grovia"></a>
+  <div class="rechts"><a class="knop-cta" href="#keuzes">Open keuzes ↓</a></div>
+</div></header>
+
+<section class="band"><div class="in">
+  <h1>Zo gaan de abonnementen eruitzien</h1>
+  <p>Drie schermen om doorheen te klikken: de pagina waar ouders een abonnement afsluiten, Mijn account, en de beheerapp voor jullie zelf. Alles is nep: er wordt niets opgeslagen en er gaat geen geld over.</p>
+</div></section>
+
+<main class="in">
+  <div class="schermen">
+    <a class="vlak scherm" href="product.html">
+      <span class="label">Voor ouders · grovia.nl</span>
+      <h2>Abonnement afsluiten</h2>
+      <ul><li>Kind kiezen of toevoegen</li><li>Speler of keeper, per maand of per jaar</li><li>Wat je per maand betaalt, en het startbedrag</li></ul>
+      <span class="naar">Bekijk de productpagina →</span>
+    </a>
+    <a class="vlak scherm" href="account.html">
+      <span class="label">Voor ouders · grovia.nl</span>
+      <h2>Mijn account</h2>
+      <ul><li>Volgende incasso, met uitgevallen training</li><li>Per kind: abonnement, pauzeren, opzeggen</li><li>Alle betalingen per maand</li></ul>
+      <span class="naar">Bekijk Mijn account →</span>
+    </a>
+    <a class="vlak scherm" href="beheer.html">
+      <span class="label">Voor Grovia · intern.grovia.nl</span>
+      <h2>Beheerapp</h2>
+      <ul><li>Dashboard per maand</li><li>Abonnementen, maand en jaar door elkaar</li><li>Uitgevallen trainingen en afdracht per club</li></ul>
+      <span class="naar">Bekijk de beheerapp →</span>
+    </a>
+  </div>
+
+  <h2 class="sectie">Wat al vastligt</h2>
+  <p class="sub">Afgesproken op 30 november.</p>
+  <div class="vlak" style="margin-top:12px">
+    <ul class="vast">
+      <li>Elk kind heeft een eigen abonnement bij een academie.</li>
+      <li>Je betaalt per training: elke 1e van de maand de trainingen van die maand.</li>
+      <li>Wie halverwege de maand start, betaalt een startbedrag voor de rest van die maand.</li>
+      <li>Er komt ook een jaarabonnement.</li>
+      <li>Opzeggen kan per de 1e van de maand, met een maand opzegtermijn.</li>
+      <li>Valt een training uit, dan krijg je die terug op de eerstvolgende maand met trainingen.</li>
+      <li>De eerste betaling gaat met iDEAL, daarna automatische incasso via Mollie.</li>
+      <li>De beheerapp draait op intern.grovia.nl.</li>
+    </ul>
+  </div>
+
+  <h2 class="sectie" id="keuzes">Wat jullie nog kiezen</h2>
+  <p class="sub">Bij elke keuze staat wat de mock-ups nu laten zien. Zeggen jullie niets, dan bouw ik het zo.</p>
+  <div class="keuzelijst">
+    <div class="vlak keuze"><div><b>Prijs per training voor spelers en keepers</b><span>Nu: € 14,00 en € 16,00. Alleen voorbeelden.</span></div><span class="badge oranje">Productpagina</span></div>
+    <div class="vlak keuze"><div><b>Prijs van het jaarabonnement, en korting daarop</b><span>Nu: 40 trainingen × de prijs per training (€ 560 en € 640), geen korting.</span></div><span class="badge oranje">Productpagina</span></div>
+    <div class="vlak keuze"><div><b>Loopt een jaar vanaf de start of per seizoen? En verlengt het vanzelf?</b><span>Nu: twaalf maanden vanaf de 1e van de volgende maand, niet vanzelf verlengd; ouders krijgen een mail.</span></div><span class="badge oranje">Productpagina</span></div>
+    <div class="vlak keuze"><div><b>Hoe het startbedrag wordt berekend</b><span>Nu: de trainingen die nog over zijn in de startmaand. Alternatief: een vast bedrag.</span></div><span class="badge oranje">Productpagina</span></div>
+    <div class="vlak keuze"><div><b>Pauzeren: hoe lang, hoe vaak, en per hele maand?</b><span>Nu: maximaal 3 maanden, altijd per hele maand.</span></div><span class="badge">Mijn account</span></div>
+    <div class="vlak keuze"><div><b>Mag een ouder zelf van maand naar jaar overstappen?</b><span>Nu: van maand naar jaar per de 1e, terug pas na het jaar.</span></div><span class="badge">Mijn account</span></div>
+    <div class="vlak keuze"><div><b>Wat er gebeurt als een incasso mislukt</b><span>Nu: na een week één nieuwe poging, dan een betaallink, en na 14 dagen pauze.</span></div><span class="badge">Mijn account</span></div>
+    <div class="vlak keuze"><div><b>Krijgen jaarabonnees iets terug bij een uitgevallen training?</b><span>Nu: nee. Een inhaaltraining geeft ook geen korting.</span></div><span class="badge goed">Beheerapp</span></div>
+    <div class="vlak keuze"><div><b>Afdracht per club</b><span>Nu: 25% van de omzet, jaarabonnementen verdeeld over twaalf maanden.</span></div><span class="badge goed">Beheerapp</span></div>
+    <div class="vlak keuze"><div><b>Wie mag in de beheerapp</b><span>Nu: Berry en Jeffry, met het Microsoft-account van Grovia.</span></div><span class="badge goed">Beheerapp</span></div>
+  </div>
+</main>
+
+<footer class="site-voet"><div class="in">
+  <div><img src="logogroviawit-600x445.webp" alt="Grovia">Mock-ups abonnementen, december 2026.</div>
+  <div><h2>Schermen</h2><a href="product.html">Abonnement afsluiten</a><a href="account.html">Mijn account</a><a href="beheer.html">Beheerapp</a></div>
+  <div><h2>Vragen?</h2><a href="#">Bel of app Max</a></div>
+</div></footer>
+</body>
+</html>

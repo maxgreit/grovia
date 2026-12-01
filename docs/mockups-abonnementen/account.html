@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mijn account | Grovia (mock-up)</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="grovia.css">
+<style>
+  .account { display: grid; grid-template-columns: 240px 1fr; gap: 28px; align-items: start; }
+  .account > div { min-width: 0; }
+  .menu { display: grid; gap: 4px; position: sticky; top: 16px; }
+  .menu a { text-decoration: none; color: var(--zacht); font-weight: 600; padding: 11px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .menu a:hover { background: var(--vlak-2); color: var(--inkt); }
+  .menu a.aan { background: var(--vlak-2); color: var(--inkt); box-shadow: inset 3px 0 0 var(--oranje); }
+  .menu .sep { height: 1px; background: var(--rand); margin: 8px 0; }
+  .menu .kindlink { padding-left: 26px; font-weight: 500; }
+  h2.titel { font-size: 26px; margin-bottom: 4px; }
+  .rij { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
+  .rij-3 { grid-template-columns: repeat(3, 1fr); }
+  .incasso { background: linear-gradient(135deg, rgba(255,92,0,.16), rgba(255,92,0,.04)); border-color: rgba(255,92,0,.35); }
+  .groot { font-size: 34px; font-weight: 700; color: var(--inkt); line-height: 1.1; margin: 6px 0; }
+  .kindkaart { display: flex; flex-direction: column; gap: 10px; text-decoration: none; }
+  .kindkaart:hover { border-color: var(--rand-sterk); }
+  .kindkop { display: flex; align-items: center; gap: 12px; }
+  .kindkop .avatar { width: 42px; height: 42px; font-size: 15px; background: var(--olijf); }
+  .kindkop b { color: var(--inkt); font-size: 17px; display: block; }
+  .acties { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tabel th, .tabel td { text-align: left; padding: 11px 8px; border-top: 1px solid var(--rand); vertical-align: top; }
+  .tabel th { color: var(--zacht); font-weight: 600; font-size: 13px; border-top: 0; }
+  .tabel td.r, .tabel th.r { text-align: right; white-space: nowrap; }
+  .tabel td b { color: var(--inkt); }
+  .scroll { overflow-x: auto; }
+  .trainingen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .training { background: var(--veld); border: 1px solid var(--rand); border-radius: 12px; padding: 10px; font-size: 13px; }
+  .training b { color: var(--inkt); display: block; font-size: 15px; }
+  .training.uit { border-color: rgba(242,177,91,.45); }
+  .tijdlijn { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 6px; }
+  .tijdlijn div { background: var(--veld); border: 1px solid var(--rand); border-radius: 10px; padding: 8px; font-size: 12px; text-align: center; }
+  .tijdlijn div b { display: block; color: var(--inkt); font-size: 14px; }
+  .tijdlijn .wel { border-color: rgba(255,92,0,.5); }
+  .tijdlijn .niet { opacity: .45; text-decoration: line-through; }
+  .stijlbalk { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .pagina { display: none; }
+  .pagina.aan { display: block; }
+  @media (max-width: 860px) {
+    .account { grid-template-columns: 1fr; }
+    .menu { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+    .menu a { padding: 8px 12px; background: var(--vlak); border: 1px solid var(--rand); font-size: 14px; }
+    .menu a.aan { box-shadow: none; border-color: var(--oranje); }
+    .menu .sep, .menu .kindlink { display: none; }
+    .rij, .rij-3 { grid-template-columns: 1fr; }
+    .trainingen { grid-template-columns: repeat(2, 1fr); }
+    .groot { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="schetsband">Mock-up voor Grovia · namen, datums en bedragen zijn verzonnen · "vandaag" is woensdag 13 januari 2027 · <a href="index.html">terug naar het overzicht</a></div>
+
+<header class="site-kop"><div class="in">
+  <nav><a href="#">Home</a><a href="#">Het concept</a><a href="product.html">Clubs ▾</a><a href="#">Over ons</a><a href="#">Contact</a></nav>
+  <a class="logo" href="#"><img src="logogroviawit-600x445.webp" alt="Grovia"></a>
+  <div class="rechts"><a class="account-link" href="#overzicht"><span class="avatar">SJ</span><span>Mijn account</span></a></div>
+</div></header>
+
+<header class="aca-kop"><div class="in">
+  <a href="#"><img id="acaLogo" src="" alt=""></a>
+  <div class="rechts">
+    <a class="terug" href="#">← Terug naar Home</a>
+    <a class="account-link" href="#overzicht"><span class="avatar">SJ</span><span>Mijn account</span></a>
+    <a class="shop" href="#">Webshop</a>
+  </div>
+</div></header>
+
+<section class="band"><div class="in">
+  <div class="kruimel"><a href="#">Home</a> / <span data-aca="kort">Schagen United</span> / Mijn account</div>
+  <h1>Mijn account</h1>
+  <p>Hallo Sanne. Hier zie je de abonnementen van je kinderen en wat je wanneer betaalt.</p>
+</div></section>
+
+<main class="in">
+  <div class="stijlbalk"><label class="stijlkeuze">Vormgeving:
+    <select class="veld" id="stijl">
+      <option value="schagen">Schagen United Academie</option>
+      <option value="kolping">Kolping Academie</option>
+      <option value="svw">SVW'27 Academie</option>
+      <option value="grovia">Grovia-huisstijl</option>
+    </select></label>
+    <span class="klein">Alle kinderen zitten in deze schets bij dezelfde academie.</span>
+  </div>
+  <div class="account">
+  <nav class="menu" id="menu">
+    <a href="#overzicht" data-r="overzicht">Overzicht</a>
+    <a href="#kinderen" data-r="kinderen">Kinderen</a>
+    <a href="#kind/mila" data-r="kind/mila" class="kindlink">Mila</a>
+    <a href="#kind/sem" data-r="kind/sem" class="kindlink">Sem</a>
+    <a href="#kind/daan" data-r="kind/daan" class="kindlink">Daan</a>
+    <a href="#betalingen" data-r="betalingen">Betalingen</a>
+    <a href="#gegevens" data-r="gegevens">Mijn gegevens</a>
+    <div class="sep"></div>
+    <a href="#">Uitloggen</a>
+  </nav>
+
+  <div>
+    <!-- OVERZICHT -->
+    <section class="pagina" data-p="overzicht">
+      <h2 class="titel">Overzicht</h2>
+      <p class="sub">Twee lopende abonnementen. Geen acties nodig.</p>
+
+      <div class="rij">
+        <div class="vlak incasso">
+          <span class="klein">Volgende incasso</span>
+          <div class="groot">€ 42,00</div>
+          <span class="sub">maandag 1 februari 2027, van de rekening eindigend op 1234</span>
+          <div style="margin-top:12px">
+            <div class="lijn"><span>Mila · 4 trainingen × € 14,00</span><b>€ 56,00</b></div>
+            <div class="lijn"><span>Mila · training <span data-dyn="uitKort">11 jan</span> ging niet door</span><b>− € 14,00</b></div>
+            <div class="lijn"><span>Sem · jaarabonnement, al betaald</span><b>€ 0,00</b></div>
+          </div>
+        </div>
+        <div class="vlak">
+          <h2>Goed om te weten</h2>
+          <div class="melding" style="margin-top:10px"><div><b>Training <span data-dyn="uitLang">11 januari</span> ging niet door</b> (veld afgekeurd). Je krijgt € 14,00 terug op de incasso van 1 februari.</div></div>
+          <div class="melding rustig" style="margin-top:10px"><div><b>Daan heeft nog geen abonnement.</b> <a href="product.html" style="color:var(--oranje-tekst)">Bekijk de academies</a></div></div>
+        </div>
+      </div>
+
+      <h2 style="font-size:20px;margin:28px 0 10px">Je kinderen</h2>
+      <div class="rij rij-3" id="kindkaarten"></div>
+    </section>
+
+    <!-- KINDEREN -->
+    <section class="pagina" data-p="kinderen">
+      <h2 class="titel">Kinderen</h2>
+      <p class="sub">Elk kind heeft een eigen abonnement. Voeg een kind toe en kies daarna een academie.</p>
+      <div class="rij rij-3" id="kindkaarten2"></div>
+      <div class="acties"><button class="knop klein" data-open="kindSheet">+ Kind toevoegen</button></div>
+    </section>
+
+    <!-- KIND (gevuld door script) -->
+    <section class="pagina" data-p="kind" id="kindPagina"></section>
+
+    <!-- BETALINGEN -->
+    <section class="pagina" data-p="betalingen">
+      <h2 class="titel">Betalingen</h2>
+      <p class="sub">Elke 1e van de maand incasseren we de trainingen van die maand. Een jaarabonnement betaal je in één keer.</p>
+      <div class="vlak" style="margin-top:16px">
+        <div class="lijn"><span>Betaalmethode</span><b>Automatische incasso · rekening eindigend op 1234</b></div>
+        <div class="lijn"><span>Wijzigen</span><b><button class="knop klein licht" data-toast="Je betaalt € 0,01 met iDEAL vanaf de nieuwe rekening. Daarna incasseren we van die rekening.">Andere rekening</button></b></div>
+      </div>
+      <div class="vlak scroll" style="margin-top:12px">
+        <table class="tabel">
+          <thead><tr><th>Datum</th><th>Omschrijving</th><th>Status</th><th class="r">Bedrag</th></tr></thead>
+          <tbody>
+            <tr><td>1 feb 2027</td><td>Mila · 4 trainingen, 1 training terug</td><td><span class="badge">Gepland</span></td><td class="r"><b>€ 42,00</b></td></tr>
+            <tr><td>1 jan 2027</td><td>Mila · <span data-dyn="janAantal">4</span> trainingen</td><td><span class="badge goed">Betaald</span></td><td class="r"><b data-dyn="janBedrag">€ 56,00</b></td></tr>
+            <tr><td>1 dec 2026</td><td>Mila · 4 trainingen</td><td><span class="badge goed">Betaald</span></td><td class="r"><b>€ 56,00</b></td></tr>
+            <tr><td>1 nov 2026</td><td>Mila · 5 trainingen</td><td><span class="badge let">Opnieuw geïncasseerd</span><div class="klein">Eerste poging mislukt, op 8 nov gelukt</div></td><td class="r"><b>€ 70,00</b></td></tr>
+            <tr><td>14 okt 2026</td><td>Mila · startbedrag, 3 trainingen in oktober</td><td><span class="badge goed">Betaald (iDEAL)</span></td><td class="r"><b>€ 42,00</b></td></tr>
+            <tr><td>1 okt 2026</td><td>Sem · jaarabonnement keeper, okt 2026 t/m sep 2027</td><td><span class="badge goed">Betaald (iDEAL)</span></td><td class="r"><b>€ 640,00</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <details class="keuzes">
+        <summary>Wat jullie nog kiezen bij betalingen</summary>
+        <ol>
+          <li>Wat er gebeurt als een incasso mislukt.<span>In deze schets: na een week één nieuwe poging; mislukt die ook, dan krijg je een mail met een betaallink en pauzeert het abonnement na 14 dagen.</span></li>
+          <li>Krijg je bij een uitgevallen training van een jaarabonnement iets terug?<span>In deze schets: nee, het jaarabonnement rekent al met 40 trainingen per jaar.</span></li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- GEGEVENS -->
+    <section class="pagina" data-p="gegevens">
+      <h2 class="titel">Mijn gegevens</h2>
+      <div class="vlak" style="margin-top:16px;max-width:560px">
+        <label class="veld">Naam</label><input class="veld" value="Sanne Jansen">
+        <label class="veld">E-mailadres</label><input class="veld" value="sanne@voorbeeld.nl">
+        <label class="veld">Telefoon</label><input class="veld" value="06 12 34 56 78">
+        <div class="acties"><button class="knop klein" data-toast="Gegevens opgeslagen">Opslaan</button></div>
+      </div>
+    </section>
+  </div>
+</div></main>
+
+<footer class="site-voet"><div class="in">
+  <div><img src="logogroviawit-600x445.webp" alt="Grovia">Voetbaltrainingen bij de academie van je eigen club.</div>
+  <div><h2>Handige links</h2><a href="#">Het concept</a><a href="product.html">Clubs</a><a href="#">Over ons</a><a href="#">Algemene voorwaarden</a></div>
+  <div><h2>Contact</h2><a href="#">info@grovia.nl (voorbeeld)</a><a href="#">Contactformulier</a></div>
+</div></footer>
+
+<!-- Dialogen -->
+<div class="scrim" id="scrim"></div>
+
+<div class="sheet" id="pauzeSheet">
+  <h2>Abonnement van <span data-naam></span> pauzeren</h2>
+  <p class="sub">Bijvoorbeeld bij een blessure. In de pauze trainen we niet en incasseren we niets.</p>
+  <label class="veld">Vanaf</label>
+  <select class="veld" id="pauzeVan"><option value="1">1 februari 2027</option><option value="2">1 maart 2027</option></select>
+  <label class="veld">Tot en met</label>
+  <select class="veld" id="pauzeTot"><option value="1">februari 2027</option><option value="2" selected>maart 2027</option><option value="3">april 2027</option></select>
+  <div class="tijdlijn" id="pauzeTijdlijn"></div>
+  <p class="klein">Na de pauze loopt het abonnement vanzelf weer door. Maximaal <b style="color:var(--inkt)">3 maanden</b> (voorbeeld).</p>
+  <div class="knoppen"><button class="knop klein" id="pauzeOk">Pauze vastleggen</button><button class="knop klein licht" data-sluit>Annuleren</button></div>
+</div>
+
+<div class="sheet" id="opzegSheet">
+  <h2>Abonnement van <span data-naam></span> opzeggen</h2>
+  <p class="sub">Je zegt op per de 1e van de maand, met een maand opzegtermijn.</p>
+  <div class="vlak" style="margin-top:14px">
+    <div class="lijn"><span>Vandaag opzeggen</span><b>13 januari 2027</b></div>
+    <div class="lijn"><span>Laatste maand met trainingen</span><b>februari 2027</b></div>
+    <div class="lijn"><span>Laatste incasso</span><b>1 februari 2027</b></div>
+    <div class="lijn"><span>Abonnement stopt per</span><b>1 maart 2027</b></div>
+  </div>
+  <label class="veld">Waarom stop je? (niet verplicht)</label>
+  <select class="veld"><option>Kies een reden</option><option>Blessure</option><option>Andere sport</option><option>Te duur</option><option>Anders</option></select>
+  <div class="knoppen"><button class="knop klein" id="opzegOk" style="background:#B8401A">Opzeggen per 1 maart</button><button class="knop klein licht" data-sluit>Toch niet</button></div>
+</div>
+
+<div class="sheet" id="kindSheet">
+  <h2>Kind toevoegen</h2>
+  <label class="veld">Naam</label><input class="veld" placeholder="Voornaam en achternaam">
+  <label class="veld">Geboortedatum</label><input class="veld" placeholder="dd-mm-jjjj">
+  <label class="veld">Club en team</label><input class="veld" placeholder="Bijvoorbeeld JO9-2">
+  <div class="knoppen"><button class="knop klein" data-sluit>Opslaan</button><button class="knop klein licht" data-sluit>Annuleren</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="academie.js"></script>
+<script>
+  // Alles hieronder is verzonnen voorbeelddata.
+  const KINDEREN = {
+    mila: { naam: 'Mila', voluit: 'Mila Jansen', geb: '14-03-2016', team: 'JO11-1',
+      rol: 'Speler', periode: 'maand', prijs: 14, sinds: '14 oktober 2026', status: 'actief' },
+    sem: { naam: 'Sem', voluit: 'Sem Jansen', geb: '02-07-2013', team: 'JO13-1',
+      rol: 'Keeper', periode: 'jaar', prijs: 16, sinds: '1 oktober 2026', status: 'actief' },
+    daan: { naam: 'Daan', voluit: 'Daan Jansen', geb: '21-11-2017', team: 'JO9-3', status: 'geen' },
+  };
+  const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
+  let aca = ACADEMIES.schagen;
+  const DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+  const VANDAAG = 13; // januari 2027
+  // Trainingen van januari 2027 op de dag van de academie; de tweede ging niet door (voorbeeld).
+  const januari = () => { const d = []; for (let i = 1; i <= 31; i++) if (new Date(2027, 0, i).getDay() === aca.wd) d.push(i); return d; };
+  const uitgevallen = () => januari()[1];
+  const teamVan = k => `${aca.club} ${k.team}`;
+
+  function statusBadge(k) {
+    if (k.status === 'actief') return '<span class="badge goed">Actief</span>';
+    if (k.status === 'pauze') return '<span class="badge let">Gepauzeerd</span>';
+    if (k.status === 'opgezegd') return '<span class="badge oranje">Opgezegd per 1 maart</span>';
+    return '<span class="badge">Geen abonnement</span>';
+  }
+  function regel(k) {
+    if (k.status === 'geen') return 'Nog geen academie gekozen';
+    if (k.periode === 'jaar') return `${k.rol} · per jaar · betaald t/m sep 2027`;
+    if (k.status === 'pauze') return `${k.rol} · per maand · pauze ${k.pauze}`;
+    return `${k.rol} · per maand · ${euro(k.prijs)} per training`;
+  }
+  function kaarten() {
+    const html = Object.entries(KINDEREN).map(([id, k]) => `
+      <a class="vlak kindkaart" href="#kind/${id}">
+        <div class="kindkop"><span class="avatar">${k.naam[0]}</span><span><b>${k.naam}</b><span class="klein">${teamVan(k)}</span></span></div>
+        <div>${statusBadge(k)}</div>
+        <span class="sub">${regel(k)}</span>
+      </a>`).join('');
+    document.getElementById('kindkaarten').innerHTML = html;
+    document.getElementById('kindkaarten2').innerHTML = html;
+  }
+
+  function kindPagina(id) {
+    const k = KINDEREN[id];
+    const el = document.getElementById('kindPagina');
+    if (!k) { el.innerHTML = '<p>Onbekend kind.</p>'; return; }
+    const profiel = `
+      <div class="vlak">
+        <h2>Profiel</h2>
+        <div class="lijn"><span>Naam</span><b>${k.voluit}</b></div>
+        <div class="lijn"><span>Geboortedatum</span><b>${k.geb}</b></div>
+        <div class="lijn"><span>Club en team</span><b>${teamVan(k)}</b></div>
+        <div class="acties"><button class="knop klein licht" data-toast="In de echte site kun je hier het profiel aanpassen">Profiel aanpassen</button></div>
+      </div>`;
+    if (k.status === 'geen') {
+      el.innerHTML = `<h2 class="titel">${k.naam}</h2><p class="sub">${k.naam} heeft nog geen abonnement.</p>
+        <div class="rij">${profiel}<div class="vlak"><h2>Abonnement afsluiten</h2><p class="sub">Kies de academie van de club van ${k.naam}.</p>
+        <div class="acties"><a class="knop klein" href="product.html">Naar de academies</a></div></div></div>`;
+      return;
+    }
+    const jaar = k.periode === 'jaar';
+    const abonnement = `
+      <div class="vlak">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>Abonnement</h2>${statusBadge(k)}</div>
+        <div class="lijn"><span>Academie</span><b>${aca.naam}</b></div>
+        <div class="lijn"><span>Soort</span><b>${k.rol}, ${jaar ? 'per jaar' : 'per maand'}</b></div>
+        <div class="lijn"><span>Prijs</span><b>${jaar ? euro(k.prijs * 40) + ' per jaar' : euro(k.prijs) + ' per training'}</b></div>
+        <div class="lijn"><span>Training</span><b>${aca.dag[0].toUpperCase() + aca.dag.slice(1)} ${aca.tijd}</b></div>
+        <div class="lijn"><span>Sinds</span><b>${k.sinds}</b></div>
+        ${jaar ? '<div class="lijn"><span>Loopt tot</span><b>30 september 2027</b></div>' : ''}
+        ${k.status === 'pauze' ? `<div class="lijn"><span>Pauze</span><b>${k.pauze}</b></div>` : ''}
+        <div class="acties">
+          ${k.status === 'actief' ? `<button class="knop klein licht" data-open="pauzeSheet" data-kind="${id}">Pauzeren</button>` : ''}
+          ${k.status === 'pauze' ? `<button class="knop klein licht" data-herstel="${id}">Pauze stoppen</button>` : ''}
+          ${!jaar && k.status !== 'opgezegd' ? `<button class="knop klein licht" data-toast="Overstappen naar een jaarabonnement kan per de 1e van de volgende maand">Naar jaarabonnement</button>` : ''}
+          ${k.status !== 'opgezegd' ? `<button class="knop klein gevaar" data-open="opzegSheet" data-kind="${id}">Opzeggen</button>` : `<button class="knop klein licht" data-herstel="${id}">Opzegging intrekken</button>`}
+        </div>
+      </div>`;
+    const trainingen = jaar ? '' : `
+      <div class="vlak" style="margin-top:12px">
+        <h2>Trainingen in januari</h2>
+        <p class="sub">${januari().length} trainingen, ${euro(januari().length * k.prijs)} betaald op 1 januari.</p>
+        <div class="trainingen">${januari().map(d => d === uitgevallen()
+            ? `<div class="training uit"><b>${DAGKORT[aca.wd]} ${d} jan</b>Ging niet door<br><span class="klein">${euro(k.prijs)} terug op 1 feb</span></div>`
+            : `<div class="training"><b>${DAGKORT[aca.wd]} ${d} jan</b>${d < VANDAAG ? 'Geweest' : d === VANDAAG ? 'Vandaag' : 'Gepland'}</div>`).join('')}
+        </div>
+      </div>`;
+    const betalingen = jaar ? `
+      <div class="vlak" style="margin-top:12px"><h2>Betalingen</h2>
+        <div class="lijn"><span>1 okt 2026 · jaarabonnement okt 2026 t/m sep 2027</span><b>€ 640,00</b></div>
+        <p class="klein" style="margin:8px 0 0">Het jaarabonnement verlengt niet vanzelf. In augustus 2027 krijg je een mail om te verlengen.</p>
+      </div>` : `
+      <div class="vlak" style="margin-top:12px"><h2>Betalingen per maand</h2>
+        <div class="lijn"><span>1 feb 2027 · 4 trainingen, 1 terug <span class="badge">Gepland</span></span><b>€ 42,00</b></div>
+        <div class="lijn"><span>1 jan 2027 · ${januari().length} trainingen</span><b>${euro(januari().length * k.prijs)}</b></div>
+        <div class="lijn"><span>1 dec 2026 · 4 trainingen</span><b>€ 56,00</b></div>
+        <div class="lijn"><span>1 nov 2026 · 5 trainingen</span><b>€ 70,00</b></div>
+        <div class="lijn"><span>14 okt 2026 · startbedrag, 3 trainingen</span><b>€ 42,00</b></div>
+      </div>`;
+    el.innerHTML = `
+      <div class="kruimel"><a href="#kinderen">Kinderen</a> / ${k.naam}</div>
+      <h2 class="titel">${k.naam}</h2>
+      <p class="sub">${regel(k)}</p>
+      <div class="rij">${abonnement}${profiel}</div>
+      ${trainingen}${betalingen}
+      <details class="keuzes">
+        <summary>Wat jullie nog kiezen voor deze pagina</summary>
+        <ol>
+          <li>Pauzeren: hoe lang maximaal, en hoe vaak per jaar?<span>In deze schets: maximaal 3 maanden. Dit is een voorbeeld.</span></li>
+          <li>Pauze die halverwege een maand begint: sla je de hele maand over, of alleen de trainingen in de pauze?<span>In deze schets: altijd per hele maand, van de 1e tot en met het eind van een maand. Dat is het eenvoudigst uit te leggen.</span></li>
+          <li>Verlengt een jaarabonnement vanzelf?<span>In deze schets: nee, de ouder krijgt een mail om te verlengen.</span></li>
+          <li>Mag een ouder zelf overstappen van maand naar jaar (en terug)?<span>In deze schets: van maand naar jaar per de 1e. Terug pas na het jaar.</span></li>
+        </ol>
+      </details>`;
+  }
+
+  function route() {
+    const r = (location.hash || '#overzicht').slice(1);
+    const deel = r.startsWith('kind/') ? 'kind' : r;
+    document.querySelectorAll('.pagina').forEach(p => p.classList.toggle('aan', p.dataset.p === deel));
+    document.querySelectorAll('#menu a[data-r]').forEach(a => a.classList.toggle('aan', a.dataset.r === r || (deel === 'kind' && a.dataset.r === 'kinderen' && innerWidth <= 860)));
+    if (deel === 'kind') kindPagina(r.slice(5));
+    kaarten();
+    window.scrollTo(0, 0);
+  }
+  addEventListener('hashchange', route);
+  // Vormgeving per academie (zie academie.js); vult ook de vaste teksten met de juiste datums.
+  startAcademie(a => {
+    aca = a;
+    const d = uitgevallen();
+    document.querySelectorAll('[data-dyn="uitKort"]').forEach(e => e.textContent = `${d} jan`);
+    document.querySelectorAll('[data-dyn="uitLang"]').forEach(e => e.textContent = `${d} januari`);
+    document.querySelectorAll('[data-dyn="janAantal"]').forEach(e => e.textContent = januari().length);
+    document.querySelectorAll('[data-dyn="janBedrag"]').forEach(e => e.textContent = euro(januari().length * 14));
+    route();
+  });
+
+  // Dialogen
+  const scrim = document.getElementById('scrim');
+  let actiefKind = null;
+  function open(id) {
+    scrim.classList.add('open');
+    const s = document.getElementById(id); s.classList.add('open');
+    if (actiefKind) s.querySelectorAll('[data-naam]').forEach(n => n.textContent = KINDEREN[actiefKind].naam);
+    if (id === 'pauzeSheet') tijdlijn();
+  }
+  function dicht() { scrim.classList.remove('open'); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); }
+  function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('open'); setTimeout(() => el.classList.remove('open'), 3200); }
+  scrim.onclick = dicht;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.open) { actiefKind = b.dataset.kind || actiefKind; open(b.dataset.open); }
+    if (b.hasAttribute('data-sluit')) dicht();
+    if (b.dataset.toast) toast(b.dataset.toast);
+    if (b.dataset.herstel) { KINDEREN[b.dataset.herstel].status = 'actief'; route(); toast('Teruggezet'); }
+  });
+
+  const MND = ['jan', 'feb', 'mrt', 'apr'];
+  function tijdlijn() {
+    const van = +document.getElementById('pauzeVan').value, tot = +document.getElementById('pauzeTot').value;
+    document.getElementById('pauzeTijdlijn').innerHTML = MND.map((m, i) => {
+      const pauze = i >= van && i <= tot;
+      return `<div class="${pauze ? 'niet' : 'wel'}"><b>${m}</b>${pauze ? 'pauze' : (i === 0 ? 'betaald' : 'incasso')}</div>`;
+    }).join('');
+    document.getElementById('pauzeOk').disabled = tot < van;
+  }
+  document.getElementById('pauzeVan').onchange = tijdlijn;
+  document.getElementById('pauzeTot').onchange = tijdlijn;
+  document.getElementById('pauzeOk').onclick = () => {
+    const van = document.getElementById('pauzeVan'), tot = document.getElementById('pauzeTot');
+    const k = KINDEREN[actiefKind];
+    k.status = 'pauze';
+    k.pauze = `${van.options[van.selectedIndex].text.replace(' 2027', '')} t/m ${tot.options[tot.selectedIndex].text}`;
+    dicht(); route(); toast(`Pauze vastgelegd voor ${k.naam}`);
+  };
+  document.getElementById('opzegOk').onclick = () => {
+    KINDEREN[actiefKind].status = 'opgezegd'; dicht(); route(); toast('Opgezegd per 1 maart 2027. Je krijgt een bevestiging per mail.');
+  };
+</script>
+</body>
+</html>

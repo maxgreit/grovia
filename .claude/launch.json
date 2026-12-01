@@ -12,6 +12,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "docs/voorstel-intern"],
       "port": 8766
+    },
+    {
+      "name": "mockups-abonnementen",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8767", "--bind", "127.0.0.1", "--directory", "docs/mockups-abonnementen"],
+      "port": 8767
     }
   ]
 }

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abonnement Schagen United Academie | Grovia (mock-up)</title>
+<link rel="icon" href="favicongrovia-300x300.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="grovia.css">
+<style>
+  .product { display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px; align-items: start; }
+  .beeld { aspect-ratio: 16/10; border-radius: 20px; background:
+      radial-gradient(circle at 30% 30%, rgba(255,92,0,.12), transparent 55%),
+      linear-gradient(135deg, #E9E8DC, #D9DAC6); display: grid; place-items: center; color: var(--zacht); font-size: 14px; border: 1px solid var(--rand); }
+  .beeld span { background: rgba(255,255,255,.8); padding: 6px 12px; border-radius: 999px; }
+  .stappen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .stap { background: var(--vlak); border: 1px solid var(--rand); border-radius: 16px; padding: 16px; }
+  .stap .nr { width: 28px; height: 28px; border-radius: 50%; background: var(--oranje); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .stap b { color: var(--inkt); display: block; margin-bottom: 2px; }
+  .stap p { margin: 0; font-size: 14px; color: var(--zacht); }
+  h2.kop { font-size: 24px; margin: 32px 0 6px; }
+  .maanden { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  .maanden th, .maanden td { text-align: left; padding: 10px 8px; border-top: 1px solid var(--rand); }
+  .maanden th { color: var(--zacht); font-weight: 600; font-size: 13px; border-top: 0; }
+  .maanden td:last-child, .maanden th:last-child { text-align: right; }
+  .maanden td b { color: var(--inkt); }
+  .kaart { position: sticky; top: 16px; background: var(--kaartvlak); box-shadow: 0 10px 30px rgba(23,26,9,.08); border: 1px solid var(--rand); border-radius: 22px; padding: 22px; }
+  .kaart h2 { font-size: 22px; }
+  .kaart .vanaf { font-size: 30px; font-weight: 700; color: var(--inkt); margin: 6px 0 2px; }
+  .kaart .vanaf small { font-size: 15px; color: var(--zacht); font-weight: 500; }
+  .stapkop { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 0 8px; }
+  .stapkop h3 { font-size: 15px; }
+  .stapkop a { font-size: 13px; color: var(--zacht); }
+  .kinderen { grid-template-columns: 1fr 1fr; }
+  .kinderen .nieuw { grid-column: 1 / -1; }
+  .pil.nieuw { border-style: dashed; color: var(--zacht); justify-content: center; }
+  .samenvatting { margin-top: 18px; background: var(--veld); border: 1px solid var(--rand); border-radius: 16px; padding: 12px 16px; }
+  .voorbeeld { font-size: 11px; font-weight: 700; color: var(--oranje-tekst); text-transform: uppercase; letter-spacing: .06em; }
+  .weergave { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--zacht); margin-bottom: 14px; flex-wrap: wrap; }
+  .weergave .schakel { display: inline-grid; }
+  .weergave .schakel button { padding: 6px 10px; font-size: 13px; }
+  .uitgelogd .alleen-in { display: none; }
+  .ingelogd .alleen-uit { display: none; }
+  @media (max-width: 860px) {
+    .product { grid-template-columns: 1fr; }
+    .kaart { position: static; order: -1; }
+    .stappen { grid-template-columns: 1fr; }
+    .beeld { display: none; }
+  }
+</style>
+</head>
+<body class="ingelogd">
+<div class="schetsband">Mock-up voor Grovia · alle prijzen en namen zijn voorbeelden · <a href="index.html">terug naar het overzicht</a></div>
+
+<header class="site-kop"><div class="in">
+  <nav><a href="#">Home</a><a href="#">Het concept</a><a href="#" class="actief">Clubs ▾</a><a href="#">Over ons</a><a href="#">Contact</a></nav>
+  <a class="logo" href="#"><img src="logogroviawit-600x445.webp" alt="Grovia"></a>
+  <div class="rechts">
+    <a class="account-link alleen-in" href="account.html"><span class="avatar">SJ</span><span>Mijn account</span></a>
+    <a class="knop-cta alleen-uit" href="#">Club aanmelden ↗</a>
+  </div>
+</div></header>
+
+<header class="aca-kop"><div class="in">
+  <a href="#"><img id="acaLogo" src="" alt=""></a>
+  <div class="rechts">
+    <a class="terug" href="#">← Terug naar Home</a>
+    <a class="account-link alleen-in" href="account.html"><span class="avatar">SJ</span><span>Mijn account</span></a>
+    <a class="shop" href="#">Webshop</a>
+  </div>
+</div></header>
+
+<section class="band"><div class="in">
+  <div class="kruimel"><a href="#">Home</a> / <a href="#">Clubs</a> / <span data-aca="kort">Schagen United</span></div>
+  <h1>Abonnement <span data-aca="naam">Schagen United Academie</span></h1>
+  <p>Elke week trainen bij de academie van je eigen club. Je betaalt per maand alleen de trainingen van die maand, en je zegt maandelijks op.</p>
+</div></section>
+
+<main class="in">
+  <div class="weergave">Bekijk als:
+    <div class="schakel" id="weergave"><button class="aan" data-w="ingelogd">Ingelogde ouder</button><button data-w="uitgelogd">Nieuwe bezoeker</button></div>
+    <label class="stijlkeuze">Vormgeving:
+      <select class="veld" id="stijl">
+        <option value="schagen">Schagen United Academie</option>
+        <option value="kolping">Kolping Academie</option>
+        <option value="svw">SVW'27 Academie</option>
+        <option value="grovia">Grovia-huisstijl</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="product">
+    <div>
+      <div class="beeld"><span>Foto van de academie (bestaande clubfoto)</span></div>
+      <p class="aca-quote">Bij de <span data-aca="naam">Schagen United Academie</span> geloven we in beter worden, elke week weer.</p>
+
+      <h2 class="kop">Zo werkt het abonnement</h2>
+      <div class="stappen">
+        <div class="stap"><div class="nr">1</div><b>Kies je kind</b><p>Speler of keeper, en of je per maand of per jaar betaalt.</p></div>
+        <div class="stap"><div class="nr">2</div><b>Eerste betaling via iDEAL</b><p>Daarmee geef je ook toestemming voor de automatische incasso.</p></div>
+        <div class="stap"><div class="nr">3</div><b>Elke 1e van de maand</b><p>Schrijven we de trainingen van die maand af. Geen training, niet betalen.</p></div>
+      </div>
+
+      <h2 class="kop">Wat betaal je per maand?</h2>
+      <p class="sub">De academie traint op <b style="color:var(--inkt)" data-aca="tijd">maandag 18:00 – 19:15</b>. Het bedrag hangt af van het aantal trainingen in die maand. <span class="voorbeeld">voorbeeld</span></p>
+      <table class="maanden">
+        <thead><tr><th>Maand</th><th>Trainingen</th><th id="kolomPrijs">Speler, € 14,00 per training</th></tr></thead>
+        <tbody id="maandTabel"></tbody>
+      </table>
+      <p class="klein">Valt een training uit door de club of het weer? Dan krijg je die terug op de eerstvolgende maand met trainingen.</p>
+
+      <h2 class="kop">Goed om te weten</h2>
+      <div class="vlak">
+        <div class="lijn"><span>Opzeggen</span><b>Per maand, met een maand opzegtermijn, per de 1e</b></div>
+        <div class="lijn"><span>Starten halverwege de maand</span><b>Startbedrag voor de resterende trainingen</b></div>
+        <div class="lijn"><span>Pauzeren</span><b>Via Mijn account, bijvoorbeeld bij een blessure</b></div>
+        <div class="lijn"><span>Meerdere kinderen</span><b>Elk kind een eigen abonnement</b></div>
+      </div>
+
+      <details class="keuzes">
+        <summary>Wat jullie nog kiezen op deze pagina</summary>
+        <ol>
+          <li>De prijs per training voor spelers en voor keepers.<span>In deze schets: € 14,00 en € 16,00. Dit zijn voorbeelden.</span></li>
+          <li>De prijs van het jaarabonnement, en of daar korting op zit.<span>In deze schets: 40 trainingen × de prijs per training, zonder korting.</span></li>
+          <li>Loopt een jaarabonnement vanaf de startdatum of per seizoen?<span>In deze schets: twaalf maanden vanaf de 1e van de volgende maand.</span></li>
+          <li>Het startbedrag bij een start halverwege de maand.<span>In deze schets: de resterende trainingen van die maand. Alternatief: een vast bedrag.</span></li>
+          <li>Mag een kind bij meer dan één academie trainen?<span>In deze schets: ja, met een apart abonnement per academie.</span></li>
+        </ol>
+      </details>
+    </div>
+
+    <aside class="kaart" id="kaart">
+      <h2 data-aca="naam">Schagen United Academie</h2>
+      <div class="vanaf" id="vanaf">€ 14,00 <small>per training</small></div>
+      <div class="voorbeeld">voorbeeldprijs</div>
+
+      <div class="alleen-uit">
+        <div class="melding rustig" style="margin-top:18px"><div><b>Je hebt een account nodig.</b> Daarin zet je je kinderen, en beheer je later de betalingen, pauzes en opzeggingen. <a href="#" style="color:var(--oranje-tekst)">Inloggen</a> of hieronder een account aanmaken.</div></div>
+        <label class="veld" for="email">E-mailadres ouder</label>
+        <input class="veld" id="email" placeholder="naam@voorbeeld.nl">
+        <label class="veld" for="kindnaam">Naam van je kind</label>
+        <input class="veld" id="kindnaam" placeholder="Voornaam en achternaam">
+        <label class="veld" for="geboren">Geboortedatum</label>
+        <input class="veld" id="geboren" placeholder="dd-mm-jjjj">
+      </div>
+
+      <div class="alleen-in">
+        <div class="stapkop"><h3>Voor wie?</h3><a href="account.html#kinderen">Kinderen beheren</a></div>
+        <div class="pillen kinderen" id="kinderen">
+          <button class="pil aan" data-kind="Daan"><span><b>Daan</b><small>JO11 · nog geen abonnement</small></span></button>
+          <button class="pil" data-kind="Mila" disabled style="opacity:.55;cursor:not-allowed"><span><b>Mila</b><small>Heeft al een abonnement</small></span></button>
+          <button class="pil" data-kind="Sem" disabled style="opacity:.55;cursor:not-allowed"><span><b>Sem</b><small>Heeft al een abonnement</small></span></button>
+          <button class="pil nieuw" id="nieuwKind">+ Kind toevoegen</button>
+        </div>
+      </div>
+
+      <div class="stapkop"><h3>Speler of keeper?</h3></div>
+      <div class="pillen" id="rol">
+        <button class="pil aan" data-rol="speler"><span><b>Speler</b><small>Training in de groep</small></span><span class="prijs">€ 14,00</span></button>
+        <button class="pil" data-rol="keeper"><span><b>Keeper</b><small>Met keeperstrainer</small></span><span class="prijs">€ 16,00</span></button>
+      </div>
+
+      <div class="stapkop"><h3>Hoe wil je betalen?</h3></div>
+      <div class="schakel" id="periode"><button class="aan" data-p="maand">Per maand</button><button data-p="jaar">Per jaar</button></div>
+
+      <div class="stapkop"><h3>Wanneer start je kind?</h3></div>
+      <div class="pillen" id="start">
+        <button class="pil aan" data-s="nu"><span><b>Zo snel mogelijk</b><small id="startNu">Eerste training ma 18 januari</small></span></button>
+        <button class="pil" data-s="feb"><span><b>Per 1 februari</b><small id="startFeb">Eerste training ma 1 februari</small></span></button>
+      </div>
+
+      <div class="samenvatting" id="samenvatting"></div>
+
+      <button class="knop" style="margin-top:16px" id="afsluiten">Abonnement afsluiten</button>
+      <p class="klein" style="text-align:center;margin:10px 0 0">Je betaalt het eerste bedrag met iDEAL. Daarna incasseren we automatisch.</p>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-voet"><div class="in">
+  <div><img src="logogroviawit-600x445.webp" alt="Grovia">Voetbaltrainingen bij de academie van je eigen club.</div>
+  <div><h2>Handige links</h2><a href="#">Het concept</a><a href="#">Clubs</a><a href="#">Over ons</a><a href="#">Algemene voorwaarden</a></div>
+  <div><h2>Contact</h2><a href="#">info@grovia.nl (voorbeeld)</a><a href="#">Contactformulier</a></div>
+</div></footer>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <h2>Bijna klaar</h2>
+  <p class="sub" id="sheetTekst"></p>
+  <div class="melding rustig" style="margin-top:14px"><div>In de echte site ga je nu naar de afrekenpagina van WooCommerce en betaal je met iDEAL via Mollie.</div></div>
+  <div class="knoppen"><a class="knop klein" href="account.html">Naar Mijn account</a><button class="knop klein licht" id="sluit">Sluiten</button></div>
+</div>
+<div class="sheet" id="kindSheet">
+  <h2>Kind toevoegen</h2>
+  <label class="veld">Naam</label><input class="veld" placeholder="Voornaam en achternaam">
+  <label class="veld">Geboortedatum</label><input class="veld" placeholder="dd-mm-jjjj">
+  <label class="veld">Club en team</label><input class="veld" placeholder="Bijvoorbeeld JO9-2" id="teamVoorbeeld">
+  <div class="knoppen"><button class="knop klein" data-sluit>Opslaan</button><button class="knop klein licht" data-sluit>Annuleren</button></div>
+</div>
+
+<script src="academie.js"></script>
+<script>
+  // Voorbeeldwaarden: geen echte prijzen van Grovia.
+  const PRIJS = { speler: 14, keeper: 16 };
+  const VANDAAG = new Date(2027, 0, 13);
+  const DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+  const MAANDNAAM = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+  let aca = ACADEMIES.schagen;
+  // Datums van de trainingen in een maand (2027); juli is zomerstop.
+  const trainingsdagen = (m, wd) => { const uit = []; if (m === 6) return uit; for (let d = 1; d <= new Date(2027, m + 1, 0).getDate(); d++) if (new Date(2027, m, d).getDay() === wd) uit.push(d); return uit; };
+  const maanden = () => [0, 1, 2, 3, 4, 6].map(m => [MAANDNAAM[m][0].toUpperCase() + MAANDNAAM[m].slice(1) + ' 2027', trainingsdagen(m, aca.wd).length, m === 6 ? 'Zomerstop: geen trainingen, geen incasso' : '']);
+  const JAAR_TRAININGEN = 40;
+  const staat = { rol: 'speler', periode: 'maand', start: 'nu' };
+  const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
+
+  function kies(groep, attr, sleutel) {
+    document.querySelectorAll('#' + groep + ' [data-' + attr + ']').forEach(k => k.addEventListener('click', () => {
+      if (k.disabled) return;
+      document.querySelectorAll('#' + groep + ' [data-' + attr + ']').forEach(x => x.classList.remove('aan'));
+      k.classList.add('aan');
+      if (sleutel) staat[sleutel] = k.dataset[attr];
+      teken();
+    }));
+  }
+  kies('rol', 'rol', 'rol');
+  kies('periode', 'p', 'periode');
+  kies('start', 's', 'start');
+  kies('kinderen', 'kind');
+
+  function teken() {
+    const p = PRIJS[staat.rol];
+    document.getElementById('vanaf').innerHTML = staat.periode === 'jaar'
+      ? euro(p * JAAR_TRAININGEN) + ' <small>per jaar</small>'
+      : euro(p) + ' <small>per training</small>';
+    document.getElementById('kolomPrijs').textContent = (staat.rol === 'speler' ? 'Speler' : 'Keeper') + ', ' + euro(p) + ' per training';
+    document.getElementById('maandTabel').innerHTML = maanden().map(([m, n, noot]) =>
+      `<tr><td>${m}${noot ? `<div class="klein">${noot}</div>` : ''}</td><td>${n}×</td><td><b>${euro(n * p)}</b></td></tr>`).join('');
+
+    const nu = staat.start === 'nu';
+    const rest = trainingsdagen(0, aca.wd).filter(d => d > VANDAAG.getDate());
+    const feb = trainingsdagen(1, aca.wd);
+    const dk = DAGKORT[aca.wd];
+    document.getElementById('startNu').textContent = rest.length ? `Eerste training ${dk} ${rest[0]} januari` : 'Geen trainingen meer in januari';
+    document.getElementById('startFeb').textContent = `Eerste training ${dk} ${feb[0]} februari`;
+    const lijstDagen = rest.length > 1 ? rest.slice(0, -1).join(', ') + ' en ' + rest.at(-1) : String(rest[0] || '');
+    let h = '';
+    if (nu && rest.length) h += `<div class="lijn"><span>Startbedrag januari<br><span class="klein">${rest.length} training${rest.length > 1 ? 'en' : ''} (${lijstDagen} jan) × ${euro(p)}</span></span><b>${euro(rest.length * p)}</b></div>`;
+    const start = nu ? rest.length * p : 0;
+    if (staat.periode === 'maand') {
+      h += `<div class="lijn"><span>Daarna elke 1e van de maand<br><span class="klein">trainingen van die maand × ${euro(p)}</span></span><b>${euro(4 * p)} of ${euro(5 * p)}</b></div>`;
+      h += `<div class="lijn"><span>Eerste incasso, 1 februari<br><span class="klein">${feb.length} trainingen</span></span><b>${euro(feb.length * p)}</b></div>`;
+      h += `<div class="lijn totaal"><span>Nu te betalen</span><b>${euro(nu ? start : feb.length * p)}</b></div>`;
+    } else {
+      h += `<div class="lijn"><span>Jaarabonnement<br><span class="klein">feb 2027 t/m jan 2028, ${JAAR_TRAININGEN} trainingen</span></span><b>${euro(JAAR_TRAININGEN * p)}</b></div>`;
+      h += `<div class="lijn totaal"><span>Nu te betalen</span><b>${euro(start + JAAR_TRAININGEN * p)}</b></div>`;
+    }
+    document.getElementById('samenvatting').innerHTML = h;
+  }
+
+  // Vormgeving: academiestijl of Grovia-huisstijl (zie academie.js).
+  startAcademie(a => { aca = a; document.title = `Abonnement ${aca.naam} | Grovia (mock-up)`; teken(); });
+
+  // Weergave: ingelogd of nieuwe bezoeker
+  document.querySelectorAll('#weergave button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#weergave button').forEach(x => x.classList.remove('aan'));
+    b.classList.add('aan');
+    document.body.classList.remove('ingelogd', 'uitgelogd');
+    document.body.classList.add(b.dataset.w);
+  }));
+
+  const scrim = document.getElementById('scrim');
+  function open(id) { scrim.classList.add('open'); document.getElementById(id).classList.add('open'); }
+  function dicht() { scrim.classList.remove('open'); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); }
+  scrim.onclick = dicht;
+  document.getElementById('sluit').onclick = dicht;
+  document.querySelectorAll('[data-sluit]').forEach(b => b.onclick = dicht);
+  document.getElementById('nieuwKind').onclick = () => open('kindSheet');
+  document.getElementById('afsluiten').onclick = () => {
+    const bedrag = document.querySelector('#samenvatting .totaal b').textContent;
+    document.getElementById('sheetTekst').textContent = `Abonnement voor Daan als ${staat.rol}, ${staat.periode === 'maand' ? 'per maand' : 'per jaar'}. Je betaalt nu ${bedrag}.`;
+    open('sheet');
+  };
+</script>
+</body>
+</html>

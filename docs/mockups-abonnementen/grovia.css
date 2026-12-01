@@ -1,0 +1,178 @@
+/* Mock-ups abonnementen (GRO-124). Stijl overgenomen van grovia.nl: donkere basis, olijf titelbalk, oranje knoppen, Figtree. */
+:root {
+  /* Licht werkvlak; de donkere grovia.nl-kleuren zijn accent (kop, titelbalk, voet). */
+  --bg: #F5F4EE;            /* werkvlak */
+  --donker: #171A09;        /* kop en voet van grovia.nl */
+  --band: #2C3011;          /* titelbalk */
+  --olijf: #454B1B;
+  --oranje: #FF5C00;
+  --oranje-hover: #E65200;
+  --oranje-tekst: #B84300;
+  --wit: #FFFFFF;
+  --inkt: #171A09;
+  --tekst: #2E3120;
+  --zacht: #6B6E5E;
+  --vlak: #FFFFFF;
+  --kaartvlak: #FFFFFF;
+  --vlak-2: #EFEEE6;
+  --rand: #E4E3DA;
+  --rand-sterk: #C9C7BA;
+  --veld: #FFFFFF;
+  --goed: #3F7D20;
+  --let: #9A5B00;
+  --r: 16px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--tekst); font: 15px/1.55 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+h1, h2, h3 { color: var(--inkt); font-weight: 600; letter-spacing: -.01em; margin: 0; }
+button { font: inherit; }
+
+/* Band boven alles: maakt duidelijk dat dit een schets is */
+.schetsband { background: #FF5C00; color: #fff; font-size: 13px; font-weight: 600; text-align: center; padding: 6px 12px; }
+.schetsband a { text-decoration: underline; }
+
+/* Kop zoals grovia.nl: menu links, logo midden, knop rechts */
+.site-kop { background: var(--donker); }
+.site-kop h1, .site-kop h2, .band h1, .band h2, .site-voet h2 { color: #fff; }
+.site-kop .in { max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+.site-kop nav { display: flex; gap: 26px; flex-wrap: wrap; }
+.site-kop nav a { color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; }
+.site-kop nav a.actief { border-bottom: 2px solid var(--oranje); padding-bottom: 3px; }
+.site-kop .logo img { height: 52px; display: block; }
+.site-kop .rechts { display: flex; justify-content: flex-end; gap: 12px; align-items: center; }
+.knop-cta { background: var(--oranje); color: #fff; border: 0; border-radius: 30px; padding: 12px 22px; font-weight: 600; text-decoration: none; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.knop-cta:hover { background: var(--oranje-hover); }
+.account-link { color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--oranje); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+
+/* Titelbalk */
+.band { background: var(--band); border-radius: 0 0 28px 28px; }
+.band .in { max-width: 1240px; margin: 0 auto; padding: 40px 24px 44px; }
+.band h1 { font-size: 45px; line-height: 1.05; }
+.band p { color: rgba(255,255,255,.72); margin: 10px 0 0; max-width: 720px; }
+.kruimel { font-size: 13px; color: var(--zacht); margin-bottom: 10px; }
+.kruimel a { color: var(--zacht); }
+.band .kruimel, .band .kruimel a { color: rgba(255,255,255,.65); }
+
+main.in, .in-main { max-width: 1240px; margin: 0 auto; padding: 36px 24px 60px; }
+
+/* Knoppen en vlakken */
+.knop { background: var(--oranje); color: #fff; border: 0; border-radius: 16px; padding: 15px 22px; font-weight: 900; font-size: 16px; cursor: pointer; width: 100%; text-align: center; text-decoration: none; display: block; }
+.knop:hover { background: var(--oranje-hover); }
+.knop.klein { width: auto; display: inline-block; padding: 10px 16px; font-size: 14px; font-weight: 700; border-radius: 12px; }
+.knop.licht { background: #fff; border: 1px solid var(--rand-sterk); color: var(--inkt); font-weight: 600; }
+.knop.licht:hover { border-color: var(--inkt); }
+.knop.gevaar { background: #fff; border: 1px solid #E8B6A4; color: #B23A12; font-weight: 600; }
+.vlak { background: var(--vlak); box-shadow: 0 1px 2px rgba(23,26,9,.04); border: 1px solid var(--rand); border-radius: var(--r); padding: 18px 20px; }
+.vlak + .vlak { margin-top: 12px; }
+.vlak h2 { font-size: 18px; margin-bottom: 4px; }
+.vlak h3 { font-size: 15px; }
+.sub { color: var(--zacht); font-size: 14px; margin: 0; }
+.klein { font-size: 13px; color: var(--zacht); }
+.lijn { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--rand); font-size: 14px; }
+.lijn:first-child { border-top: 0; }
+.lijn b { color: var(--inkt); font-weight: 600; text-align: right; }
+.lijn.totaal { border-top: 1px solid var(--rand-sterk); font-size: 16px; }
+.lijn.totaal b { font-size: 18px; }
+
+/* Keuzepillen zoals de variaties op grovia.nl */
+.pillen { display: grid; gap: 10px; }
+.pil { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--vlak); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; cursor: pointer; color: var(--inkt); text-align: left; width: 100%; }
+.pil:hover { border-color: var(--rand-sterk); }
+.pil.aan { border-color: var(--oranje); background: #FFF4EC; box-shadow: 0 0 0 1px var(--oranje); }
+.pil b { font-weight: 600; }
+.pil small { display: block; color: var(--zacht); font-size: 13px; }
+.pil .prijs { color: var(--inkt); font-weight: 700; white-space: nowrap; }
+.schakel { display: grid; grid-template-columns: 1fr 1fr; background: var(--vlak-2); border: 1px solid var(--rand); border-radius: 14px; padding: 4px; gap: 4px; }
+.schakel button { background: transparent; border: 0; color: var(--zacht); border-radius: 10px; padding: 10px; font-weight: 600; cursor: pointer; }
+.schakel button.aan { background: var(--oranje); color: #fff; }
+
+label.veld { display: block; font-size: 14px; color: var(--inkt); font-weight: 600; margin: 12px 0 6px; }
+input.veld, select.veld { width: 100%; background: var(--veld); border: 1px solid var(--rand); border-radius: 14px; color: var(--inkt); padding: 12px 14px; font: inherit; }
+select.veld option { color: #171A09; }
+
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--vlak-2); border: 1px solid var(--rand); color: var(--inkt); white-space: nowrap; }
+.badge.goed { background: #E8F2DF; border-color: #CFE3BE; color: #3F7D20; }
+.badge.let { background: #FCEFD9; border-color: #F0D3A6; color: #9A5B00; }
+.badge.oranje { background: #FFE6D6; border-color: #FFC9A8; color: #A63B00; }
+.melding { display: flex; gap: 10px; align-items: flex-start; background: #FFF4EC; border: 1px solid #FFC9A8; border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.melding.rustig { background: var(--vlak); border-color: var(--rand); }
+.melding b { color: var(--inkt); }
+
+/* Open keuzes voor Grovia */
+details.keuzes { background: #FBFAF5; border: 1px dashed var(--rand-sterk); border-radius: var(--r); padding: 12px 16px; margin-top: 18px; }
+details.keuzes summary { cursor: pointer; font-weight: 700; color: var(--oranje-tekst); list-style: none; display: flex; gap: 8px; align-items: center; }
+details.keuzes summary::-webkit-details-marker { display: none; }
+details.keuzes summary::before { content: "?"; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--oranje); color: #fff; font-size: 12px; }
+details.keuzes ol { margin: 10px 0 2px; padding-left: 20px; font-size: 14px; }
+details.keuzes li { margin: 6px 0; }
+details.keuzes li span { color: var(--zacht); display: block; font-size: 13px; }
+
+/* Onderlaag voor dialogen */
+.scrim { position: fixed; inset: 0; background: rgba(23,26,9,.45); display: none; z-index: 20; }
+.scrim.open { display: block; }
+.sheet { position: fixed; z-index: 21; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; background: #fff; border: 1px solid var(--rand); box-shadow: 0 20px 60px rgba(0,0,0,.2); border-radius: 20px; padding: 22px; display: none; }
+.sheet.open { display: block; }
+.sheet h2 { font-size: 20px; margin-bottom: 6px; }
+.sheet .knoppen { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--donker); color: #fff; font-weight: 600; padding: 10px 16px; border-radius: 12px; display: none; max-width: calc(100vw - 32px); }
+.toast.open { display: block; }
+
+/* Voet zoals grovia.nl */
+.site-voet { background: var(--donker); margin-top: 40px; }
+.site-voet .in { max-width: 1240px; margin: 0 auto; padding: 32px 24px 40px; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 24px; font-size: 14px; color: rgba(255,255,255,.65); }
+.site-voet img { height: 44px; display: block; margin-bottom: 12px; }
+.site-voet h2 { font-size: 18px; margin-bottom: 8px; }
+.site-voet a { display: block; color: rgba(255,255,255,.65); text-decoration: none; margin: 4px 0; }
+
+@media (max-width: 860px) {
+  .site-kop .in { grid-template-columns: auto 1fr; }
+  .site-kop nav { display: none; }
+  .site-kop .logo { order: -1; }
+  .site-kop .logo img { height: 40px; }
+  .knop-cta { padding: 10px 14px; font-size: 14px; }
+  .band h1 { font-size: 32px; }
+  .band .in { padding: 28px 16px 32px; }
+  main.in, .in-main { padding: 24px 16px 48px; }
+  .site-kop .in { padding: 12px 16px; }
+  .site-voet .in { grid-template-columns: 1fr; padding: 24px 16px 32px; }
+}
+
+/* Academiestijl, zoals de academiepagina's op grovia.nl: witte kop met clublogo,
+   foto-hero met tint en ronde onderkant, accentkleur van de club. */
+.aca-kop { display: none; background: #fff; border-bottom: 1px solid var(--rand); }
+.aca-kop .in { max-width: 1240px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.aca-kop img { height: 58px; display: block; }
+.aca-kop .rechts { display: flex; gap: 18px; align-items: center; }
+.aca-kop .terug { color: var(--inkt); text-decoration: none; font-weight: 600; font-size: 14px; }
+.aca-kop .shop { background: var(--oranje); color: var(--op-accent); border-radius: 30px; padding: 10px 18px; font-weight: 600; text-decoration: none; font-size: 14px; }
+.aca-kop .account-link { color: var(--inkt); }
+.aca-kop .avatar { background: var(--oranje); color: var(--op-accent); }
+body.aca .site-kop { display: none; }
+body.aca .aca-kop { display: block; }
+body.aca { --bg: #FFFFFF; --vlak-2: #F1F1EC; }
+body.aca .band { position: relative; overflow: hidden; border-radius: 0 0 50px 50px; background: var(--hero) center/cover no-repeat, #2C3011; }
+body.aca .band::before { content: ""; position: absolute; inset: 0; background: radial-gradient(at 0% 100%, #000 0%, var(--tint) 100%); opacity: .5; }
+body.aca .band .in { position: relative; padding-top: 110px; padding-bottom: 70px; }
+body.aca .band p { color: #fff; }
+body.aca .beeld { display: none; }
+.aca-quote { display: none; border-left: 4px solid var(--oranje); padding: 4px 0 4px 16px; margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--inkt); }
+body.aca .aca-quote { display: block; }
+body.aca .knop:not(.licht):not(.gevaar), body.aca .schakel button.aan, body.aca .stap .nr { color: var(--op-accent); }
+body.aca .pil.aan { background: var(--accent-zacht); }
+body.aca .voorbeeld { color: var(--inkt); }
+.stijlkeuze { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+.stijlkeuze select { width: auto; padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+@media (max-width: 860px) {
+  .stijlkeuze { margin-left: 0; width: 100%; }
+  .stijlkeuze select { flex: 1; }
+  .aca-kop .in { padding: 8px 16px; }
+  .aca-kop img { height: 44px; }
+  .aca-kop .terug { display: none; }
+  body.aca .band .in { padding-top: 70px; padding-bottom: 44px; }
+}
+body.aca .melding:not(.rustig), body.aca .incasso { background: var(--accent-zacht); border-color: var(--oranje); }
+body.aca .badge.oranje { background: var(--accent-zacht); border-color: var(--oranje); color: var(--inkt); }
+body.aca .menu a.aan { box-shadow: inset 3px 0 0 var(--oranje); }
