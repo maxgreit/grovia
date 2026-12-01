@@ -37,11 +37,12 @@ jobs:
 
       - name: ODBC Driver 18 controleren
         run: |
-          if ! odbcinst -q -d | grep -q "ODBC Driver 18"; then
-            curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
-            curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
-            sudo apt-get update && sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+          if ! dpkg -s msodbcsql18 >/dev/null 2>&1; then
+            curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /usr/share/keyrings/microsoft-prod.gpg >/dev/null
+            curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list >/dev/null
+            sudo apt-get update -q && sudo ACCEPT_EULA=Y apt-get install -y -q msodbcsql18 unixodbc
           fi
+          odbcinst -q -d | grep "ODBC Driver 18"
 
       - name: Backend installeren
         working-directory: beheerapp/backend
