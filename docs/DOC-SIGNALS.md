@@ -15,3 +15,24 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 
 ## 2026-11-02 — ARCHITECTURE.md: teamwerkboek per cyclus
 - Het teamwerkboek per vereniging heeft nu vier segmenttabbladen met `cycli` en per cyclus `voorgestelde_groep_cN`/`definitieve_groep_cN`, drie overzichtstabbladen "Teamindeling cyclus N" en "Zonder indeling" (nieuwe reden `cyclus onbekend`). Stap 6 haalt orderregels vanaf 1 mei op en stap 8 gebruikt ze voor de cycli. Zie ADR-022.
+
+## 2026-12-01 — GRO-101 — README.md
+
+**Wat:** Testomgeving `https://test.grovia.nl` (Vimexx, DirectAdmin-subdomein `public_html/test`, Softaculous-staging van grovia.nl, eigen database `u67791p64528_931`). Afgeschermd met een mapwachtwoord (gebruiker `grovia`, wachtwoord bij Max); het IP van Max en de Mollie-webhookpaden (`/wp-json/mollie/`, `/wc-api/`) mogen zonder wachtwoord. In `wp-config.php` van de kopie: `DISABLE_WP_CRON` en `WP_ENVIRONMENT_TYPE=staging`.
+**Code:** geen (alleen hostinginstellingen)
+**Commit:** n.v.t.
+**Voorgestelde plek:** README, sectie omgevingen/URL's: hoe je op de testomgeving komt en wat er anders is dan live.
+
+## 2026-12-01 — GRO-101 — ARCHITECTURE.md
+
+**Wat:** Op de testomgeving staan uit: FunnelKit Automations (+ Pro) en de plugin Grovia Automations (dus geen tags, Ixly, WhatsApp of Azure-aanroepen), WP Mail SMTP op "Niet verzenden", Mollie in testmodus (Test API). WooCommerce-webhooks: geen. Een testbestelling (#1799 op test) liep van iDEAL-testbetaling tot "In behandeling" zonder mail of koppelingen. Let op: de Mollie-webhook is `/wp-json/mollie/v1/webhook`; een mapwachtwoord blokkeert die, vandaar de uitzondering.
+**Code:** geen
+**Commit:** n.v.t.
+**Voorgestelde plek:** ARCHITECTURE, onder hosting/omgevingen; ook noemen dat de Mollie-account op naam van Web-Logic Webdesign staat (begunstigde op de betaalpagina).
+
+## 2026-12-01 — GRO-103 — ARCHITECTURE.md
+
+**Wat:** Live draait nu WordPress 7.1.5, WooCommerce 11.0.1 en PHP 8.3 (CloudLinux PHP-selector, geldt voor het hele Vimexx-account: ook test.grovia.nl, slimmeriken.nl en kolpingacademie.nl). De tijdzone in WordPress is Europe/Amsterdam (was UTC+0); `get_date_created()->date()` en de datums in Woo.gs volgen daardoor de Nederlandse tijd. De PHP-opties per versie staan los van elkaar: bij een nieuwe PHP-versie eerst `memory_limit` 2048M, `post_max_size` 2048M, `upload_max_filesize` 16M, `max_execution_time` 120 en opcache 512 zetten, anders loopt Elementor vast op 128M. JetElements en JetTabs blijven op een oude versie zolang de Crocoblock-licentie niet levert.
+**Code:** geen (hosting en WordPress-instellingen)
+**Commit:** n.v.t.
+**Voorgestelde plek:** ARCHITECTURE, onder hosting; de tijdzone ook bij de beschrijving van de orderdatums.

@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-023: Abonnementen via WooCommerce Subscriptions, beheer in een eigen app
+**Datum:** 2026-11-26
+**Status:** Voorgesteld (voorstel ligt bij Grovia; akkoord op de uren van 19 november, project 2 daarna verhoogd)
+
+**Context:** Grovia verkoopt drie losse cycli per jaar. Na cyclus 1 zakt de inschrijving in, trainers moeten elke cyclus op- of afschalen en een anders getypte kindnaam geeft dubbele inschrijvingen. Grovia wil een doorlopend abonnement per kind, te beginnen met de nieuwe academie SVW (6 maart 2027).
+
+**Beslissing:** Twee projecten. *Project 1 (max 36 uur):* WooCommerce Subscriptions met Mollie (eerste betaling iDEAL, daarna SEPA-incasso per 4 weken), een vast kindprofiel per ouderaccount, één abonnement per kind, Mijn account in Grovia-stijl met pauzeren (met einddatum) en opzeggen, en de bestaande keten die verlengingen herkent. Ouders krijgen de standaardmails van Subscriptions, geen eigen FunnelKit-mails; geen automatische korting op evenementen. *Project 2 (max 39 uur):* een eigen beheerapp op Azure met een database, gevoed door WooCommerce-webhooks en een nachtelijke controle, login met tweestapsverificatie en rollen, dashboard, abonnementen en deelnemers, lessen met automatische verrekening bij uitval, zomerstop en een financieel overzicht met afdracht. De Google Sheet blijft draaien voor cycli, Ixly, teamindeling en MiniMove. Scope per punt in het voorstel (artifact KRU3vzceSKEePA5LL8mSXo).
+
+**Alternatieven:** *Project 2 als beheerpagina's in WordPress (24 uur)* — paste in het eerste akkoord, maar Max koos voor de volledige app en verhoogde het maximum naar het midden van zijn eigen schatting (26–52 uur). *Alles in één keer, inclusief de Sheet uitfaseren* — te groot voor de pilot; kan later een eigen project worden.
+
+**Gevolgen:** Twee kinderen in één bestelling moeten met maatwerk uit elkaar worden gehaald (Subscriptions groepeert ze standaard). Pauze met einddatum en minimale looptijd zijn maatwerk via de Action Scheduler. De testrouter moet SVW en abonnementen zonder `pa_inschrijving` leren herkennen. Extra kosten voor Grovia: licentie Subscriptions (± € 250 per jaar), Azure-hosting van de beheerapp, Mollie-transacties. Meer mail via het Vimexx-account, dat al tegen de verzendlimiet loopt.
+
+---
+
 ## ADR-022: Teamindeling per cyclus
 **Datum:** 2026-11-02
 **Status:** Geaccepteerd (ontwerp besproken met Max; Grovia akkoord met indeling per cyclus)
