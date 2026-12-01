@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-024: Beheerapp als één container op Azure Container Apps (FastAPI, React, Azure SQL)
+**Datum:** 2026-12-01
+**Status:** Geaccepteerd
+
+**Context:** Project 2 (ADR-023) vraagt een beheerapp met database, login met tweestapsverificatie en rollen, in de Azure-omgeving van Max (Grovia heeft geen tenant), binnen 39 uur en met lage maandkosten. De spike GRO-115 zou de stack kiezen; Max koos zelf.
+
+**Beslissing:** Eén container op Azure Container Apps (consumption): FastAPI levert de API en serveert de gebouwde React-app (Vite, TypeScript). Database: Azure SQL Basic met SQLAlchemy en Alembic; migraties draaien bij het starten van de container. Images in Azure Container Registry Basic. De app benadert de database met een managed identity, zonder wachtwoord. Login via Microsoft Entra External ID (een externe tenant onder de tenant van Max) met MFA, via de ingebouwde login van Container Apps; rollen in een tabel in de database. Infra als code in Bicep, uitrol via GitHub Actions. Ontwerp: `docs/superpowers/specs/2026-12-01-beheerapp-basis-design.md`.
+
+**Alternatieven:** *Static Web Apps met Functions* — overbodig naast een container die de frontend zelf kan serveren. *PostgreSQL Flexible Server* — prettiger om mee te werken, maar ± € 13 à 15 per maand tegen ± € 4,50. *Eigen login met TOTP in FastAPI* — meer werk en meer risico dan External ID. *GitHub Container Registry* — gratis, maar Max koos voor alles binnen Azure.
+
+**Gevolgen:** ± € 9 à 10 per maand voor Grovia (SQL en ACR; Container Apps en logging binnen het gratis tegoed). Koude start van enkele seconden na stilte. Lokaal en in CI is een SQL Server-container nodig om migraties te testen. De Ixly-data wordt eerst gespiegeld naar de database; de Sheet blijft bron voor de teamindeling.
+
+---
+
 ## ADR-023: Abonnementen via WooCommerce Subscriptions, beheer in een eigen app
 **Datum:** 2026-11-26
 **Status:** Voorgesteld (voorstel ligt bij Grovia; akkoord op de uren van 19 november, project 2 daarna verhoogd)
