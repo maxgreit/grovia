@@ -1,13 +1,17 @@
 """Verbinding met de database.
 
-In Azure meldt de app zich aan met zijn managed identity (geen wachtwoord in de
-verbinding). Lokaal en in tests komt de volledige URL uit GROVIA_DATABASE_URL.
+In Azure meldt de app zich aan met zijn managed identity: azure-identity haalt een
+token op en geeft dat aan de ODBC-driver (geen wachtwoord in de verbinding). Dat
+werkt in Container Apps, waar de driver zelf geen identiteit kan vinden.
+Lokaal en in tests komt de volledige URL uit GROVIA_DATABASE_URL.
 """
+import struct
 from collections.abc import Iterator
 from urllib.parse import quote_plus
 
+from azure.identity import ManagedIdentityCredential
 from fastapi import Request
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from .instellingen import Instellingen
@@ -21,15 +25,22 @@ def bouw_database_url(instellingen: Instellingen) -> str:
             "Driver={ODBC Driver 18 for SQL Server};"
             f"Server=tcp:{instellingen.sql_server},1433;"
             f"Database={instellingen.sql_database};"
-            "Encrypt=yes;TrustServerCertificate=no;Connection Timeout=30;"
-            "Authentication=ActiveDirectoryMsi"
+            "Encrypt=yes;TrustServerCertificate=no;Connection Timeout=30"
         )
-        if instellingen.sql_identiteit_client_id:
-            odbc += f";UID={instellingen.sql_identiteit_client_id}"
         return "mssql+pyodbc:///?odbc_connect=" + quote_plus(odbc)
     raise ValueError(
         "geen database ingesteld: zet GROVIA_DATABASE_URL of GROVIA_SQL_SERVER en GROVIA_SQL_DATABASE"
     )
+
+
+SQL_COPT_SS_ACCESS_TOKEN = 1256
+_SQL_SCOPE = "https://database.windows.net/.default"
+
+
+def _token_struct(token: str) -> bytes:
+    """Het formaat dat de ODBC-driver verwacht: lengte, dan het token in UTF-16-LE."""
+    gecodeerd = token.encode("utf-16-le")
+    return struct.pack(f"<I{len(gecodeerd)}s", len(gecodeerd), gecodeerd)
 
 
 def maak_engine(instellingen: Instellingen) -> Engine:
@@ -37,7 +48,18 @@ def maak_engine(instellingen: Instellingen) -> Engine:
     opties: dict = {"pool_pre_ping": True}
     if url.startswith("sqlite"):
         opties["connect_args"] = {"check_same_thread": False}
-    return create_engine(url, **opties)
+    engine = create_engine(url, **opties)
+
+    if not instellingen.database_url:
+        # Azure: bij elke nieuwe verbinding een (door azure-identity gecachet) token meegeven.
+        credential = ManagedIdentityCredential(client_id=instellingen.sql_identiteit_client_id)
+
+        @event.listens_for(engine, "do_connect")
+        def _geef_token(_dialect, _record, _cargs, cparams):
+            token = credential.get_token(_SQL_SCOPE).token
+            cparams["attrs_before"] = {SQL_COPT_SS_ACCESS_TOKEN: _token_struct(token)}
+
+    return engine
 
 
 def haal_sessie(request: Request) -> Iterator[Session]:

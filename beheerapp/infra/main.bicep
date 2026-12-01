@@ -6,6 +6,9 @@ targetScope = 'resourceGroup'
 @description('Azure-regio.')
 param locatie string = 'westeurope'
 
+@description('Regio van de SQL-server; mag afwijken als een regio geen nieuwe SQL-servers aanneemt.')
+param sqlLocatie string = locatie
+
 @description('Voorvoegsel voor de namen van de resources.')
 param naam string = 'grovia-beheer'
 
@@ -87,8 +90,9 @@ resource acrPush 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!emp
 
 // --- Database: Azure SQL Basic, alleen Entra-authenticatie ---
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01-preview' = {
-  name: '${naam}-sql-${achtervoegsel}'
-  location: locatie
+  // De regio zit in de naam: Azure houdt een servernaam na een mislukte poging nog even vast aan zijn regio.
+  name: '${naam}-sql-${uniqueString(resourceGroup().id, sqlLocatie)}'
+  location: sqlLocatie
   tags: tags
   properties: {
     minimalTlsVersion: '1.2'
@@ -114,7 +118,7 @@ resource sqlAzureToegang 'Microsoft.Sql/servers/firewallRules@2023-08-01-preview
 resource database 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
   parent: sqlServer
   name: naam
-  location: locatie
+  location: sqlLocatie
   tags: tags
   sku: { name: 'Basic', tier: 'Basic' }
   properties: { maxSizeBytes: 2147483648 }

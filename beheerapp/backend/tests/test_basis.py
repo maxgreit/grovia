@@ -28,28 +28,48 @@ def test_productie_heeft_database_en_sleutel_nodig():
         Instellingen(omgeving="productie")
 
 
-def test_database_url_in_azure_gebruikt_managed_identity():
-    inst = Instellingen(
+def _azure_instellingen(**extra) -> Instellingen:
+    return Instellingen(
         omgeving="productie",
         sql_server="grovia-beheer-sql.database.windows.net",
         sql_database="grovia-beheer",
         intern_sleutel="s",
+        **extra,
     )
-    url = bouw_database_url(inst)
+
+
+def test_database_url_in_azure_bevat_geen_geheimen():
+    url = bouw_database_url(_azure_instellingen())
     assert url.startswith("mssql+pyodbc:///?odbc_connect=")
-    assert "ActiveDirectoryMsi" in url
-    assert "Password" not in url and "PWD" not in url
+    assert "grovia-beheer-sql.database.windows.net" in url
+    for verboden in ("PWD", "Password", "Authentication"):
+        assert verboden not in url
 
 
-def test_database_url_met_user_assigned_identity():
-    inst = Instellingen(
-        omgeving="productie",
-        sql_server="grovia-beheer-sql.database.windows.net",
-        sql_database="grovia-beheer",
-        sql_identiteit_client_id="11111111-2222-3333-4444-555555555555",
-        intern_sleutel="s",
-    )
-    assert "UID%3D11111111-2222-3333-4444-555555555555" in bouw_database_url(inst)
+def test_azure_verbinding_krijgt_token_van_de_managed_identity(monkeypatch):
+    """De driver krijgt een access token mee (SQL_COPT_SS_ACCESS_TOKEN = 1256)."""
+    import struct
+
+    from app import database
+
+    gevraagd = {}
+
+    class NepCredential:
+        def __init__(self, client_id=None):
+            gevraagd["client_id"] = client_id
+
+        def get_token(self, scope):
+            gevraagd["scope"] = scope
+            return type("Token", (), {"token": "abc"})()
+
+    monkeypatch.setattr(database, "ManagedIdentityCredential", NepCredential)
+    engine = database.maak_engine(_azure_instellingen(sql_identiteit_client_id="11111111-aaaa"))
+    cparams: dict = {}
+    engine.dialect.dispatch.do_connect(engine.dialect, None, [], cparams)
+
+    assert gevraagd == {"client_id": "11111111-aaaa", "scope": "https://database.windows.net/.default"}
+    verwacht = "abc".encode("utf-16-le")
+    assert cparams["attrs_before"] == {1256: struct.pack(f"<I{len(verwacht)}s", len(verwacht), verwacht)}
 
 
 def test_health_meldt_database_ok(client):
