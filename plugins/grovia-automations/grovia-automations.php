@@ -2,20 +2,14 @@
 /**
  * Plugin Name: Grovia Automations
  * Description: Custom tag logica voor Funnelkit / Ixly workflow
- * Version: 1.8
+ * Version: 1.9
  * Author: Grovia
  */
 
 // Funnelkit REST API key — aanmaken via Funnelkit → Settings → REST API
 // Zet deze in wp-config.php als: define( 'GROVIA_FUNNELKIT_API_KEY', 'jouw-sleutel' );
-define( 'GROVIA_FUNNELKIT_API_KEY', '' );
-
-// TIJDELIJK — debug e-mailadres voor het live-testen van de nieuwe Test Router-flow.
-// Mailt bij elke run de volledige log (incl. naam/email/bedrag) naar dit adres.
-// VERWIJDEREN (of terugzetten naar alleen error_log) zodra er weer met echte
-// klantorders getest wordt — dit lekt anders klantdata naar deze inbox.
-if ( ! defined( 'GROVIA_DEBUG_EMAIL' ) ) {
-    define( 'GROVIA_DEBUG_EMAIL', 'max@greit.nl' );
+if ( ! defined( 'GROVIA_FUNNELKIT_API_KEY' ) ) {
+    define( 'GROVIA_FUNNELKIT_API_KEY', '' );
 }
 
 // Koppelt de functie aan Funnelkit's callback systeem
@@ -282,12 +276,10 @@ function grovia_generate_ixly_tag( $data ) {
     grovia_mail_log( $log );
 }
 
-// Logt de callback-run naar de PHP error-log, en TIJDELIJK ook naar
-// GROVIA_DEBUG_EMAIL voor het live-testen van de nieuwe flow (zie define hierboven).
+// Logt de callback-run naar de PHP error-log. (De tijdelijke debug-mail met
+// klantgegevens is weg sinds versie 1.9.)
 function grovia_mail_log( $log ) {
-    $body = implode( "\n", $log );
     error_log( 'Grovia Tag Callback: ' . implode( ' | ', $log ) );
-    wp_mail( GROVIA_DEBUG_EMAIL, 'Grovia Tag Callback — debug log', $body );
 }
 
 /**

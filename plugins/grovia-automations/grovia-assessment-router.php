@@ -277,11 +277,8 @@ function grovia_test_router( $data ) {
     grovia_test_router_log( $log );
 }
 
-// Logt de router-run naar de PHP error-log, en TIJDELIJK ook naar
-// GROVIA_DEBUG_EMAIL voor het live-testen van de nieuwe flow (define staat in
-// grovia-automations.php, dat vóór dit bestand geladen wordt).
+// Logt de router-run naar de PHP error-log. (De tijdelijke debug-mail met
+// klantgegevens is weg sinds Grovia Automations 1.9.)
 function grovia_test_router_log( $log ) {
-    $body = implode( "\n", $log );
     error_log( 'Grovia Test Router: ' . implode( ' | ', $log ) );
-    wp_mail( GROVIA_DEBUG_EMAIL, 'Grovia Test Router — debug log', $body );
 }
