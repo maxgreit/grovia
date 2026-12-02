@@ -38,6 +38,15 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 **Alternatieven:** *WooCommerce-ID's als primaire sleutel* (zoals de realisatiepagina tekende) — een rij kan dan niet bestaan voordat WooCommerce hem kent (import, handmatig). *Per 4 weken factureren* — sluit aan op de oude cycli, maar ouders denken in maanden en Subscriptions rekent standaard per maand. *Bedragen als `DECIMAL`* — werkt ook, maar centen sluiten aan op Mollie en de WooCommerce-API en voorkomen afrondingsverschillen in sommen.
 
+**Aanvulling (besluiten Grovia, 1 en 2 december):** het tarief is een **prijs per training**, niet een maandbedrag.
+- Maandabonnement: speler € 12,75, keeper € 14,75 per training. Het maandbedrag is **het aantal geplande trainingen in die maand × de prijs**, dus wisselend; in de startmaand de trainingen die nog over zijn.
+- Jaarabonnement: 40 trainingen × € 11,50 = € 460 (speler) en 40 × € 13,50 = € 540 (keeper). Start op elk moment en loopt **12 maanden vanaf de start**; geen verrekening bij uitval (daarom de korting). Overstappen van maand naar jaar mag; er wordt niets verrekend, het jaar loopt gewoon vanaf de overstap.
+- Losse training (alleen op verzoek, niet communiceren): speler € 16, keeper € 18,50.
+- 40 trainingen per seizoen, waarvan twee testdagen tegen hetzelfde tarief; testdagen zichtbaar als testdag.
+- Pauzeren alleen **op aanvraag met een reden** (langdurige blessure, bijzondere omstandigheden), goedgekeurd door Grovia; geen incasso tijdens de pauze; de duur in overleg.
+- Afdracht per club **per training**, instelbaar per club (rond € 1,50), in plaats van € 20 per cyclus.
+Gevolgen voor het model: `tarief` krijgt een abonnementsvorm (`maand`, `jaar`, `los`) en `bedrag_cent` betekent prijs per training; de afdracht wordt een eigen instelling per academie per training; `les` krijgt een soort (`training`, `testdag`). Een wisselend maandbedrag is geen standaardgedrag van Subscriptions; dat onderzoekt GRO-104.
+
 **Gevolgen:** Stap 1 (migratie 0004: `ouder`, `kind`, `academie`, `tarief`, `periode`, `les`) staat; startdata via `python -m app.beheer startdata 2627`. De realisatiepagina noemt nog "per 4 weken" (doc-signal). Een tweede ouder vraagt later een koppeltabel `ouder_kind`. Abonnement, gebeurtenis, betaling en verrekening volgen na GRO-104; de koppeling van de Ixly-tabellen aan `kind` is een eigen stap.
 
 ## ADR-024: Beheerapp als één container op Azure Container Apps (FastAPI, React, Azure SQL)
