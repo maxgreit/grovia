@@ -80,6 +80,15 @@ Deze velden en regels hangen af van hoe Subscriptions en Mollie samen werken. Ze
 4. ~~Periode versus factuurmoment~~ — besloten: per kalendermaand (V1). `betaling.periode_id` is verplicht. Nog open bij GRO-104: valt de incasso op een vaste dag per maand of op de startdatum van het abonnement (Subscriptions synchroniseert verlengingen alleen met de instelling "Synchronise renewals").
 5. **Korting bij uitval** — verrekenen we op de eerstvolgende verlenging (korting op de order) of met een terugbetaling? Dat bepaalt of `verrekening.betaling_id` naar de volgende of de vorige betaling wijst.
 
+### Besluiten van Grovia (1 en 2 december) — gaan vóór wat hieronder over tarieven staat
+
+- **Prijs per training**, per abonnementsvorm: maand (speler € 12,75, keeper € 14,75), jaar (€ 11,50 en € 13,50, × 40 = € 460 en € 540), los op verzoek (€ 16 en € 18,50). `tarief` krijgt kolom `vorm` (`maand`, `jaar`, `los`); uniek wordt (academie, soort, vorm, geldig_vanaf).
+- **Maandbedrag = geplande trainingen in die maand × prijs**; in de startmaand de resterende trainingen. Dus wisselend per maand; de betaalstroom (GRO-104) moet dat ondersteunen.
+- **Jaarabonnement** start op elk moment, loopt 12 maanden vanaf de start, zonder verrekening bij uitval; overstappen van maand naar jaar zonder verrekening.
+- **Lessen:** 40 per seizoen, waarvan twee testdagen; `les` krijgt `soort` (`training`, `testdag`).
+- **Pauze** alleen op aanvraag met een reden, goedgekeurd door Grovia; geen incasso tijdens de pauze; duur in overleg. `abonnement_gebeurtenis` krijgt daarvoor `aangevraagd` en `goedgekeurd`/`afgewezen`.
+- **Afdracht per club per training**, instelbaar (rond € 1,50): een eigen tabel `afdracht` (academie, bedrag_cent per training, geldig_vanaf) in plaats van `tarief.afdracht_cent`.
+
 ### Besluiten (Max, 2 december)
 
 - **V1 · Facturatieritme:** per kalendermaand. Een periode is een maand; het tarief is een maandbedrag; de zomerstop is een maand met `factureren = nee`. De realisatiepagina en het voorstel noemen nog "per 4 weken"; die tekst is verouderd (doc-signal).
