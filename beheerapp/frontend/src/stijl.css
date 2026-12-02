@@ -73,6 +73,31 @@ a.menu-item:hover:not(.aan) { background: rgba(255,255,255,.06); color: #fff; }
 .formulier input { flex: 1 1 180px; }
 .formulier input.kort { flex: 0 1 120px; }
 .tabel td.tekst { white-space: normal; min-width: 240px; }
+.klein { font-size: 12px; }
+.totalen { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.totalen > div { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; }
+.totalen .label { color: var(--grijs); font-size: 12px; }
+.totalen b { font-size: 20px; margin: 2px 0; }
+.totalen small { font-size: 12px; }
+.projectkaarten { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; margin-top: 10px; }
+.projectkaart { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 12px; padding: 14px 16px; }
+.projectkaart h2 { font-size: 16px; }
+.minicijfers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 8px; }
+.minicijfers span { display: block; color: var(--grijs); font-size: 11px; }
+.minicijfers b { font-size: 14px; }
+.tabs-groot { margin: 22px 0 10px; }
+.tabs .teller { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #e1e0d6; color: var(--grijs); font-size: 11px; line-height: 18px; text-align: center; }
+.tabs .teller.let { background: #ffe3cc; color: #b84300; }
+.paneel { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 14px; padding: 12px 14px; }
+.paneel-kop { font-size: 15px; margin: 2px 0 8px; }
+.paneel-balk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.kolommen { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; }
+.onderdeel { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid #f0efe8; font-size: 13px; }
+.onderdeel .code { font-weight: 600; color: var(--grijs); }
+.onderdeel .omschrijving { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tabel-houder.vlak { border: 0; border-radius: 0; }
+.tabel tr.groep td { background: #f6f5ef; font-weight: 600; border-bottom: 1px solid var(--lijn); }
+.knop.klein-knop { padding: 2px 8px; font-size: 12px; }
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .zij { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; padding: 10px 12px; }
@@ -82,4 +107,6 @@ a.menu-item:hover:not(.aan) { background: rgba(255,255,255,.06); color: #fff; }
   .menu-item small, .voet { display: none; }
   .werk { padding: 18px 16px 40px; }
   .zoek { min-width: 0; width: 100%; }
+  .minicijfers { grid-template-columns: repeat(2, 1fr); }
+  .kolommen, .projectkaarten { grid-template-columns: 1fr; }
 }
