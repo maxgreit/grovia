@@ -3,6 +3,7 @@
     python -m app.beheer gebruiker-toevoegen max@voorbeeld.nl "Max" beheerder
     python -m app.beheer gebruiker-uitzetten berry@voorbeeld.nl
     python -m app.beheer startdata 2627
+    python -m app.beheer projectdata
 
 Gebruikt dezelfde database-instellingen als de app (GROVIA_*).
 """
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from .database import maak_engine
 from .instellingen import haal_instellingen
-from .modellen import ROLLEN, Academie, Gebruiker, Periode
+from .modellen import ROLLEN, Academie, Gebruiker, Periode, Project, ProjectOnderdeel
 
 # De academies van nu (codes zoals in de Sheet en de Functions). Trainingsdag, tijd en
 # locatie vult Grovia zelf in de app in; die staan hier bewust niet.
@@ -85,6 +86,72 @@ def zet_startdata(engine: Engine, seizoen: str) -> dict:
     return nieuw
 
 
+# Afspraak met Grovia (HANDOFF, 19 november; ADR-023): werkelijke uren tegen € 70 per uur
+# met een maximum per project. Scope uit het voorstel (deck), 1.1–1.15 en 2.1–2.8.
+PROJECTEN = {
+    1: ("Abonnementen verkopen", 36, [
+        "Abonnementen voor spelers en keepers bij SVW, Kolping en Schagen, met een betaling per vier weken.",
+        "De eerste betaling gaat via iDEAL. Daarmee geeft de ouder toestemming voor de incasso via Mollie.",
+        "Elk kind een eigen abonnement en incasso, ook bij twee kinderen in één bestelling.",
+        "Een minimale looptijd. Daarna per periode opzegbaar.",
+        "Mislukt een incasso, dan krijgt de ouder bericht en zien jullie het in WooCommerce.",
+        "Voor een abonnement is een account verplicht. Voor andere producten verandert er niets.",
+        "Per kind één profiel: naam, geboortedatum, vereniging en team. Bij het afsluiten kiest de ouder "
+        "het kind uit die profielen.",
+        "Een ouder ziet en wijzigt alleen de eigen kinderen.",
+        "Een overzicht met per kind het abonnement, de status en de volgende incasso. "
+        "Op telefoon en computer.",
+        "Een pagina per kind met het profiel, het abonnement en de betalingen.",
+        "Pauzeren met een reden en een einddatum. Daarna start het abonnement vanzelf weer, zonder incasso "
+        "tijdens de pauze.",
+        "Opzeggen door de ouder zelf, met de laatste datum duidelijk in beeld.",
+        "Een nieuw abonnement start de groepsapp en, waar dat geldt, Ixly en de Action Type-test.",
+        "Een verlenging start die niet opnieuw. Wie dit seizoen al een testuitnodiging kreeg, "
+        "krijgt geen tweede.",
+        "Abonnees komen in de deelnemerslijst en, bij Kolping en Schagen, in de teamindeling "
+        "van de lopende cyclus.",
+    ]),
+    2: ("De beheerapp", 39, [
+        "Een database op Azure met een vast profiel per kind, en de abonnementen, lessen en betalingen.",
+        "Een koppeling met WooCommerce: wijzigingen staan er meteen in, met elke nacht een controle.",
+        "Inloggen met tweestapsverificatie en rollen. Alleen beheerders komen erin.",
+        "Een dashboard met wat aandacht nodig heeft, zoals mislukte incasso's en pauzes die aflopen.",
+        "Abonnementen en deelnemers: zoeken, filteren en per abonnement de geschiedenis. Pauzeren en "
+        "hervatten kan ook vanuit beheer.",
+        "Lessen per academie. Valt een les uit, dan komt de korting één keer op de volgende incasso. "
+        "Zonder volgende incasso komt een abonnement op een lijst.",
+        "Een zomerstop of vakantie per academie: de betaaldatum van alle lopende abonnementen schuift op.",
+        "Financieel: ontvangen, verrekend en afdracht per academie en per periode, met een export.",
+    ]),
+}
+UURTARIEF_CENT = 7000
+
+
+def zet_projectdata(engine: Engine) -> dict:
+    """Beide projecten met maximum en uurtarief, en hun scope-onderdelen. Idempotent."""
+    nieuw = {"projecten": 0, "onderdelen": 0}
+    with Session(engine) as sessie:
+        for nummer, (naam, maximum_uren, onderdelen) in PROJECTEN.items():
+            project = sessie.scalar(select(Project).where(Project.nummer == nummer))
+            if project is None:
+                project = Project(nummer=nummer, naam=naam, basis_minuten=maximum_uren * 60,
+                                  uurtarief_cent=UURTARIEF_CENT)
+                sessie.add(project)
+                sessie.flush()
+                nieuw["projecten"] += 1
+            bestaand = set(sessie.scalars(
+                select(ProjectOnderdeel.code).where(ProjectOnderdeel.project_id == project.id)
+            ))
+            for volgorde, omschrijving in enumerate(onderdelen, start=1):
+                code = f"{nummer}.{volgorde}"
+                if code not in bestaand:
+                    sessie.add(ProjectOnderdeel(project_id=project.id, code=code, volgorde=volgorde,
+                                                omschrijving=omschrijving, status="open"))
+                    nieuw["onderdelen"] += 1
+        sessie.commit()
+    return nieuw
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.beheer")
     sub = parser.add_subparsers(dest="commando", required=True)
@@ -96,9 +163,14 @@ def main(argv: list[str] | None = None) -> int:
     uitzetten.add_argument("email")
     startdata = sub.add_parser("startdata", help="academies en de maanden van een seizoen")
     startdata.add_argument("seizoen", help="bijv. 2627")
+    sub.add_parser("projectdata", help="projecten 1 en 2 met hun scope-onderdelen")
     args = parser.parse_args(argv)
 
     engine = maak_engine(haal_instellingen())
+    if args.commando == "projectdata":
+        uitkomst = zet_projectdata(engine)
+        print(f"projecten: {uitkomst['projecten']} nieuw, onderdelen: {uitkomst['onderdelen']} nieuw")
+        return 0
     if args.commando == "startdata":
         uitkomst = zet_startdata(engine, args.seizoen)
         a, m = uitkomst["academies"], uitkomst["maanden"]

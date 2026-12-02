@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import IxlyScherm from "./IxlyScherm";
+import ProjectScherm from "./ProjectScherm";
 
 type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
-type Scherm = "start" | "ixly";
+type Scherm = "start" | "ixly" | "project";
 
 function schermUitAdres(): Scherm {
-  return window.location.hash === "#ixly" ? "ixly" : "start";
+  const hash = window.location.hash.slice(1);
+  return hash === "ixly" || hash === "project" ? hash : "start";
 }
 type Health = { status: string; database: "ok" | "fout" };
 
@@ -16,6 +18,8 @@ const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
   { naam: "Abonnementen", later: "GRO-120" },
   { naam: "Trainingen", later: "GRO-121" },
   { naam: "Financieel", later: "GRO-122" },
+  // Voortgang, uren en facturen van het werk voor Grovia (GRO-130); voor iedereen met een rol.
+  { naam: "Project", scherm: "project" },
 ];
 
 async function haal<T>(pad: string): Promise<{ status: number; data?: T }> {
@@ -46,7 +50,12 @@ export default function App() {
         ...MENU.slice(1),
       ]
     : MENU;
-  const toonScherm = scherm === "ixly" && ik?.voorproef ? "ixly" : "start";
+  const toonScherm: Scherm =
+    scherm === "ixly" && ik?.voorproef
+      ? "ixly"
+      : scherm === "project" && ik
+        ? "project"
+        : "start";
 
   useEffect(() => {
     haal<Ik>("/api/ik").then(({ status, data }) => {
@@ -91,6 +100,8 @@ export default function App() {
       <main className="werk">
         {toonScherm === "ixly" ? (
           <IxlyScherm />
+        ) : toonScherm === "project" ? (
+          <ProjectScherm />
         ) : (
           <>
             <div className="kop">

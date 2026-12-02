@@ -79,6 +79,7 @@ Allemaal met het voorvoegsel `GROVIA_`:
 | `GROVIA_INTERN_SLEUTEL` | Azure (secret) | sleutel voor `/api/intern/*`, voor de Azure Functions |
 | `GROVIA_LOGIN_ACTIEF` | Azure | `true` zodra de ingebouwde login aan staat; anders telt de login-header niet |
 | `GROVIA_VOORPROEF_GEBRUIKERS` | Azure | komma-gescheiden e-mailadressen die onderdelen in voorproef zien (Ixly-overzicht, GRO-128); de rest krijgt 404 |
+| `GROVIA_PROJECTBEHEER` | Azure | komma-gescheiden e-mailadressen die op de projectpagina uren boeken, onderdelen bijwerken, meerwerk aanmaken en facturen registreren (GRO-130); los van de rollen |
 | `GROVIA_DEV_GEBRUIKER` | alleen lokaal | doet alsof deze gebruiker is ingelogd; de app weigert te starten als dit in productie gezet is |
 
 ## Ixly spiegelen (GRO-126)
@@ -126,6 +127,21 @@ python -m app.beheer startdata 2627
 ```
 
 In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (staat de Azure CLI op een ander abonnement, zet dan `ABONNEMENT="greit abonnement"` ervoor) (tijdelijke firewallregel en een Entra-token, net als bij gebruikers). Tarieven vult Grovia zelf in zodra de bedragen vastliggen.
+
+## Projectpagina (GRO-130)
+
+Menu-item "Project", voor iedereen met een rol: per project de voortgang (onderdelen 1.1–1.15 en 2.1–2.8), geboekte uren tegenover het maximum, meerwerk, en de facturen met wat nog te factureren is. Bedragen excl. btw.
+
+- **Afspraak** (HANDOFF, 19 november): werkelijke uren tegen € 70 per uur, met een maximum per project (36 en 39 uur). Uren boven het maximum worden niet gefactureerd. Facturen zijn € 750 per maand over beide projecten samen; een factuur zonder project geldt voor beide.
+- **Meerwerk** verhoogt het maximum zodra Grovia het accordeert. Uren op meerwerk tellen pas mee na akkoord van Grovia; uren binnen de scope hebben geen akkoord nodig.
+- **Rechten:** alleen adressen in `GROVIA_PROJECTBEHEER` boeken uren, wijzigen onderdelen en uurtarief, stellen meerwerk voor en registreren facturen. Accorderen kan iedereen met de rol beheerder die níet in projectbeheer staat; zo keurt niemand zijn eigen meerwerk goed.
+- **Boeken door de agent:** na akkoord van Max met `POST /api/intern/uren` (sleutel), met `project_nummer`, `datum`, `minuten` (kwartieren), `omschrijving` en `ticket`.
+
+Startdata (projecten, maximum, uurtarief en de scope-onderdelen) eenmalig:
+
+```bash
+python -m app.beheer projectdata
+```
 
 ## Login en rollen
 
@@ -186,7 +202,7 @@ az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep -p \
   metApp=true image=<huidig image> internSleutel=<sleutel> \
   loginActief=true loginTenantId=<externe tenant> loginClientId=<client-ID> loginClientSecret=<secret> \
   eigenDomein=intern.grovia.nl eigenDomeinCertificaatId=<certificaat-ID> \
-  wakkerVan=6 wakkerTot=23 voorproefGebruikers=<e-mailadressen>
+  wakkerVan=6 wakkerTot=23 voorproefGebruikers=<e-mailadressen> projectBeheer=<e-mailadres van Max>
 ```
 
 Het huidige image: `az containerapp show -n grovia-beheer -g grovia-beheer --query "properties.template.containers[0].image" -o tsv`. Het certificaat-ID: `az containerapp env certificate list -n grovia-beheer-omgeving -g grovia-beheer --managed-certificates-only --query "[0].id" -o tsv`.

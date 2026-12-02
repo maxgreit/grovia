@@ -45,6 +45,14 @@ class Instellingen(BaseSettings):
     def voorproef_emails(self) -> set[str]:
         return {e.strip().lower() for e in self.voorproef_gebruikers.split(",") if e.strip()}
 
+    # Wie uren boekt, onderdelen bijwerkt, meerwerk aanmaakt en facturen registreert (GRO-130).
+    # Los van de rollen: Grovia (beheerder) kijkt en accordeert meerwerk, maar boekt niet.
+    projectbeheer: str = ""
+
+    @property
+    def projectbeheer_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.projectbeheer.split(",") if e.strip()}
+
     @model_validator(mode="after")
     def _controleer(self) -> "Instellingen":
         if self.omgeving == "productie":
