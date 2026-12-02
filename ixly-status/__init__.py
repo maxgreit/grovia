@@ -35,7 +35,7 @@ import azure.functions as func
 import requests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from grovia_shared import ixly_api
+from grovia_shared import beheerapp, ixly_api
 
 # Bovengrens per aanroep, zodat één verzoek de function niet laat aflopen.
 # LET OP: config.ixly_batch_per_run (Config-tabblad in het werkboek, default 50) moet
@@ -59,6 +59,31 @@ def _haal_taken_voor_order(tokens, taken_refs: list) -> dict:
     details = ixly_api.haal_taken_details(tokens, taken_refs)
     taken = [{"naam": d["naam"], "state": d["state"], "completed_at": d["completed_at"]} for d in details]
     return {"taken": taken, **ixly_api.bepaal_afronding(taken)}
+
+
+def _stuur_kopie(orders: list, resultaten: dict) -> None:
+    """
+    Kopie naar de beheerapp (GRO-126), best effort. Het antwoord van Ixly kent de
+    assignment-uuid's niet; die komen uit het verzoek, in dezelfde volgorde als de taken
+    (haal_taken_details levert per ref precies één item).
+    """
+    try:
+        kopie = []
+        for order in orders:
+            order_id = str(order.get("order_id", ""))
+            resultaat = resultaten.get(order_id)
+            if resultaat is None:
+                continue
+            refs = order.get("taken", [])
+            taken = [
+                {**taak, "assignment_uuid": ref.get("assignment_uuid", "")}
+                for ref, taak in zip(refs, resultaat.get("taken", []))
+            ]
+            kopie.append({**resultaat, "order_id": order_id, "taken": taken})
+        if kopie:
+            beheerapp.stuur_kopie("status", {"orders": kopie})
+    except Exception as e:  # noqa: BLE001 -- de kopie mag het antwoord nooit veranderen
+        logging.warning(f"Kopie naar beheerapp niet verstuurd: {type(e).__name__}")
 
 
 def main(req: func.HttpRequest) -> func.HttpResponse:
@@ -113,6 +138,7 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
             }
 
     logging.info(f"Status bepaald voor {len(resultaten)} orders.")
+    _stuur_kopie(orders, resultaten)
     return func.HttpResponse(
         json.dumps({"resultaten": resultaten}),
         mimetype="application/json",

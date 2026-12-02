@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from .beveiliging import huidige_gebruiker, vereis_interne_sleutel
 from .database import maak_engine
 from .instellingen import Instellingen, haal_instellingen
+from .ixly import maak_ixly_router
 from .modellen import Gebruiker
 
 log = logging.getLogger("grovia.beheerapp")
@@ -42,6 +43,7 @@ def _api_router() -> APIRouter:
     def intern_ping() -> dict:
         return {"status": "ok"}
 
+    api.include_router(maak_ixly_router())
     return api
 
 

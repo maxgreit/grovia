@@ -32,8 +32,30 @@ param internSleutel string
 @description('Staat de ingebouwde login (Entra External ID) aan? Pas dan vertrouwt de app de login-header (GRO-118).')
 param loginActief bool = false
 
+@description('Eigen domein, bijv. intern.grovia.nl (leeg = alleen het standaardadres). DNS: CNAME en TXT asuid.<naam>.')
+param eigenDomein string = ''
+
+@description('ID van het beheerde certificaat voor het eigen domein (na de eerste koppeling, zie README).')
+param eigenDomeinCertificaatId string = ''
+
+@description('Externe tenant (External ID): tenant-ID.')
+param loginTenantId string = ''
+
+@description('App-registratie "Grovia beheerapp" in de externe tenant: client-ID.')
+param loginClientId string = ''
+
+@description('Client secret van die app-registratie.')
+@secure()
+param loginClientSecret string = ''
+
 @description('Object-ID van de service principal van GitHub Actions; krijgt AcrPush. Leeg = overslaan.')
 param uitrolPrincipalId string = ''
+
+@description('Uur (0-23, Amsterdamse tijd) vanaf wanneer één replica warm blijft; -1 = altijd naar 0 schalen.')
+param wakkerVan int = -1
+
+@description('Uur (0-23) tot wanneer die replica warm blijft.')
+param wakkerTot int = 22
 
 var achtervoegsel = uniqueString(resourceGroup().id)
 var tags = { project: 'grovia-beheerapp', adr: 'ADR-024' }
@@ -158,9 +180,19 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
         targetPort: 8000
         transport: 'auto'
         allowInsecure: false
+        customDomains: empty(eigenDomein) ? [] : [
+          {
+            name: eigenDomein
+            bindingType: empty(eigenDomeinCertificaatId) ? 'Disabled' : 'SniEnabled'
+            certificateId: empty(eigenDomeinCertificaatId) ? null : eigenDomeinCertificaatId
+          }
+        ]
       }
       registries: [ { server: register.properties.loginServer, identity: identiteit.id } ]
-      secrets: [ { name: 'grovia-intern-sleutel', value: internSleutel } ]
+      secrets: concat(
+        [ { name: 'grovia-intern-sleutel', value: internSleutel } ],
+        loginActief ? [ { name: 'microsoft-provider-authentication-secret', value: loginClientSecret } ] : []
+      )
     }
     template: {
       containers: [
@@ -189,7 +221,61 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
         }
       ]
       // Eén replica: migraties draaien bij het starten en hebben geen vergrendeling.
-      scale: { minReplicas: 0, maxReplicas: 1 }
+      // Overdag (wakkerVan-wakkerTot, Amsterdamse tijd) houdt een cron-regel één replica warm,
+      // zodat een kopie van de Functions geen koude start treft. Een eigen regel vervangt de
+      // standaard HTTP-regel, dus die staat er expliciet bij: 's nachts start een verzoek de app.
+      scale: {
+        minReplicas: 0
+        maxReplicas: 1
+        rules: concat(
+          [
+            { name: 'http', http: { metadata: { concurrentRequests: '10' } } }
+          ],
+          wakkerVan < 0 ? [] : [
+            {
+              name: 'overdag-warm'
+              custom: {
+                type: 'cron'
+                metadata: {
+                  timezone: 'Europe/Amsterdam'
+                  start: '0 ${wakkerVan} * * *'
+                  end: '0 ${wakkerTot} * * *'
+                  desiredReplicas: '1'
+                }
+              }
+            }
+          ]
+        )
+      }
+    }
+  }
+}
+
+// --- Ingebouwde login: Entra External ID (GRO-118) ---
+// Alles achter de login, behalve de health-checks en de machine-aanroepen van de Functions.
+resource login 'Microsoft.App/containerApps/authConfigs@2024-03-01' = if (metApp && loginActief) {
+  parent: app
+  name: 'current'
+  properties: {
+    platform: { enabled: true }
+    globalValidation: {
+      unauthenticatedClientAction: 'RedirectToLoginPage'
+      redirectToProvider: 'azureactivedirectory'
+      excludedPaths: [ '/api/health', '/api/leeft', '/api/intern', '/api/intern/*' ]
+    }
+    httpSettings: { requireHttps: true }
+    identityProviders: {
+      azureActiveDirectory: {
+        enabled: true
+        registration: {
+          clientId: loginClientId
+          clientSecretSettingName: 'microsoft-provider-authentication-secret'
+          // De issuer van een externe tenant heeft het tenant-ID als subdomein, niet de tenantnaam.
+          openIdIssuer: 'https://${loginTenantId}.ciamlogin.com/${loginTenantId}/v2.0'
+        }
+        login: { loginParameters: [ 'scope=openid profile email offline_access' ] }
+        validation: { allowedAudiences: [ loginClientId ] }
+      }
     }
   }
 }

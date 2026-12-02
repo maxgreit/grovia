@@ -43,3 +43,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `beheerapp/`, `.github/workflows/beheerapp.yml`
 **Commit:** branch `GRO-116`
 **Voorgestelde plek:** ARCHITECTURE, nieuw onderdeel 8 "Beheerapp" en de lege sectie Infrastructuur (resourcegroep `grovia-beheer`, kosten); de tabel Externe koppelingen (Azure SQL is nu de database van de beheerapp, niet meer alleen "data warehouse").
+
+## 2026-12-02 — GRO-126 — ARCHITECTURE.md
+
+**Wat:** Ixly-data wordt gespiegeld naar de beheerapp. Tabellen `ixly_kandidaat`, `ixly_taak`, `ixly_score` (migratie 0002); interne endpoints `/api/intern/ixly/{aanmelding,status,scores,scores-import}`, idempotent. De Functions ixly-aanmelding, ixly-status en ixly-scores sturen best effort een kopie via `grovia_shared/beheerapp.py` (app settings `BEHEERAPP_URL`, `BEHEERAPP_SLEUTEL`; leeg = uit). Historie via `beheerapp/scripts/importeer_ixly_scores.py` uit een CSV-export. De Sheet blijft bron.
+**Code:** `beheerapp/backend/app/ixly.py`, `grovia_shared/beheerapp.py`, `ixly-*/__init__.py`, `.github/workflows/deploy.yml`
+**Commit:** branch `GRO-126`
+**Voorgestelde plek:** ARCHITECTURE, onderdeel "Beheerapp" (datastroom Functions → beheerapp) en bij de drie Ixly-functions een regel over de kopie.

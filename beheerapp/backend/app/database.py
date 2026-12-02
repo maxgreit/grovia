@@ -52,12 +52,20 @@ def maak_engine(instellingen: Instellingen) -> Engine:
 
     if not instellingen.database_url:
         # Azure: bij elke nieuwe verbinding een (door azure-identity gecachet) token meegeven.
-        credential = ManagedIdentityCredential(client_id=instellingen.sql_identiteit_client_id)
+        if instellingen.sql_toegangstoken:
+            vast_token = instellingen.sql_toegangstoken.get_secret_value()
+
+            def haal_token() -> str:
+                return vast_token
+        else:
+            credential = ManagedIdentityCredential(client_id=instellingen.sql_identiteit_client_id)
+
+            def haal_token() -> str:
+                return credential.get_token(_SQL_SCOPE).token
 
         @event.listens_for(engine, "do_connect")
         def _geef_token(_dialect, _record, _cargs, cparams):
-            token = credential.get_token(_SQL_SCOPE).token
-            cparams["attrs_before"] = {SQL_COPT_SS_ACCESS_TOKEN: _token_struct(token)}
+            cparams["attrs_before"] = {SQL_COPT_SS_ACCESS_TOKEN: _token_struct(haal_token())}
 
     return engine
 

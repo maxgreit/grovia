@@ -27,6 +27,7 @@ De interne sleutel staat alleen als secret `grovia-intern-sleutel` in de Contain
 | `backend/` | FastAPI-app (`app/`), Alembic-migraties (`migraties/`), tests |
 | `frontend/` | React + Vite + TypeScript |
 | `infra/` | Bicep voor de resourcegroep `grovia-beheer`, en `sql-gebruiker.sql` |
+| `scripts/` | `gebruiker-azure.sh` (rollen in Azure) en `importeer_ixly_scores.py` (historie uit de Sheet) |
 | `Dockerfile`, `entrypoint.sh` | De container: eerst `alembic upgrade head`, dan uvicorn |
 | `docker-compose.yml` | Lokaal draaien met een SQL Server-compatibele database |
 
@@ -79,16 +80,57 @@ Allemaal met het voorvoegsel `GROVIA_`:
 | `GROVIA_LOGIN_ACTIEF` | Azure | `true` zodra de ingebouwde login aan staat; anders telt de login-header niet |
 | `GROVIA_DEV_GEBRUIKER` | alleen lokaal | doet alsof deze gebruiker is ingelogd; de app weigert te starten als dit in productie gezet is |
 
-## Login en rollen
+## Ixly spiegelen (GRO-126)
 
-In Azure zit de ingebouwde login van Container Apps (Entra External ID) vóór de app (GRO-118). Die stuurt de
-gebruiker mee in `X-MS-CLIENT-PRINCIPAL`. De rol (`beheerder` of `lezer`) staat in de tabel `gebruiker`;
-wie niet in die tabel staat of niet actief is, krijgt 403.
+De Functions `ixly-aanmelding`, `ixly-status` en `ixly-scores` sturen na hun eigen werk een kopie naar de beheerapp (`grovia_shared/beheerapp.py`). Best effort: mislukt het, dan logt de Function een waarschuwing en blijft zijn antwoord gelijk. De Sheet blijft de bron voor de teamindeling.
+
+| Endpoint (`X-Grovia-Sleutel`) | Van | Sleutel voor upsert |
+|---|---|---|
+| `POST /api/intern/ixly/aanmelding` | ixly-aanmelding | order-ID (`ixly_kandidaat`), assignment-uuid (`ixly_taak`) |
+| `POST /api/intern/ixly/status` | ixly-status | idem; maakt ontbrekende rijen aan voor orders van vóór het spiegelen |
+| `POST /api/intern/ixly/scores` | ixly-scores | order-ID (`ixly_score`, bron `api`) |
+| `POST /api/intern/ixly/scores-import` | importscript | seizoen + naam-slug (`ixly_score`) |
+
+Resultaten met `fout` (Ixly even onbereikbaar) worden overgeslagen, zodat een storing nooit een goed antwoord overschrijft. Scores uit de API hebben een order-ID maar geen seizoen of naam-slug; rijen uit de import andersom. Ze worden niet aan elkaar gekoppeld zolang de Sheet bron is. Een ongeldige order in een batch wordt overgeslagen en geteld; de rest gaat door. Een afgeronde kandidaat of taak wordt niet teruggezet door een lege status.
+
+**Bekende beperking.** 's Nachts (23:00–06:00) schaalt de app naar 0. Bij een koude start kan de eerste kopie de time-out van de Function (10 s) halen en verloren gaan. Status en scores komen bij de volgende ronde alsnog binnen; candidate-uuid en schoolcode van die ene aanmelding niet.
+
+**Aanzetten.** Zet in GitHub de secrets `BEHEERAPP_URL` (`https://intern.grovia.nl`) en `BEHEERAPP_SLEUTEL` (dezelfde waarde als het Container Apps-secret `grovia-intern-sleutel`) en rol de Functions opnieuw uit. Zonder die secrets sturen de Functions niets.
+
+**Historie importeren.** Download het tabblad "Ixly Scores" als CSV en draai:
 
 ```bash
-python -m app.beheer gebruiker-toevoegen berry@voorbeeld.nl "Berry" beheerder
-python -m app.beheer gebruiker-uitzetten berry@voorbeeld.nl
+BEHEERAPP_URL=https://intern.grovia.nl python3 beheerapp/scripts/importeer_ixly_scores.py ~/Downloads/export.csv
 ```
+
+Het script vraagt de interne sleutel, stuurt `naam_kind` niet mee en toont alleen aantallen. Opnieuw draaien werkt rijen bij. Verwijder de CSV daarna.
+
+## Login en rollen
+
+De ingebouwde login van Container Apps zit vóór de app (GRO-118). Inloggen gaat via **Microsoft Entra External ID**:
+een externe tenant **groviabeheer.onmicrosoft.com** (tenant-ID `c89633cd-5820-4453-91d9-00d9f7e65e45`), met de
+app-registratie "Grovia beheerapp" (client-ID `34dff25c-4a0c-44dc-ae73-aadf0a00399d`, instellingen in `infra/app-registratie.json`; **ID tokens** moet aan staan) en de inlogstroom
+"Grovia beheerapp inloggen": e-mail met wachtwoord, zelf aanmelden mag. MFA (code per e-mail) via de
+voorwaardelijke-toegangsregel "MFA beheerapp" in die tenant. Let op: de issuer van een externe tenant is
+`https://<tenant-ID>.ciamlogin.com/<tenant-ID>/v2.0` (tenant-ID als subdomein), niet `groviabeheer.ciamlogin.com`.
+
+Iedereen kan een account aanmaken, maar alleen wie in de tabel `gebruiker` staat en actief is, komt erin; de rest
+krijgt 403. De rol is `beheerder` of `lezer`. Uitgezonderd van de login: `/api/health`, `/api/leeft` en
+`/api/intern/*` (die laatste met de eigen sleutel). De app vertrouwt de header `X-MS-CLIENT-PRINCIPAL` alleen als
+`GROVIA_LOGIN_ACTIEF` aan staat.
+
+**Iemand toegang geven** (Azure CLI op de Greit-tenant, Docker draaiend):
+
+```bash
+beheerapp/scripts/gebruiker-azure.sh berry@voorbeeld.nl "Berry" beheerder
+beheerapp/scripts/gebruiker-azure.sh --uitzetten berry@voorbeeld.nl
+```
+
+Het script opent de firewall van de SQL-server even voor je eigen IP, zet de gebruiker met je Entra-token en sluit de
+firewall weer. Lokaal: `python -m app.beheer gebruiker-toevoegen …` (zie hierboven).
+
+Het client secret van de app-registratie verloopt op **1 december 2028**; vernieuwen in de externe tenant en opnieuw
+uitrollen met `loginClientSecret`.
 
 ## Uitrollen
 
@@ -114,10 +156,24 @@ az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep \
 
 Gebruik in beide fases dezelfde `internSleutel` (minimaal 32 tekens, bijvoorbeeld `openssl rand -hex 32`). Zet daarna de repo-variabele `BEHEERAPP_UITROL` op `aan`; pas dan rolt de workflow uit. `loginActief=true` pas zetten als de ingebouwde login aan staat (GRO-118): tot die tijd negeert de app de login-header.
 
+**Latere Bicep-uitrol (huidige stand).** Geef alle parameters weer mee; een weggelaten parameter valt terug op zijn standaard en zet dan bijvoorbeeld de login, het domein of de warme replica uit:
+
+```bash
+az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep -p \
+  sqlLocatie=northeurope sqlBeheerderLogin=<upn> sqlBeheerderObjectId=<object-id> \
+  metApp=true image=<huidig image> internSleutel=<sleutel> \
+  loginActief=true loginTenantId=<externe tenant> loginClientId=<client-ID> loginClientSecret=<secret> \
+  eigenDomein=intern.grovia.nl eigenDomeinCertificaatId=<certificaat-ID> \
+  wakkerVan=6 wakkerTot=23
+```
+
+Het huidige image: `az containerapp show -n grovia-beheer -g grovia-beheer --query "properties.template.containers[0].image" -o tsv`. Het certificaat-ID: `az containerapp env certificate list -n grovia-beheer-omgeving -g grovia-beheer --managed-certificates-only --query "[0].id" -o tsv`.
+
 De service principal van GitHub Actions is `github-actions` (app-ID `ca2bb1f9-…`, **object-ID `d964147c-b160-4bf0-bd2e-8e2a06c67ff3`**; `uitrolPrincipalId` vraagt het object-ID). Hij heeft `Contributor` op `grovia-beheer` nodig (voor `az containerapp update`) en `AcrPush` op het register. Beide zijn op 1 december met de hand gezet; laat `uitrolPrincipalId` daarom leeg bij een nieuwe Bicep-uitrol (anders meldt Azure dat de toewijzing al bestaat). Alleen bij een nieuwe resourcegroep vul je hem in.
 
 ## Kosten
 
-Ongeveer € 9 à 10 per maand: Azure SQL Basic (± € 4,50) en ACR Basic (± € 4,60). Container Apps (consumption,
-schaalt naar nul) en Log Analytics blijven binnen het gratis maandtegoed. Na stilte duurt de eerste aanvraag
-enkele seconden (koude start).
+Ongeveer € 12 à 14 per maand: Azure SQL Basic (± € 4,50), ACR Basic (± € 4,60) en Container Apps (± € 3,50).
+Van 06:00 tot 23:00 houdt een cron-regel één replica warm (Bicep-parameters `wakkerVan=6`, `wakkerTot=23`);
+dat tarief geldt voor een replica die stilstaat, na het gratis maandtegoed. 's Nachts schaalt de app naar nul en
+duurt de eerste aanvraag enkele seconden (koude start). Log Analytics blijft binnen het gratis tegoed.
