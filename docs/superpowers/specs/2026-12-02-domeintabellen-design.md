@@ -89,11 +89,11 @@ Deze velden en regels hangen af van hoe Subscriptions en Mollie samen werken. Ze
 
 ## Plan (na GRO-104)
 
-1. Migratie `0003_basis_domein`: `academie`, `tarief`, `periode`, `les`, `ouder`, `kind`. Test-first: modeltest, migratie omhoog en omlaag tegen SQLite en SQL Server, `compare_metadata` leeg.
-2. Migratie `0004_abonnement`: `abonnement`, `abonnement_gebeurtenis`, `betaling`, `verrekening`, met de statussen uit GRO-104.
-3. Migratie `0005_ixly_koppeling`: `kind_id` op `ixly_kandidaat` en `ixly_score` (nullable FK).
-4. Startdata (seed) voor `academie` en de maanden van `periode` 2026-2027 via een beheer-commando, niet in de migratie, zodat ze per omgeving kunnen verschillen.
-5. Schemabeschrijving in `beheerapp/README.md` en ADR-025 (sleutels, geld in centen, statussen).
+1. ✅ Migratie `0004_basis_domein` (2 december): `academie`, `tarief`, `periode`, `les`, `ouder`, `kind`. Getest tegen SQLite en SQL Server, `compare_metadata` leeg.
+2. Migratie `0005_abonnement`: `abonnement`, `abonnement_gebeurtenis`, `betaling`, `verrekening`, met de statussen uit GRO-104.
+3. Migratie `0006_ixly_koppeling`: `kind_id` op `ixly_kandidaat` en `ixly_score` (nullable FK).
+4. ✅ Startdata voor `academie` en de maanden van `periode` via `python -m app.beheer startdata 2627`, niet in de migratie, zodat ze per omgeving kunnen verschillen.
+5. ✅ Schemabeschrijving in `beheerapp/README.md` en ADR-025.
 
 Geschat: M (1 dag), waarvan stap 2 de meeste tijd kost. Stap 1 kan al vóór GRO-104; stap 2 wacht op de spike.
 

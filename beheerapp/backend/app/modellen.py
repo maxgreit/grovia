@@ -1,8 +1,24 @@
 """Tabellen van de beheerapp. Namen in het Nederlands, zoals de rest van het project."""
-from datetime import date, datetime
+from datetime import date, datetime, time
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Float, Index, Integer, String, func, text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, validates
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    SmallInteger,
+    String,
+    Time,
+    UniqueConstraint,
+    func,
+    select,
+    text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, validates
 
 ROLLEN = ("beheerder", "lezer")
 
@@ -134,3 +150,146 @@ class IxlyScore(Base):
     opgehaald_op: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.current_timestamp()
     )
+
+
+# --- Domein (GRO-127, stap 1): wat niet van de betaalstroom afhangt. ---------------
+# Ontwerp: docs/superpowers/specs/2026-12-02-domeintabellen-design.md. Geld in centen,
+# datums als echte datum, een eigen id per tabel; WooCommerce-ID's zijn koppelvelden.
+
+TARIEFSOORTEN = ("speler", "keeper")
+LESSTATUSSEN = ("gepland", "gegeven", "uitgevallen")
+
+
+class Ouder(Base):
+    """Het account dat betaalt. Eén ouder per kind (besluit V3, 2 december)."""
+
+    __tablename__ = "ouder"
+    __table_args__ = (
+        Index(
+            "ux_ouder_woo_klant_id",
+            "woo_klant_id",
+            unique=True,
+            mssql_where=text("woo_klant_id IS NOT NULL"),
+            sqlite_where=text("woo_klant_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    woo_klant_id: Mapped[int | None] = mapped_column(Integer)
+    voornaam: Mapped[str] = mapped_column(String(100), nullable=False)
+    achternaam: Mapped[str] = mapped_column(String(100), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
+    telefoon: Mapped[str | None] = mapped_column(String(30))
+    aangemaakt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+    bijgewerkt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+
+    kinderen: Mapped[list["Kind"]] = relationship(back_populates="ouder")
+
+    @validates("email")
+    def _normaliseer_email(self, _sleutel: str, waarde: str) -> str:
+        return waarde.strip().lower()
+
+
+class Kind(Base):
+    """Vast profiel per kind; het id is de sleutel, de naam niet."""
+
+    __tablename__ = "kind"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ouder_id: Mapped[int] = mapped_column(ForeignKey("ouder.id"), nullable=False, index=True)
+    voornaam: Mapped[str] = mapped_column(String(100), nullable=False)
+    achternaam: Mapped[str] = mapped_column(String(100), nullable=False)
+    geboortedatum: Mapped[date | None] = mapped_column(Date)
+    club: Mapped[str | None] = mapped_column(String(100))
+    team: Mapped[str | None] = mapped_column(String(50))
+    # Alleen voor de overgang vanuit de Sheet (sleutel daar); hier geen sleutel.
+    naam_slug: Mapped[str | None] = mapped_column(String(200), index=True)
+    actief: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    aangemaakt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+    bijgewerkt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+
+    ouder: Mapped[Ouder] = relationship(back_populates="kinderen")
+
+
+class Academie(Base):
+    __tablename__ = "academie"
+
+    code: Mapped[str] = mapped_column(String(10), primary_key=True)
+    naam: Mapped[str] = mapped_column(String(100), nullable=False)
+    trainingsdag: Mapped[int | None] = mapped_column(SmallInteger)  # 1 = maandag … 7 = zondag
+    trainingstijd: Mapped[time | None] = mapped_column(Time)
+    locatie: Mapped[str | None] = mapped_column(String(200))
+    actief: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    __table_args__ = (
+        CheckConstraint("trainingsdag BETWEEN 1 AND 7", name="ck_academie_trainingsdag"),
+    )
+
+
+class Tarief(Base):
+    """Maandbedrag en afdracht per academie en soort, met ingangsdatum (besluit V1)."""
+
+    __tablename__ = "tarief"
+    __table_args__ = (
+        UniqueConstraint("academie_code", "soort", "geldig_vanaf", name="uq_tarief_ingang"),
+        CheckConstraint("soort IN ('speler', 'keeper')", name="ck_tarief_soort"),
+        CheckConstraint("bedrag_cent >= 0 AND afdracht_cent >= 0", name="ck_tarief_bedragen"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    soort: Mapped[str] = mapped_column(String(10), nullable=False)
+    bedrag_cent: Mapped[int] = mapped_column(Integer, nullable=False)
+    afdracht_cent: Mapped[int] = mapped_column(Integer, nullable=False)
+    geldig_vanaf: Mapped[date] = mapped_column(Date, nullable=False)
+
+    @staticmethod
+    def geldig_op(sessie: Session, academie_code: str, soort: str, op: date) -> "Tarief | None":
+        """Het tarief dat op deze datum geldt: het laatste met geldig_vanaf <= op."""
+        return sessie.scalar(
+            select(Tarief)
+            .where(Tarief.academie_code == academie_code, Tarief.soort == soort, Tarief.geldig_vanaf <= op)
+            .order_by(Tarief.geldig_vanaf.desc())
+            .limit(1)
+        )
+
+
+class Periode(Base):
+    """Een kalendermaand (besluit V1). Niet factureren in de zomerstop."""
+
+    __tablename__ = "periode"
+    __table_args__ = (UniqueConstraint("maand", name="uq_periode_maand"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    seizoen: Mapped[str] = mapped_column(String(10), nullable=False, index=True)
+    maand: Mapped[date] = mapped_column(Date, nullable=False)  # eerste dag van de maand
+    factureren: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    @validates("maand")
+    def _eerste_van_de_maand(self, _sleutel: str, waarde: date) -> date:
+        if waarde.day != 1:
+            raise ValueError("maand moet de eerste dag van de maand zijn")
+        return waarde
+
+
+class Les(Base):
+    __tablename__ = "les"
+    __table_args__ = (
+        UniqueConstraint("academie_code", "datum", name="uq_les_academie_datum"),
+        CheckConstraint("status IN ('gepland', 'gegeven', 'uitgevallen')", name="ck_les_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    datum: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="gepland")
+    reden_uitval: Mapped[str | None] = mapped_column(String(500))
+    periode_id: Mapped[int] = mapped_column(ForeignKey("periode.id"), nullable=False, index=True)

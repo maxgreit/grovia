@@ -3,6 +3,7 @@
 #
 #   beheerapp/scripts/gebruiker-azure.sh berry@voorbeeld.nl "Berry" beheerder
 #   beheerapp/scripts/gebruiker-azure.sh --uitzetten berry@voorbeeld.nl
+#   beheerapp/scripts/gebruiker-azure.sh --startdata 2627     (academies en maanden, GRO-127)
 #
 # Vereist: Docker, en de Azure CLI ingelogd op de Greit-tenant als Entra-beheerder van de SQL-server.
 # Opent de firewall van de SQL-server even voor dit IP-adres en sluit hem daarna weer.
@@ -14,10 +15,12 @@ APP=grovia-beheer
 
 if [ "${1:-}" = "--uitzetten" ] && [ $# -eq 2 ]; then
   ARGS=(gebruiker-uitzetten "$2")
+elif [ "${1:-}" = "--startdata" ] && [ $# -eq 2 ]; then
+  ARGS=(startdata "$2")
 elif [ $# -eq 3 ]; then
   ARGS=(gebruiker-toevoegen "$1" "$2" "$3")
 else
-  sed -n '2,6p' "$0"; exit 2
+  sed -n '2,7p' "$0"; exit 2
 fi
 
 SQLSERVER=$(az sql server list -g "$RG" --query "[0].name" -o tsv)

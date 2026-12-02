@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-025: Domeintabellen van de beheerapp — eigen sleutels, geld in centen, maanden
+**Datum:** 2026-12-02
+**Status:** Geaccepteerd (stap 1 gebouwd; abonnement en betaling na GRO-104)
+
+**Context:** De Sheet gebruikt de naam als sleutel; dat gaf dubbele rijen en verkeerde koppelingen (ADR-016, ADR-021). Project 2 vraagt tabellen met een vast nummer per kind waaraan abonnementen, lessen, verrekeningen en betalingen hangen (GRO-127, ontwerp `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`).
+
+**Beslissing:** Elke tabel heeft een eigen `id`; WooCommerce-ID's (`woo_klant_id`, later `woo_abonnement_id` en `woo_order_id`) zijn unieke koppelvelden, gefilterd op gevuld. Eén ouder per kind (het betalende account). Geld in hele centen (`INT`, kolom `…_cent`), datums als `DATE`/`DATETIME` in UTC. Er wordt **per kalendermaand** gefactureerd: `periode` is een maand, `tarief.bedrag_cent` is een maandbedrag met `geldig_vanaf`, de zomerstop is een maand met `factureren = nee`. Statussen van Subscriptions worden letterlijk opgeslagen en in de app vertaald. Besluiten V1–V4 van Max, 2 december.
+
+**Alternatieven:** *WooCommerce-ID's als primaire sleutel* (zoals de realisatiepagina tekende) — een rij kan dan niet bestaan voordat WooCommerce hem kent (import, handmatig). *Per 4 weken factureren* — sluit aan op de oude cycli, maar ouders denken in maanden en Subscriptions rekent standaard per maand. *Bedragen als `DECIMAL`* — werkt ook, maar centen sluiten aan op Mollie en de WooCommerce-API en voorkomen afrondingsverschillen in sommen.
+
+**Gevolgen:** Stap 1 (migratie 0004: `ouder`, `kind`, `academie`, `tarief`, `periode`, `les`) staat; startdata via `python -m app.beheer startdata 2627`. De realisatiepagina noemt nog "per 4 weken" (doc-signal). Een tweede ouder vraagt later een koppeltabel `ouder_kind`. Abonnement, gebeurtenis, betaling en verrekening volgen na GRO-104; de koppeling van de Ixly-tabellen aan `kind` is een eigen stap.
+
 ## ADR-024: Beheerapp als één container op Azure Container Apps (FastAPI, React, Azure SQL)
 **Datum:** 2026-12-01
 **Status:** Geaccepteerd
