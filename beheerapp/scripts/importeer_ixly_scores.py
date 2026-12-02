@@ -12,6 +12,7 @@ Gebruik (alleen de standaardbibliotheek, geen venv nodig):
     4. Verwijder de CSV daarna.
 
 Het script stuurt seizoen, naam-slug, scores, bron en datum; naam_kind gaat niet mee.
+Rijen zonder enige score (plaatshouders) slaat het over.
 Het toont alleen aantallen. Nogmaals draaien kan: rijen worden bijgewerkt op seizoen en
 naam-slug, niet dubbel aangemaakt.
 """
@@ -58,7 +59,9 @@ def lees_rijen(pad: Path) -> list[dict]:
         rijen = []
         for ruw in lezer:
             rij = {k: (ruw.get(k) or "").strip() for k in KOLOMMEN if k in ruw}
-            if all(rij.get(k) for k in VERPLICHT):
+            heeft_score = any(rij.get(k) for k in KOLOMMEN if k not in (*VERPLICHT, "bron", "opgehaald_op"))
+            # Een rij zonder enige score is een plaatshouder in de Sheet; die importeren we niet.
+            if all(rij.get(k) for k in VERPLICHT) and heeft_score:
                 rijen.append(rij)
         return rijen
 

@@ -62,3 +62,8 @@ def test_verstuurt_in_batches_en_telt_op(monkeypatch):
     totaal = imp.importeer(rijen, "https://beheer.voorbeeld", "sleutel")
     assert verstuurd == [200, 200, 50]
     assert totaal == {"nieuw": 450, "bijgewerkt": 0}
+
+
+def test_slaat_rijen_zonder_enige_score_over(tmp_path):
+    pad = _csv(tmp_path, "2627,kind-a,X,,,,,,,,,,,,,", "2627,kind-b,X,5,,,,,,,,,,,handmatig,")
+    assert [r["naam_slug"] for r in imp.lees_rijen(pad)] == ["kind-b"]

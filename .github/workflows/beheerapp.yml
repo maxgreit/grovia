@@ -112,6 +112,22 @@ jobs:
       - name: Nieuwe revisie
         run: az containerapp update -n "$APP" -g "$RESOURCEGROEP" --image "$IMAGE"
 
+      - name: Wachten op de nieuwe revisie
+        # Zonder dit antwoordt de oude revisie nog op /api/health en wordt de run groen,
+        # ook als de nieuwe niet start (bijv. een mislukte migratie).
+        run: |
+          REVISIE=$(az containerapp show -n "$APP" -g "$RESOURCEGROEP" --query properties.latestRevisionName -o tsv)
+          echo "nieuwe revisie: $REVISIE"
+          for _ in $(seq 1 40); do
+            KLAAR=$(az containerapp show -n "$APP" -g "$RESOURCEGROEP" --query properties.latestReadyRevisionName -o tsv)
+            STAAT=$(az containerapp revision show -n "$APP" -g "$RESOURCEGROEP" --revision "$REVISIE" --query properties.runningState -o tsv)
+            echo "staat: $STAAT, klaar: $KLAAR"
+            if [ "$KLAAR" = "$REVISIE" ]; then exit 0; fi
+            case "$STAAT" in Failed|Degraded) echo "revisie $REVISIE start niet"; exit 1;; esac
+            sleep 15
+          done
+          echo "revisie $REVISIE niet op tijd klaar"; exit 1
+
       - name: Health controleren
         run: |
           ADRES=$(az containerapp show -n "$APP" -g "$RESOURCEGROEP" --query properties.configuration.ingress.fqdn -o tsv)

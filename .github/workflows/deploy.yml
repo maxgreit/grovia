@@ -8,6 +8,8 @@ on:
     paths-ignore:
       - "beheerapp/**"
       - ".github/workflows/beheerapp.yml"
+  # Met de hand opnieuw uitrollen, bijv. na het wijzigen van een secret.
+  workflow_dispatch:
 
 jobs:
   deploy:
