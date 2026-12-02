@@ -294,8 +294,8 @@ function schrijfMiniMoveDeelnemers(rijen) {
  */
 const IXLY_SCORES_KOLOMMEN = [
   // 'seizoen' vooraan sinds de seizoensbewuste indeling: sleutel is seizoen|naam_slug.
-  // Bestaande rijen worden eenmalig gestempeld via migreerIxlyScoresSeizoen()
-  // (Dagelijks.gs); een rij zonder seizoen matcht bewust nergens mee.
+  // Bestaande rijen zijn op 2026-08-26 eenmalig gestempeld (migreerIxlyScoresSeizoen, zie
+  // git-historie); een rij zonder seizoen matcht bewust nergens mee.
   'seizoen', 'naam_slug', 'naam_kind',
   'blocks_planning', 'blocks_flexibiliteit',
   'rally_prestatie', 'rally_kwaliteit', 'rally_reactiesnelheid', 'rally_consistentie',
