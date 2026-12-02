@@ -8,7 +8,11 @@
 # Vereist: Docker, en de Azure CLI ingelogd op de Greit-tenant als Entra-beheerder van de SQL-server.
 # Opent de firewall van de SQL-server even voor dit IP-adres en sluit hem daarna weer.
 # Gebruikt het image dat nu in de Container App draait (of $IMAGE als die gezet is).
+# Staat de Azure CLI op een ander abonnement, zet dan ABONNEMENT="greit abonnement": elk
+# az-commando krijgt dat mee, zonder het standaardabonnement van de CLI te wijzigen.
 set -euo pipefail
+
+az() { command az "$@" ${ABONNEMENT:+--subscription "$ABONNEMENT"}; }
 
 RG=grovia-beheer
 APP=grovia-beheer

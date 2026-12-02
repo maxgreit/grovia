@@ -125,7 +125,7 @@ Startdata (academies en de twaalf maanden van een seizoen, augustus t/m juli; ju
 python -m app.beheer startdata 2627
 ```
 
-In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (tijdelijke firewallregel en een Entra-token, net als bij gebruikers). Tarieven vult Grovia zelf in zodra de bedragen vastliggen.
+In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (staat de Azure CLI op een ander abonnement, zet dan `ABONNEMENT="greit abonnement"` ervoor) (tijdelijke firewallregel en een Entra-token, net als bij gebruikers). Tarieven vult Grovia zelf in zodra de bedragen vastliggen.
 
 ## Login en rollen
 
