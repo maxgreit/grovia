@@ -81,6 +81,13 @@ class UrenWijziging(BaseModel):
     minuten: Minuten
     omschrijving: Tekst
     ticket: Ticket = None
+    # Optioneel: verplaatsen. Weggelaten = ongewijzigd; meerwerk_id null = terug naar de scope.
+    project_id: int | None = None
+    meerwerk_id: int | None = None
+
+
+class InternUrenWijziging(UrenWijziging):
+    project_nummer: int | None = None
 
 
 class MeerwerkWijziging(BaseModel):
@@ -182,9 +189,18 @@ def _iso(waarde: date | datetime | None) -> str | None:
 
 
 def _overzicht(s: Session, request: Request, gebruiker: Gebruiker) -> dict:
-    projecten = list(s.scalars(select(Project).order_by(Project.nummer)))
-    regels = list(s.scalars(select(Urenregel).order_by(Urenregel.datum.desc(), Urenregel.id.desc())))
-    facturen = list(s.scalars(select(Factuur).order_by(Factuur.datum.desc(), Factuur.id.desc())))
+    beheer = _is_projectbeheer(request, gebruiker)
+    # Verborgen projecten ziet alleen projectbeheer; de totalen gaan altijd over wat Grovia ziet.
+    projecten = [p for p in s.scalars(select(Project).order_by(Project.nummer)) if p.zichtbaar or beheer]
+    ids = {p.id for p in projecten}
+    regels = [
+        r for r in s.scalars(select(Urenregel).order_by(Urenregel.datum.desc(), Urenregel.id.desc()))
+        if r.project_id in ids
+    ]
+    facturen = [
+        f for f in s.scalars(select(Factuur).order_by(Factuur.datum.desc(), Factuur.id.desc()))
+        if f.project_id is None or f.project_id in ids
+    ]
 
     uit = []
     for p in projecten:
@@ -192,6 +208,7 @@ def _overzicht(s: Session, request: Request, gebruiker: Gebruiker) -> dict:
             "id": p.id,
             "nummer": p.nummer,
             "naam": p.naam,
+            "zichtbaar": p.zichtbaar,
             "uurtarief_cent": p.uurtarief_cent,
             **_project_cijfers(p, regels),
             "onderdelen": [
@@ -212,15 +229,16 @@ def _overzicht(s: Session, request: Request, gebruiker: Gebruiker) -> dict:
         })
 
     gefactureerd_cent = sum(f.bedrag_cent for f in facturen)
-    factureerbaar_cent = sum(p["factureerbaar_cent"] for p in uit)
+    zichtbaar = [p for p in uit if p["zichtbaar"]]
+    factureerbaar_cent = sum(p["factureerbaar_cent"] for p in zichtbaar)
     return {
         "projecten": uit,
         "totaal": {
-            "maximum_minuten": sum(p["maximum_minuten"] for p in uit),
-            "geboekt_minuten": sum(p["geboekt_minuten"] for p in uit),
-            "ter_akkoord_minuten": sum(p["ter_akkoord_minuten"] for p in uit),
-            "resterend_minuten": sum(p["resterend_minuten"] for p in uit),
-            "boven_maximum_minuten": sum(p["boven_maximum_minuten"] for p in uit),
+            "maximum_minuten": sum(p["maximum_minuten"] for p in zichtbaar),
+            "geboekt_minuten": sum(p["geboekt_minuten"] for p in zichtbaar),
+            "ter_akkoord_minuten": sum(p["ter_akkoord_minuten"] for p in zichtbaar),
+            "resterend_minuten": sum(p["resterend_minuten"] for p in zichtbaar),
+            "boven_maximum_minuten": sum(p["boven_maximum_minuten"] for p in zichtbaar),
             "factureerbaar_cent": factureerbaar_cent,
             "gefactureerd_cent": gefactureerd_cent,
             "gefactureerd_minuten": sum(f.minuten for f in facturen),
@@ -244,7 +262,7 @@ def _overzicht(s: Session, request: Request, gebruiker: Gebruiker) -> dict:
             for f in facturen
         ],
         "rechten": {
-            "projectbeheer": _is_projectbeheer(request, gebruiker),
+            "projectbeheer": beheer,
             "akkoorderen": _mag_akkoorderen(request, gebruiker),
         },
     }
@@ -267,8 +285,8 @@ def _boek(s: Session, project_id: int, invoer: UrenIn | InternUrenIn) -> Urenreg
         meerwerk = _haal(s, Meerwerk, invoer.meerwerk_id)
         if meerwerk.project_id != project_id:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "meerwerk hoort bij een ander project")
-        if meerwerk.status not in ("akkoord", "klaar"):
-            raise HTTPException(status.HTTP_409_CONFLICT, "boek pas op meerwerk na akkoord van Grovia")
+        if meerwerk.status == "afgewezen":
+            raise HTTPException(status.HTTP_409_CONFLICT, "dit meerwerk is afgewezen")
         akkoord_status = "ter_akkoord"
     regel = Urenregel(
         project_id=project_id, meerwerk_id=invoer.meerwerk_id, datum=invoer.datum,
@@ -284,6 +302,26 @@ def _wijzig_uren(s: Session, regel_id: int, invoer: UrenWijziging) -> Urenregel:
     regel = _haal(s, Urenregel, regel_id)
     if regel.akkoord_status == "akkoord":
         raise HTTPException(status.HTTP_409_CONFLICT, "geaccordeerde uren blijven staan")
+    gezet = invoer.model_fields_set
+    if "project_id" in gezet and invoer.project_id is not None and invoer.project_id != regel.project_id:
+        _haal(s, Project, invoer.project_id)
+        regel.project_id = invoer.project_id
+        if "meerwerk_id" not in gezet:
+            regel.meerwerk_id, regel.akkoord_status = None, None
+    if "meerwerk_id" in gezet:
+        if invoer.meerwerk_id is None:
+            regel.meerwerk_id, regel.akkoord_status = None, None
+        else:
+            meerwerk = _haal(s, Meerwerk, invoer.meerwerk_id)
+            if meerwerk.project_id != regel.project_id:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_ENTITY, "meerwerk hoort bij een ander project"
+                )
+            if meerwerk.status == "afgewezen":
+                raise HTTPException(status.HTTP_409_CONFLICT, "dit meerwerk is afgewezen")
+            if regel.meerwerk_id != meerwerk.id:
+                regel.meerwerk_id, regel.akkoord_status = meerwerk.id, "ter_akkoord"
+                regel.besloten_door = regel.besloten_op = None
     regel.datum, regel.minuten = invoer.datum, invoer.minuten
     regel.omschrijving, regel.ticket = invoer.omschrijving, invoer.ticket
     s.commit()
@@ -439,7 +477,11 @@ def maak_intern_uren_router() -> APIRouter:
         ]}
 
     @router.put("/uren/{regel_id}")
-    def intern_wijzig_uren(regel_id: int, invoer: UrenWijziging, s: Session = Depends(sessie)) -> dict:
+    def intern_wijzig_uren(
+        regel_id: int, invoer: InternUrenWijziging, s: Session = Depends(sessie)
+    ) -> dict:
+        if invoer.project_nummer is not None:
+            invoer.project_id = project_op_nummer(s, invoer.project_nummer).id
         return {"id": _wijzig_uren(s, regel_id, invoer).id}
 
     @router.post("/meerwerk")

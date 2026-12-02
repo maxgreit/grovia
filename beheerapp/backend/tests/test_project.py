@@ -44,10 +44,14 @@ def _boek(c, project_id, minuten, **extra):
 
 
 def test_projectdata_zet_projecten_en_onderdelen(engine):
-    assert zet_projectdata(engine) == {"projecten": 2, "onderdelen": 23}
+    assert zet_projectdata(engine) == {"projecten": 3, "onderdelen": 23}
     assert zet_projectdata(engine) == {"projecten": 0, "onderdelen": 0}
     with Session(engine) as s:
+        p3 = s.query(Project).filter_by(nummer=3).one()
+        assert p3.zichtbaar is False
+        assert p3.basis_minuten == 0
         p2 = s.query(Project).filter_by(nummer=2).one()
+        assert p2.zichtbaar is True
         assert p2.basis_minuten == 39 * 60
         assert p2.uurtarief_cent == 7000
         assert [o.code for o in p2.onderdelen][:2] == ["2.1", "2.2"]
@@ -151,9 +155,13 @@ def test_uren_op_meerwerk_wachten_op_akkoord(c):
     assert p2["geboekt_minuten"] == 120
 
 
-def test_uren_op_meerwerk_alleen_als_meerwerk_akkoord(c):
+def test_uren_op_voorgesteld_meerwerk_wachten_op_akkoord(c):
     p2 = _project(c, 2)
     mw = _meerwerk(c, p2["id"])
+    assert _boek(c, p2["id"], 60, meerwerk_id=mw).status_code == 200
+    p2 = _project(c, 2)
+    assert (p2["geboekt_minuten"], p2["ter_akkoord_minuten"]) == (0, 60)
+    c.post(f"/api/project/meerwerk/{mw}/besluit", json={"akkoord": False}, headers=_h(BERRY))
     assert _boek(c, p2["id"], 60, meerwerk_id=mw).status_code == 409
 
 
@@ -296,3 +304,75 @@ def test_intern_meerwerk_voorstellen_en_uren_lezen_en_wijzigen(c):
     wijziging = {"datum": "2026-12-02", "minuten": 75, "omschrijving": "x en review", "ticket": "GRO-101"}
     assert c.put(f"/api/intern/uren/{regel['id']}", json=wijziging, headers=SLEUTEL).status_code == 200
     assert _project(c, 1)["geboekt_minuten"] == 75
+
+
+
+# --- verborgen projecten en uren verplaatsen ----------------------------------------
+
+
+def _alle_projecten(c, email):
+    return {p["nummer"]: p for p in c.get("/api/project", headers=_h(email)).json()["projecten"]}
+
+
+def test_verborgen_project_alleen_voor_projectbeheer(c):
+    assert set(_alle_projecten(c, LEZER)) == {1, 2}
+    assert set(_alle_projecten(c, BERRY)) == {1, 2}
+    alle = _alle_projecten(c, MAX)
+    assert set(alle) == {1, 2, 3}
+    assert alle[3]["zichtbaar"] is False
+
+
+def test_uren_op_verborgen_project_onzichtbaar_en_buiten_totalen(c):
+    p3 = _alle_projecten(c, MAX)[3]
+    _boek(c, p3["id"], 120, ticket="GRO-126")
+    lezer = c.get("/api/project", headers=_h(LEZER)).json()
+    assert lezer["urenregels"] == []
+    assert lezer["totaal"]["geboekt_minuten"] == 0
+    assert lezer["totaal"]["maximum_minuten"] == 75 * 60
+    eigen = c.get("/api/project", headers=_h(MAX)).json()
+    assert [r["ticket"] for r in eigen["urenregels"]] == ["GRO-126"]
+    assert eigen["totaal"]["geboekt_minuten"] == 0  # totalen = wat Grovia ziet
+
+
+def test_urenregel_naar_ander_project_verplaatsen(c):
+    p2, p3 = _project(c, 2), _alle_projecten(c, MAX)[3]
+    regel = _boek(c, p2["id"], 210, ticket="GRO-126").json()["id"]
+    body = {"datum": "2026-12-02", "minuten": 210, "omschrijving": "Ixly", "ticket": "GRO-126",
+            "project_id": p3["id"]}
+    assert c.put(f"/api/project/uren/{regel}", json=body, headers=_h(MAX)).status_code == 200
+    assert _project(c, 2)["geboekt_minuten"] == 0
+    assert _alle_projecten(c, MAX)[3]["geboekt_minuten"] == 210
+
+
+def test_urenregel_naar_meerwerk_verplaatsen(c):
+    p1 = _project(c, 1)
+    regel = _boek(c, p1["id"], 135, ticket="GRO-101").json()["id"]
+    mw = _meerwerk(c, p1["id"], geschat=315)
+    body = {"datum": "2026-12-01", "minuten": 135, "omschrijving": "Testomgeving", "ticket": "GRO-101",
+            "meerwerk_id": mw}
+    assert c.put(f"/api/project/uren/{regel}", json=body, headers=_h(MAX)).status_code == 200
+    p1 = _project(c, 1)
+    assert (p1["geboekt_minuten"], p1["ter_akkoord_minuten"]) == (0, 135)
+    # terug naar binnen de scope
+    assert c.put(f"/api/project/uren/{regel}", json={**body, "meerwerk_id": None},
+                 headers=_h(MAX)).status_code == 200
+    assert _project(c, 1)["geboekt_minuten"] == 135
+
+
+def test_meerwerk_van_ander_project_geweigerd(c):
+    p1, p2 = _project(c, 1), _project(c, 2)
+    regel = _boek(c, p1["id"], 60).json()["id"]
+    mw = _meerwerk(c, p2["id"])
+    body = {"datum": "2026-12-01", "minuten": 60, "omschrijving": "x", "meerwerk_id": mw}
+    assert c.put(f"/api/project/uren/{regel}", json=body, headers=_h(MAX)).status_code == 422
+
+
+def test_intern_verplaatsen_op_projectnummer(c):
+    c.post("/api/intern/uren", json={"project_nummer": 2, "datum": "2026-12-02", "minuten": 210,
+                                      "omschrijving": "Ixly", "ticket": "GRO-126"}, headers=SLEUTEL)
+    [regel] = c.get("/api/intern/uren", headers=SLEUTEL).json()["urenregels"]
+    body = {"datum": "2026-12-02", "minuten": 210, "omschrijving": "Ixly", "ticket": "GRO-126",
+            "project_nummer": 3}
+    assert c.put(f"/api/intern/uren/{regel['id']}", json=body, headers=SLEUTEL).status_code == 200
+    [regel] = c.get("/api/intern/uren", headers=SLEUTEL).json()["urenregels"]
+    assert regel["project_nummer"] == 3

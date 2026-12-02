@@ -310,6 +310,8 @@ class Project(Base):
     naam: Mapped[str] = mapped_column(String(100), nullable=False)
     basis_minuten: Mapped[int] = mapped_column(Integer, nullable=False)  # het afgesproken maximum
     uurtarief_cent: Mapped[int] = mapped_column(Integer, nullable=False)  # excl. btw
+    # Verborgen projecten (bijv. werk voor een later project) ziet alleen projectbeheer.
+    zichtbaar: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     onderdelen: Mapped[list["ProjectOnderdeel"]] = relationship(order_by="ProjectOnderdeel.volgorde")
     meerwerk: Mapped[list["Meerwerk"]] = relationship(order_by="Meerwerk.id")

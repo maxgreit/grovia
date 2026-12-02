@@ -136,6 +136,8 @@ Menu-item "Project", voor iedereen met een rol: per project de voortgang (onderd
 - **Meerwerk** verhoogt het maximum zodra Grovia het accordeert. Uren op meerwerk tellen pas mee na akkoord van Grovia; uren binnen de scope hebben geen akkoord nodig.
 - **Rechten:** alleen adressen in `GROVIA_PROJECTBEHEER` boeken uren, wijzigen onderdelen en uurtarief, stellen meerwerk voor en registreren facturen. Accorderen kan iedereen met de rol beheerder die níet in projectbeheer staat; zo keurt niemand zijn eigen meerwerk goed.
 - **Wijzigen:** urenregels (behalve geaccordeerde uren op meerwerk) en meerwerk dat nog voorgesteld is, via de knop Wijzigen. Na een besluit van Grovia ligt meerwerk vast.
+- **Verplaatsen:** bij Wijzigen kies je een ander project of meerwerk. Uren op meerwerk (ook op meerwerk dat nog voorgesteld is) staan ter akkoord tot Grovia ze accordeert.
+- **Verborgen project** (`project.zichtbaar = false`, nu project 3 "Overgang Sheet naar Beheer App"): werk voor een later project. Alleen projectbeheer ziet het; het telt niet mee in de totalen.
 - **De agent** (na akkoord van Max, met de interne sleutel): `POST /api/intern/uren` (boeken, met `project_nummer`, `datum`, `minuten` in kwartieren, `omschrijving`, `ticket`), `GET /api/intern/uren` (lijst), `PUT /api/intern/uren/{id}` (corrigeren) en `POST /api/intern/meerwerk` (voorstellen). Accorderen kan alleen Grovia, in de app.
 
 Startdata (projecten, maximum, uurtarief en de scope-onderdelen) eenmalig:

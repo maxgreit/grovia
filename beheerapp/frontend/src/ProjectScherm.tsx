@@ -20,6 +20,7 @@ type Meerwerk = {
 type Project = {
   id: number;
   nummer: number;
+  zichtbaar: boolean;
   naam: string;
   uurtarief_cent: number;
   basis_minuten: number;
@@ -315,13 +316,53 @@ type Actie = (
 type Rechten = Overzicht["rechten"];
 
 function ProjectKaart({ p }: { p: Project }) {
+  if (!p.zichtbaar)
+    return (
+      <div className="projectkaart verborgen">
+        <div className="project-kop">
+          <h2>
+            <span className="stil">{p.nummer}</span> {p.naam}
+            <span
+              className="badge"
+              title="Alleen zichtbaar voor projectbeheer, niet voor Grovia"
+            >
+              verborgen
+            </span>
+          </h2>
+        </div>
+        <div className="minicijfers">
+          <div>
+            <span>Geboekt</span>
+            <b>{uur(p.geboekt_minuten)}</b>
+          </div>
+          <div>
+            <span>Waarde</span>
+            <b>
+              {euro(Math.round((p.geboekt_minuten * p.uurtarief_cent) / 60))}
+            </b>
+          </div>
+        </div>
+        <div className="stil klein">
+          Werk voor een later project. Grovia ziet dit nog niet en het telt niet
+          mee in de totalen.
+        </div>
+      </div>
+    );
   const klaar = p.onderdelen.filter((o) => o.status === "klaar").length;
   const bezig = p.onderdelen.filter((o) => o.status === "bezig").length;
   return (
-    <div className="projectkaart">
+    <div className={`projectkaart ${p.zichtbaar ? "" : "verborgen"}`}>
       <div className="project-kop">
         <h2>
           <span className="stil">{p.nummer}</span> {p.naam}
+          {!p.zichtbaar && (
+            <span
+              className="badge"
+              title="Alleen zichtbaar voor projectbeheer, niet voor Grovia"
+            >
+              verborgen
+            </span>
+          )}
         </h2>
         <span className="stil">{euro(p.uurtarief_cent)}/u</span>
       </div>
@@ -475,6 +516,7 @@ function UrenTab({ data, actie }: { data: Overzicht; actie: Actie }) {
                     <UrenBewerken
                       key={r.id}
                       regel={r}
+                      projecten={data.projecten}
                       sluit={() => setBewerk(null)}
                       actie={actie}
                     />
@@ -799,7 +841,7 @@ function UrenFormulier({
   });
   const project = projecten.find((p) => p.id === Number(f.project_id));
   const meerwerk = (project?.meerwerk ?? []).filter(
-    (m) => m.status === "akkoord" || m.status === "klaar",
+    (m) => m.status !== "afgewezen",
   );
 
   const boek = async (e: FormEvent) => {
@@ -948,10 +990,12 @@ function FactuurFormulier({
 
 function UrenBewerken({
   regel,
+  projecten,
   sluit,
   actie,
 }: {
   regel: Urenregel;
+  projecten: Project[];
   sluit: () => void;
   actie: Actie;
 }) {
@@ -960,7 +1004,12 @@ function UrenBewerken({
     uren: alsUren(regel.minuten),
     omschrijving: regel.omschrijving,
     ticket: regel.ticket ?? "",
+    project_id: regel.project_id,
+    meerwerk_id: regel.meerwerk_id ? String(regel.meerwerk_id) : "",
   });
+  const meerwerk = (
+    projecten.find((p) => p.id === f.project_id)?.meerwerk ?? []
+  ).filter((m) => m.status !== "afgewezen");
   const bewaar = async (e: FormEvent) => {
     e.preventDefault();
     const melding = await actie(`/api/project/uren/${regel.id}`, "PUT", {
@@ -968,6 +1017,8 @@ function UrenBewerken({
       minuten: naarMinuten(f.uren),
       omschrijving: f.omschrijving,
       ticket: f.ticket || null,
+      project_id: f.project_id,
+      meerwerk_id: f.meerwerk_id ? Number(f.meerwerk_id) : null,
     });
     if (!melding) sluit();
   };
@@ -975,6 +1026,34 @@ function UrenBewerken({
     <tr>
       <td colSpan={6}>
         <form className="formulier" onSubmit={bewaar}>
+          <select
+            value={f.project_id}
+            onChange={(e) =>
+              setF({
+                ...f,
+                project_id: Number(e.target.value),
+                meerwerk_id: "",
+              })
+            }
+          >
+            {projecten.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nummer} · {p.naam}
+                {p.zichtbaar ? "" : " (verborgen)"}
+              </option>
+            ))}
+          </select>
+          <select
+            value={f.meerwerk_id}
+            onChange={(e) => setF({ ...f, meerwerk_id: e.target.value })}
+          >
+            <option value="">Binnen de scope</option>
+            {meerwerk.map((m) => (
+              <option key={m.id} value={m.id}>
+                Meerwerk: {m.titel}
+              </option>
+            ))}
+          </select>
           <input
             type="date"
             required

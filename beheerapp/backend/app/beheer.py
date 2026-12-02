@@ -125,6 +125,8 @@ PROJECTEN = {
     ]),
 }
 UURTARIEF_CENT = 7000
+# Werk dat al gedaan is voor een later project; verborgen voor Grovia tot dat project er is.
+VERBORGEN_PROJECTEN = {3: "Overgang Sheet naar Beheer App"}
 
 
 def zet_projectdata(engine: Engine) -> dict:
@@ -148,6 +150,11 @@ def zet_projectdata(engine: Engine) -> dict:
                     sessie.add(ProjectOnderdeel(project_id=project.id, code=code, volgorde=volgorde,
                                                 omschrijving=omschrijving, status="open"))
                     nieuw["onderdelen"] += 1
+        for nummer, naam in VERBORGEN_PROJECTEN.items():
+            if sessie.scalar(select(Project).where(Project.nummer == nummer)) is None:
+                sessie.add(Project(nummer=nummer, naam=naam, basis_minuten=0,
+                                   uurtarief_cent=UURTARIEF_CENT, zichtbaar=False))
+                nieuw["projecten"] += 1
         sessie.commit()
     return nieuw
 
