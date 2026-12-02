@@ -1,0 +1,24 @@
+{
+  "_toelichting": "App-registratie 'Grovia beheerapp' in de externe tenant groviabeheer (c89633cd-5820-4453-91d9-00d9f7e65e45). Aangemaakt met: az rest --method POST --url https://graph.microsoft.com/v1.0/applications --body @app-registratie.json (zonder dit veld). enableIdTokenIssuance moet aan staan: de ingebouwde login van Container Apps gebruikt de hybrid flow (code id_token); anders AADSTS700054.",
+  "displayName": "Grovia beheerapp",
+  "signInAudience": "AzureADMyOrg",
+  "web": {
+    "redirectUris": [
+      "https://grovia-beheer.gentleground-4768c89e.westeurope.azurecontainerapps.io/.auth/login/aad/callback",
+      "https://intern.grovia.nl/.auth/login/aad/callback"
+    ],
+    "implicitGrantSettings": { "enableIdTokenIssuance": true, "enableAccessTokenIssuance": false }
+  },
+  "optionalClaims": { "idToken": [ { "name": "email", "essential": false } ] },
+  "requiredResourceAccess": [
+    {
+      "resourceAppId": "00000003-0000-0000-c000-000000000000",
+      "resourceAccess": [
+        { "id": "37f7f235-527c-4136-accd-4a02d197296e", "type": "Scope", "_naam": "openid" },
+        { "id": "7427e0e9-2fba-42fe-b0c0-848c9e6a8182", "type": "Scope", "_naam": "offline_access" },
+        { "id": "64a6cdd6-aab1-4aaf-94b8-3cc8405e90d0", "type": "Scope", "_naam": "email" },
+        { "id": "14dad69e-099b-42c9-810b-d002981feec1", "type": "Scope", "_naam": "profile" }
+      ]
+    }
+  ]
+}
