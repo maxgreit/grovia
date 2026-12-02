@@ -106,6 +106,27 @@ BEHEERAPP_URL=https://intern.grovia.nl python3 beheerapp/scripts/importeer_ixly_
 
 Het script vraagt de interne sleutel, stuurt ook `naam_kind` mee (tijdelijk bij de score, tot de kind-tabel van GRO-127) en toont alleen aantallen. Opnieuw draaien werkt rijen bij. Verwijder de CSV daarna.
 
+## Domeintabellen (GRO-127)
+
+Ontwerp en besluiten: ADR-025 en `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`. Stap 1 staat (migratie 0004); abonnement, betaling en verrekening volgen na GRO-104.
+
+| Tabel | Sleutel | Wat |
+|---|---|---|
+| `ouder` | `id`; `woo_klant_id` uniek waar gevuld | het betalende account: naam, e-mail, telefoon |
+| `kind` | `id`; FK `ouder_id` | vast profiel: naam, geboortedatum, club, team; `naam_slug` alleen voor de overgang vanuit de Sheet |
+| `academie` | `code` (KA, SU, SVW, MM) | naam, trainingsdag (1–7), tijd, locatie |
+| `tarief` | `id`; uniek (academie, soort, `geldig_vanaf`) | maandbedrag en afdracht in centen, per speler of keeper |
+| `periode` | `id`; `maand` uniek | een kalendermaand van een seizoen; `factureren` nee in de zomerstop |
+| `les` | `id`; uniek (academie, datum) | gepland, gegeven of uitgevallen, met reden |
+
+Startdata (academies en de twaalf maanden van een seizoen, augustus t/m juli; juli en augustus zonder facturatie) zet je eenmalig per seizoen. Het commando overschrijft niets wat er al staat:
+
+```bash
+python -m app.beheer startdata 2627
+```
+
+In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (tijdelijke firewallregel en een Entra-token, net als bij gebruikers). Tarieven vult Grovia zelf in zodra de bedragen vastliggen.
+
 ## Login en rollen
 
 De ingebouwde login van Container Apps zit vóór de app (GRO-118). Inloggen gaat via **Microsoft Entra External ID**:
