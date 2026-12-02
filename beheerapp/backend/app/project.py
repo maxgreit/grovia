@@ -76,6 +76,23 @@ class InternUrenIn(BaseModel):
     ticket: Ticket = None
 
 
+class UrenWijziging(BaseModel):
+    datum: date
+    minuten: Minuten
+    omschrijving: Tekst
+    ticket: Ticket = None
+
+
+class MeerwerkWijziging(BaseModel):
+    titel: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    omschrijving: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=2000)] = None
+    geschat_minuten: Minuten
+
+
+class InternMeerwerkIn(MeerwerkWijziging):
+    project_nummer: int
+
+
 class OnderdeelIn(BaseModel):
     status: Literal["open", "bezig", "klaar"]
 
@@ -263,6 +280,26 @@ def _boek(s: Session, project_id: int, invoer: UrenIn | InternUrenIn) -> Urenreg
     return regel
 
 
+def _wijzig_uren(s: Session, regel_id: int, invoer: UrenWijziging) -> Urenregel:
+    regel = _haal(s, Urenregel, regel_id)
+    if regel.akkoord_status == "akkoord":
+        raise HTTPException(status.HTTP_409_CONFLICT, "geaccordeerde uren blijven staan")
+    regel.datum, regel.minuten = invoer.datum, invoer.minuten
+    regel.omschrijving, regel.ticket = invoer.omschrijving, invoer.ticket
+    s.commit()
+    return regel
+
+
+def _nieuw_meerwerk(s: Session, project_id: int, invoer: MeerwerkWijziging) -> Meerwerk:
+    meerwerk = Meerwerk(
+        project_id=project_id, titel=invoer.titel, omschrijving=invoer.omschrijving,
+        geschat_minuten=invoer.geschat_minuten, status="voorgesteld",
+    )
+    s.add(meerwerk)
+    s.commit()
+    return meerwerk
+
+
 def maak_project_router() -> APIRouter:
     router = APIRouter(prefix="/project")
 
@@ -293,6 +330,10 @@ def maak_project_router() -> APIRouter:
     def boek_uren(invoer: UrenIn, s: Session = Depends(sessie)) -> dict:
         return {"id": _boek(s, invoer.project_id, invoer).id}
 
+    @router.put("/uren/{regel_id}", dependencies=[Depends(vereis_projectbeheer)])
+    def wijzig_uren(regel_id: int, invoer: UrenWijziging, s: Session = Depends(sessie)) -> dict:
+        return {"id": _wijzig_uren(s, regel_id, invoer).id}
+
     @router.delete("/uren/{regel_id}", dependencies=[Depends(vereis_projectbeheer)])
     def verwijder_uren(regel_id: int, s: Session = Depends(sessie)) -> dict:
         regel = _haal(s, Urenregel, regel_id)
@@ -316,11 +357,15 @@ def maak_project_router() -> APIRouter:
     @router.post("/meerwerk", dependencies=[Depends(vereis_projectbeheer)])
     def nieuw_meerwerk(invoer: MeerwerkIn, s: Session = Depends(sessie)) -> dict:
         _haal(s, Project, invoer.project_id)
-        meerwerk = Meerwerk(
-            project_id=invoer.project_id, titel=invoer.titel, omschrijving=invoer.omschrijving,
-            geschat_minuten=invoer.geschat_minuten, status="voorgesteld",
-        )
-        s.add(meerwerk)
+        return {"id": _nieuw_meerwerk(s, invoer.project_id, invoer).id}
+
+    @router.put("/meerwerk/{meerwerk_id}", dependencies=[Depends(vereis_projectbeheer)])
+    def wijzig_meerwerk(meerwerk_id: int, invoer: MeerwerkWijziging, s: Session = Depends(sessie)) -> dict:
+        meerwerk = _haal(s, Meerwerk, meerwerk_id)
+        if meerwerk.status != "voorgesteld":
+            raise HTTPException(status.HTTP_409_CONFLICT, "na een besluit ligt het meerwerk vast")
+        meerwerk.titel, meerwerk.omschrijving = invoer.titel, invoer.omschrijving
+        meerwerk.geschat_minuten = invoer.geschat_minuten
         s.commit()
         return {"id": meerwerk.id}
 
@@ -364,18 +409,42 @@ def maak_project_router() -> APIRouter:
 
 
 def maak_intern_uren_router() -> APIRouter:
-    """Voor de agent: uren boeken na akkoord van Max, met de interne sleutel."""
+    """Voor de agent, na akkoord van Max en met de interne sleutel: uren boeken, inzien en
+    corrigeren, en meerwerk voorstellen. Accorderen blijft voorbehouden aan Grovia in de app."""
     router = APIRouter(prefix="/intern", dependencies=[Depends(vereis_interne_sleutel)])
 
     def sessie(request: Request):
         with request.app.state.sessiefabriek() as s:
             yield s
 
-    @router.post("/uren")
-    def intern_uren(invoer: InternUrenIn, s: Session = Depends(sessie)) -> dict:
-        project = s.scalar(select(Project).where(Project.nummer == invoer.project_nummer))
+    def project_op_nummer(s: Session, nummer: int) -> Project:
+        project = s.scalar(select(Project).where(Project.nummer == nummer))
         if project is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "project niet gevonden")
-        return {"id": _boek(s, project.id, invoer).id}
+        return project
+
+    @router.post("/uren")
+    def intern_uren(invoer: InternUrenIn, s: Session = Depends(sessie)) -> dict:
+        return {"id": _boek(s, project_op_nummer(s, invoer.project_nummer).id, invoer).id}
+
+    @router.get("/uren")
+    def intern_uren_lijst(s: Session = Depends(sessie)) -> dict:
+        nummers = {p.id: p.nummer for p in s.scalars(select(Project))}
+        regels = s.scalars(select(Urenregel).order_by(Urenregel.datum, Urenregel.id))
+        return {"urenregels": [
+            {"id": r.id, "project_nummer": nummers[r.project_id], "meerwerk_id": r.meerwerk_id,
+             "datum": r.datum.isoformat(), "minuten": r.minuten, "omschrijving": r.omschrijving,
+             "ticket": r.ticket, "akkoord_status": r.akkoord_status}
+            for r in regels
+        ]}
+
+    @router.put("/uren/{regel_id}")
+    def intern_wijzig_uren(regel_id: int, invoer: UrenWijziging, s: Session = Depends(sessie)) -> dict:
+        return {"id": _wijzig_uren(s, regel_id, invoer).id}
+
+    @router.post("/meerwerk")
+    def intern_meerwerk(invoer: InternMeerwerkIn, s: Session = Depends(sessie)) -> dict:
+        project = project_op_nummer(s, invoer.project_nummer)
+        return {"id": _nieuw_meerwerk(s, project.id, invoer).id}
 
     return router

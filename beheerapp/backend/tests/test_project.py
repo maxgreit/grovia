@@ -242,3 +242,57 @@ def test_lege_optionele_velden_zoals_de_frontend_ze_stuurt(c):
     antwoord = c.post("/api/project/meerwerk", json={"project_id": p2["id"], "titel": "X",
                       "omschrijving": None, "geschat_minuten": 60}, headers=_h(MAX))
     assert antwoord.status_code == 200
+
+
+# --- wijzigen (vervolg GRO-130) ---------------------------------------------------
+
+
+def test_urenregel_wijzigen(c):
+    p1 = _project(c, 1)
+    regel = _boek(c, p1["id"], 60).json()["id"]
+    body = {"datum": "2026-12-03", "minuten": 90, "omschrijving": "anders", "ticket": "GRO-101"}
+    assert c.put(f"/api/project/uren/{regel}", json=body, headers=_h(BERRY)).status_code == 403
+    assert c.put(f"/api/project/uren/{regel}", json=body, headers=_h(MAX)).status_code == 200
+    [r] = c.get("/api/project", headers=_h(LEZER)).json()["urenregels"]
+    assert (r["datum"], r["minuten"], r["omschrijving"]) == ("2026-12-03", 90, "anders")
+    assert r["ticket"] == "GRO-101"
+    fout = {**body, "minuten": 50}
+    assert c.put(f"/api/project/uren/{regel}", json=fout, headers=_h(MAX)).status_code == 422
+
+
+def test_geaccordeerde_uren_niet_wijzigen(c):
+    p2 = _project(c, 2)
+    mw = _meerwerk(c, p2["id"])
+    c.post(f"/api/project/meerwerk/{mw}/besluit", json={"akkoord": True}, headers=_h(BERRY))
+    regel = _boek(c, p2["id"], 60, meerwerk_id=mw).json()["id"]
+    c.post(f"/api/project/uren/{regel}/besluit", json={"akkoord": True}, headers=_h(BERRY))
+    body = {"datum": "2026-12-03", "minuten": 120, "omschrijving": "meer"}
+    assert c.put(f"/api/project/uren/{regel}", json=body, headers=_h(MAX)).status_code == 409
+
+
+def test_meerwerk_wijzigen_alleen_zolang_voorgesteld(c):
+    mw = _meerwerk(c, _project(c, 2)["id"])
+    body = {"titel": "Nieuwe titel", "omschrijving": "uitleg", "geschat_minuten": 300}
+    assert c.put(f"/api/project/meerwerk/{mw}", json=body, headers=_h(BERRY)).status_code == 403
+    assert c.put(f"/api/project/meerwerk/{mw}", json=body, headers=_h(MAX)).status_code == 200
+    [m] = _project(c, 2)["meerwerk"]
+    assert (m["titel"], m["geschat_minuten"]) == ("Nieuwe titel", 300)
+    c.post(f"/api/project/meerwerk/{mw}/besluit", json={"akkoord": True}, headers=_h(BERRY))
+    assert c.put(f"/api/project/meerwerk/{mw}", json=body, headers=_h(MAX)).status_code == 409
+
+
+def test_intern_meerwerk_voorstellen_en_uren_lezen_en_wijzigen(c):
+    body = {"project_nummer": 2, "titel": "Academies", "omschrijving": "GRO-129", "geschat_minuten": 240}
+    assert c.post("/api/intern/meerwerk", json=body).status_code == 401
+    assert c.post("/api/intern/meerwerk", json=body, headers=SLEUTEL).status_code == 200
+    [m] = _project(c, 2)["meerwerk"]
+    assert m["status"] == "voorgesteld"
+
+    c.post("/api/intern/uren", json={"project_nummer": 1, "datum": "2026-12-02", "minuten": 60,
+                                      "omschrijving": "x", "ticket": "GRO-101"}, headers=SLEUTEL)
+    assert c.get("/api/intern/uren").status_code == 401
+    [regel] = c.get("/api/intern/uren", headers=SLEUTEL).json()["urenregels"]
+    assert (regel["project_nummer"], regel["ticket"], regel["minuten"]) == (1, "GRO-101", 60)
+    wijziging = {"datum": "2026-12-02", "minuten": 75, "omschrijving": "x en review", "ticket": "GRO-101"}
+    assert c.put(f"/api/intern/uren/{regel['id']}", json=wijziging, headers=SLEUTEL).status_code == 200
+    assert _project(c, 1)["geboekt_minuten"] == 75

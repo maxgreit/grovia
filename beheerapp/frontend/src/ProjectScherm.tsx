@@ -93,6 +93,8 @@ function naarMinuten(tekst: string): number {
   return Math.round(Number(t.replace(",", ".")) * 60);
 }
 
+const alsUren = (minuten: number) => String(minuten / 60).replace(".", ",");
+
 async function stuur(
   pad: string,
   methode: string,
@@ -167,6 +169,7 @@ function Balk({ p }: { p: Project }) {
 export default function ProjectScherm() {
   const [data, setData] = useState<Overzicht | null>(null);
   const [fout, setFout] = useState<string | null>(null);
+  const [bewerk, setBewerk] = useState<number | null>(null);
 
   const laad = useCallback(() => {
     fetch("/api/project", { credentials: "same-origin" })
@@ -268,67 +271,93 @@ export default function ProjectScherm() {
             </tr>
           </thead>
           <tbody>
-            {data.urenregels.map((r) => (
-              <tr key={r.id}>
-                <td>{datum(r.datum)}</td>
-                <td>
-                  {naamProject(r.project_id)}
-                  {r.meerwerk_id && (
-                    <small className="stil">
-                      {" "}
-                      · meerwerk: {titelMeerwerk(r.meerwerk_id)}
-                    </small>
-                  )}
-                </td>
-                <td className="tekst">{r.omschrijving}</td>
-                <td>{r.ticket ?? ""}</td>
-                <td className="getal">{uur(r.minuten)}</td>
-                <td>
-                  {r.akkoord_status ? (
-                    <Status s={r.akkoord_status} />
-                  ) : (
-                    <span className="stil">binnen scope</span>
-                  )}
-                </td>
-                <td className="knoppen">
-                  {rechten.akkoorderen &&
-                    r.akkoord_status === "ter_akkoord" && (
-                      <>
-                        <button
-                          className="knop goed"
-                          onClick={() =>
-                            actie(`/api/project/uren/${r.id}/besluit`, "POST", {
-                              akkoord: true,
-                            })
-                          }
-                        >
-                          Akkoord
-                        </button>
-                        <button
-                          className="knop"
-                          onClick={() =>
-                            actie(`/api/project/uren/${r.id}/besluit`, "POST", {
-                              akkoord: false,
-                            })
-                          }
-                        >
-                          Afwijzen
-                        </button>
-                      </>
+            {data.urenregels.map((r) =>
+              bewerk === r.id ? (
+                <UrenBewerken
+                  key={r.id}
+                  regel={r}
+                  sluit={() => setBewerk(null)}
+                  actie={actie}
+                />
+              ) : (
+                <tr key={r.id}>
+                  <td>{datum(r.datum)}</td>
+                  <td>
+                    {naamProject(r.project_id)}
+                    {r.meerwerk_id && (
+                      <small className="stil">
+                        {" "}
+                        · meerwerk: {titelMeerwerk(r.meerwerk_id)}
+                      </small>
                     )}
-                  {rechten.projectbeheer && r.akkoord_status !== "akkoord" && (
-                    <button
-                      className="knop"
-                      onClick={() =>
-                        actie(`/api/project/uren/${r.id}`, "DELETE")
-                      }
-                    >
-                      Verwijderen
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="tekst">{r.omschrijving}</td>
+                  <td>{r.ticket ?? ""}</td>
+                  <td className="getal">{uur(r.minuten)}</td>
+                  <td>
+                    {r.akkoord_status ? (
+                      <Status s={r.akkoord_status} />
+                    ) : (
+                      <span className="stil">binnen scope</span>
+                    )}
+                  </td>
+                  <td className="knoppen">
+                    {rechten.akkoorderen &&
+                      r.akkoord_status === "ter_akkoord" && (
+                        <>
+                          <button
+                            className="knop goed"
+                            onClick={() =>
+                              actie(
+                                `/api/project/uren/${r.id}/besluit`,
+                                "POST",
+                                {
+                                  akkoord: true,
+                                },
+                              )
+                            }
+                          >
+                            Akkoord
+                          </button>
+                          <button
+                            className="knop"
+                            onClick={() =>
+                              actie(
+                                `/api/project/uren/${r.id}/besluit`,
+                                "POST",
+                                {
+                                  akkoord: false,
+                                },
+                              )
+                            }
+                          >
+                            Afwijzen
+                          </button>
+                        </>
+                      )}
+                    {rechten.projectbeheer &&
+                      r.akkoord_status !== "akkoord" && (
+                        <>
+                          <button
+                            className="knop"
+                            onClick={() => setBewerk(r.id)}
+                          >
+                            Wijzigen
+                          </button>
+                          <button
+                            className="knop"
+                            onClick={() =>
+                              actie(`/api/project/uren/${r.id}`, "DELETE")
+                            }
+                          >
+                            Verwijderen
+                          </button>
+                        </>
+                      )}
+                  </td>
+                </tr>
+              ),
+            )}
             {data.urenregels.length === 0 && (
               <tr>
                 <td colSpan={7} className="stil">
@@ -396,6 +425,7 @@ function ProjectBlok({
 }) {
   const klaar = p.onderdelen.filter((o) => o.status === "klaar").length;
   const [nieuw, setNieuw] = useState({ titel: "", omschrijving: "", uren: "" });
+  const [bewerkMw, setBewerkMw] = useState<number | null>(null);
 
   const voegToe = async (e: FormEvent) => {
     e.preventDefault();
@@ -478,57 +508,71 @@ function ProjectBlok({
 
       <h3 className="sub">Meerwerk</h3>
       {p.meerwerk.length === 0 && <p className="stil">Geen meerwerk.</p>}
-      {p.meerwerk.map((m) => (
-        <div key={m.id} className="meerwerk">
-          <div>
-            <div className="sterk">{m.titel}</div>
-            {m.omschrijving && <div className="stil">{m.omschrijving}</div>}
-            <div className="stil">
-              geschat {uur(m.geschat_minuten)} · geboekt{" "}
-              {uur(m.geboekt_minuten)}
-              {m.besloten_door &&
-                ` · ${m.status === "afgewezen" ? "afgewezen" : "akkoord"} door ${m.besloten_door} op ${datum(m.besloten_op)}`}
+      {p.meerwerk.map((m) =>
+        bewerkMw === m.id ? (
+          <MeerwerkBewerken
+            key={m.id}
+            m={m}
+            sluit={() => setBewerkMw(null)}
+            actie={actie}
+          />
+        ) : (
+          <div key={m.id} className="meerwerk">
+            <div>
+              <div className="sterk">{m.titel}</div>
+              {m.omschrijving && <div className="stil">{m.omschrijving}</div>}
+              <div className="stil">
+                geschat {uur(m.geschat_minuten)} · geboekt{" "}
+                {uur(m.geboekt_minuten)}
+                {m.besloten_door &&
+                  ` · ${m.status === "afgewezen" ? "afgewezen" : "akkoord"} door ${m.besloten_door} op ${datum(m.besloten_op)}`}
+              </div>
             </div>
-          </div>
-          <div className="knoppen">
-            <Status s={m.status} />
-            {rechten.akkoorderen && m.status === "voorgesteld" && (
-              <>
-                <button
-                  className="knop goed"
-                  onClick={() =>
-                    actie(`/api/project/meerwerk/${m.id}/besluit`, "POST", {
-                      akkoord: true,
-                    })
-                  }
-                >
-                  Akkoord
+            <div className="knoppen">
+              <Status s={m.status} />
+              {rechten.akkoorderen && m.status === "voorgesteld" && (
+                <>
+                  <button
+                    className="knop goed"
+                    onClick={() =>
+                      actie(`/api/project/meerwerk/${m.id}/besluit`, "POST", {
+                        akkoord: true,
+                      })
+                    }
+                  >
+                    Akkoord
+                  </button>
+                  <button
+                    className="knop"
+                    onClick={() =>
+                      actie(`/api/project/meerwerk/${m.id}/besluit`, "POST", {
+                        akkoord: false,
+                      })
+                    }
+                  >
+                    Afwijzen
+                  </button>
+                </>
+              )}
+              {rechten.projectbeheer && m.status === "voorgesteld" && (
+                <button className="knop" onClick={() => setBewerkMw(m.id)}>
+                  Wijzigen
                 </button>
+              )}
+              {rechten.projectbeheer && m.status === "akkoord" && (
                 <button
                   className="knop"
                   onClick={() =>
-                    actie(`/api/project/meerwerk/${m.id}/besluit`, "POST", {
-                      akkoord: false,
-                    })
+                    actie(`/api/project/meerwerk/${m.id}/klaar`, "PUT")
                   }
                 >
-                  Afwijzen
+                  Klaar
                 </button>
-              </>
-            )}
-            {rechten.projectbeheer && m.status === "akkoord" && (
-              <button
-                className="knop"
-                onClick={() =>
-                  actie(`/api/project/meerwerk/${m.id}/klaar`, "PUT")
-                }
-              >
-                Klaar
-              </button>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        ),
+      )}
       {rechten.projectbeheer && (
         <form className="formulier" onSubmit={voegToe}>
           <input
@@ -719,6 +763,121 @@ function FactuurFormulier({
       </select>
       <button className="knop goed" type="submit">
         Registreren
+      </button>
+    </form>
+  );
+}
+
+function UrenBewerken({
+  regel,
+  sluit,
+  actie,
+}: {
+  regel: Urenregel;
+  sluit: () => void;
+  actie: Actie;
+}) {
+  const [f, setF] = useState({
+    datum: regel.datum,
+    uren: alsUren(regel.minuten),
+    omschrijving: regel.omschrijving,
+    ticket: regel.ticket ?? "",
+  });
+  const bewaar = async (e: FormEvent) => {
+    e.preventDefault();
+    const melding = await actie(`/api/project/uren/${regel.id}`, "PUT", {
+      datum: f.datum,
+      minuten: naarMinuten(f.uren),
+      omschrijving: f.omschrijving,
+      ticket: f.ticket || null,
+    });
+    if (!melding) sluit();
+  };
+  return (
+    <tr>
+      <td colSpan={7}>
+        <form className="formulier" onSubmit={bewaar}>
+          <input
+            type="date"
+            required
+            value={f.datum}
+            onChange={(e) => setF({ ...f, datum: e.target.value })}
+          />
+          <input
+            required
+            className="kort"
+            value={f.uren}
+            onChange={(e) => setF({ ...f, uren: e.target.value })}
+          />
+          <input
+            required
+            value={f.omschrijving}
+            onChange={(e) => setF({ ...f, omschrijving: e.target.value })}
+          />
+          <input
+            className="kort"
+            placeholder="Ticket"
+            value={f.ticket}
+            onChange={(e) => setF({ ...f, ticket: e.target.value })}
+          />
+          <button className="knop goed" type="submit">
+            Opslaan
+          </button>
+          <button className="knop" type="button" onClick={sluit}>
+            Annuleren
+          </button>
+        </form>
+      </td>
+    </tr>
+  );
+}
+
+function MeerwerkBewerken({
+  m,
+  sluit,
+  actie,
+}: {
+  m: Meerwerk;
+  sluit: () => void;
+  actie: Actie;
+}) {
+  const [f, setF] = useState({
+    titel: m.titel,
+    omschrijving: m.omschrijving ?? "",
+    uren: alsUren(m.geschat_minuten),
+  });
+  const bewaar = async (e: FormEvent) => {
+    e.preventDefault();
+    const melding = await actie(`/api/project/meerwerk/${m.id}`, "PUT", {
+      titel: f.titel,
+      omschrijving: f.omschrijving || null,
+      geschat_minuten: naarMinuten(f.uren),
+    });
+    if (!melding) sluit();
+  };
+  return (
+    <form className="formulier meerwerk" onSubmit={bewaar}>
+      <input
+        required
+        value={f.titel}
+        onChange={(e) => setF({ ...f, titel: e.target.value })}
+      />
+      <input
+        placeholder="Toelichting"
+        value={f.omschrijving}
+        onChange={(e) => setF({ ...f, omschrijving: e.target.value })}
+      />
+      <input
+        required
+        className="kort"
+        value={f.uren}
+        onChange={(e) => setF({ ...f, uren: e.target.value })}
+      />
+      <button className="knop goed" type="submit">
+        Opslaan
+      </button>
+      <button className="knop" type="button" onClick={sluit}>
+        Annuleren
       </button>
     </form>
   );
