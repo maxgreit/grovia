@@ -22,6 +22,8 @@ class Instellingen(BaseSettings):
     sql_database: str | None = None
     # Client-ID van de user-assigned managed identity (leeg = system-assigned).
     sql_identiteit_client_id: str | None = None
+    # Alleen voor beheer vanaf een laptop: een Entra-token van de beheerder (az account get-access-token).
+    sql_toegangstoken: SecretStr | None = None
 
     # Sleutel voor machine-naar-machine-aanroepen op /api/intern/*.
     intern_sleutel: SecretStr | None = None
@@ -40,6 +42,8 @@ class Instellingen(BaseSettings):
         if self.omgeving == "productie":
             if self.dev_gebruiker:
                 raise ValueError("GROVIA_DEV_GEBRUIKER mag niet gezet zijn in productie")
+            if self.sql_toegangstoken:
+                raise ValueError("GROVIA_SQL_TOEGANGSTOKEN mag niet gezet zijn in productie")
             if not (self.sql_server and self.sql_database) and not self.database_url:
                 raise ValueError("productie heeft GROVIA_SQL_SERVER en GROVIA_SQL_DATABASE nodig")
             if not self.intern_sleutel or not self.intern_sleutel.get_secret_value():

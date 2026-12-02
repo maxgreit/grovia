@@ -72,6 +72,32 @@ def test_azure_verbinding_krijgt_token_van_de_managed_identity(monkeypatch):
     assert cparams["attrs_before"] == {1256: struct.pack(f"<I{len(verwacht)}s", len(verwacht), verwacht)}
 
 
+def test_meegegeven_token_gaat_voor_de_managed_identity(monkeypatch):
+    """Voor beheer vanaf een laptop: een Entra-token van de beheerder in plaats van de MI."""
+    from app import database
+
+    class GeenMI:
+        def __init__(self, client_id=None):
+            raise AssertionError("managed identity hoort niet gebruikt te worden")
+
+    monkeypatch.setattr(database, "ManagedIdentityCredential", GeenMI)
+    inst = Instellingen(
+        omgeving="ontwikkeling",
+        sql_server="grovia-beheer-sql.database.windows.net",
+        sql_database="grovia-beheer",
+        sql_toegangstoken="xyz",
+    )
+    engine = database.maak_engine(inst)
+    cparams: dict = {}
+    engine.dialect.dispatch.do_connect(engine.dialect, None, [], cparams)
+    assert cparams["attrs_before"] == {1256: database._token_struct("xyz")}
+
+
+def test_toegangstoken_mag_niet_in_productie():
+    with pytest.raises(ValidationError, match="GROVIA_SQL_TOEGANGSTOKEN"):
+        _azure_instellingen(sql_toegangstoken="xyz")
+
+
 def test_health_meldt_database_ok(client):
     antwoord = client.get("/api/health")
     assert antwoord.status_code == 200

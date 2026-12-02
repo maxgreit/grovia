@@ -32,6 +32,19 @@ param internSleutel string
 @description('Staat de ingebouwde login (Entra External ID) aan? Pas dan vertrouwt de app de login-header (GRO-118).')
 param loginActief bool = false
 
+@description('Externe tenant (External ID): tenant-ID.')
+param loginTenantId string = ''
+
+@description('Externe tenant: subdomein, bijv. groviabeheer (van groviabeheer.ciamlogin.com).')
+param loginTenantDomein string = ''
+
+@description('App-registratie "Grovia beheerapp" in de externe tenant: client-ID.')
+param loginClientId string = ''
+
+@description('Client secret van die app-registratie.')
+@secure()
+param loginClientSecret string = ''
+
 @description('Object-ID van de service principal van GitHub Actions; krijgt AcrPush. Leeg = overslaan.')
 param uitrolPrincipalId string = ''
 
@@ -160,7 +173,10 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
         allowInsecure: false
       }
       registries: [ { server: register.properties.loginServer, identity: identiteit.id } ]
-      secrets: [ { name: 'grovia-intern-sleutel', value: internSleutel } ]
+      secrets: concat(
+        [ { name: 'grovia-intern-sleutel', value: internSleutel } ],
+        loginActief ? [ { name: 'microsoft-provider-authentication-secret', value: loginClientSecret } ] : []
+      )
     }
     template: {
       containers: [
@@ -190,6 +206,34 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
       ]
       // Eén replica: migraties draaien bij het starten en hebben geen vergrendeling.
       scale: { minReplicas: 0, maxReplicas: 1 }
+    }
+  }
+}
+
+// --- Ingebouwde login: Entra External ID (GRO-118) ---
+// Alles achter de login, behalve de health-checks en de machine-aanroepen van de Functions.
+resource login 'Microsoft.App/containerApps/authConfigs@2024-03-01' = if (metApp && loginActief) {
+  parent: app
+  name: 'current'
+  properties: {
+    platform: { enabled: true }
+    globalValidation: {
+      unauthenticatedClientAction: 'RedirectToLoginPage'
+      redirectToProvider: 'azureactivedirectory'
+      excludedPaths: [ '/api/health', '/api/leeft', '/api/intern', '/api/intern/*' ]
+    }
+    httpSettings: { requireHttps: true }
+    identityProviders: {
+      azureActiveDirectory: {
+        enabled: true
+        registration: {
+          clientId: loginClientId
+          clientSecretSettingName: 'microsoft-provider-authentication-secret'
+          openIdIssuer: 'https://${loginTenantDomein}.ciamlogin.com/${loginTenantId}/v2.0'
+        }
+        login: { loginParameters: [ 'scope=openid profile email offline_access' ] }
+        validation: { allowedAudiences: [ loginClientId ] }
+      }
     }
   }
 }

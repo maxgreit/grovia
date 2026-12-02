@@ -81,14 +81,29 @@ Allemaal met het voorvoegsel `GROVIA_`:
 
 ## Login en rollen
 
-In Azure zit de ingebouwde login van Container Apps (Entra External ID) vóór de app (GRO-118). Die stuurt de
-gebruiker mee in `X-MS-CLIENT-PRINCIPAL`. De rol (`beheerder` of `lezer`) staat in de tabel `gebruiker`;
-wie niet in die tabel staat of niet actief is, krijgt 403.
+De ingebouwde login van Container Apps zit vóór de app (GRO-118). Inloggen gaat via **Microsoft Entra External ID**:
+een externe tenant **groviabeheer.onmicrosoft.com** (tenant-ID `c89633cd-5820-4453-91d9-00d9f7e65e45`), met de
+app-registratie "Grovia beheerapp" (client-ID `34dff25c-4a0c-44dc-ae73-aadf0a00399d`) en de inlogstroom
+"Grovia beheerapp inloggen": e-mail met wachtwoord, zelf aanmelden mag. MFA (code per e-mail) via de
+voorwaardelijke-toegangsregel "MFA beheerapp" in die tenant.
+
+Iedereen kan een account aanmaken, maar alleen wie in de tabel `gebruiker` staat en actief is, komt erin; de rest
+krijgt 403. De rol is `beheerder` of `lezer`. Uitgezonderd van de login: `/api/health`, `/api/leeft` en
+`/api/intern/*` (die laatste met de eigen sleutel). De app vertrouwt de header `X-MS-CLIENT-PRINCIPAL` alleen als
+`GROVIA_LOGIN_ACTIEF` aan staat.
+
+**Iemand toegang geven** (Azure CLI op de Greit-tenant, Docker draaiend):
 
 ```bash
-python -m app.beheer gebruiker-toevoegen berry@voorbeeld.nl "Berry" beheerder
-python -m app.beheer gebruiker-uitzetten berry@voorbeeld.nl
+beheerapp/scripts/gebruiker-azure.sh berry@voorbeeld.nl "Berry" beheerder
+beheerapp/scripts/gebruiker-azure.sh --uitzetten berry@voorbeeld.nl
 ```
+
+Het script opent de firewall van de SQL-server even voor je eigen IP, zet de gebruiker met je Entra-token en sluit de
+firewall weer. Lokaal: `python -m app.beheer gebruiker-toevoegen …` (zie hierboven).
+
+Het client secret van de app-registratie verloopt op **1 december 2028**; vernieuwen in de externe tenant en opnieuw
+uitrollen met `loginClientSecret`.
 
 ## Uitrollen
 
