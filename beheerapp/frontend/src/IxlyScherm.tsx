@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 type Taak = { naam: string; status: string | null };
 type Aanmelding = {
   order_id: number;
+  naam: string | null;
   school_code: string | null;
   af: boolean;
   afgerond_op: string | null;
@@ -16,6 +17,7 @@ type Score = {
   order_id: number | null;
   seizoen: string | null;
   naam_slug: string | null;
+  naam: string | null;
   bron: string;
   opgehaald_op: string | null;
   levels_voltooid: number | null;
@@ -73,7 +75,11 @@ export default function IxlyScherm() {
   const aanmeldingen = useMemo(
     () =>
       (data?.aanmeldingen ?? []).filter(
-        (a) => !term || String(a.order_id).includes(term) || (a.school_code ?? "").toLowerCase().includes(term),
+        (a) =>
+          !term ||
+          String(a.order_id).includes(term) ||
+          (a.naam ?? "").toLowerCase().includes(term) ||
+          (a.school_code ?? "").toLowerCase().includes(term),
       ),
     [data, term],
   );
@@ -82,6 +88,7 @@ export default function IxlyScherm() {
       (data?.scores ?? []).filter(
         (s) =>
           !term ||
+          (s.naam ?? "").toLowerCase().includes(term) ||
           (s.naam_slug ?? "").includes(term) ||
           String(s.order_id ?? "").includes(term) ||
           (s.seizoen ?? "").includes(term) ||
@@ -136,7 +143,7 @@ export default function IxlyScherm() {
         </div>
         <input
           className="zoek"
-          placeholder={tab === "scores" ? "Zoek op naam, order, seizoen of bron" : "Zoek op order of school"}
+          placeholder={tab === "scores" ? "Zoek op naam, order, seizoen of bron" : "Zoek op naam, order of school"}
           value={zoek}
           onChange={(e) => setZoek(e.target.value)}
         />
@@ -147,7 +154,7 @@ export default function IxlyScherm() {
           <table className="tabel">
             <thead>
               <tr>
-                <th>Kind / order</th>
+                <th>Kind</th>
                 <th>Seizoen</th>
                 <th>Bron</th>
                 {SCHALEN.map(([, kop]) => (
@@ -162,7 +169,10 @@ export default function IxlyScherm() {
             <tbody>
               {scores.map((s) => (
                 <tr key={s.id}>
-                  <td className="sterk">{s.naam_slug ?? `#${s.order_id}`}</td>
+                  <td>
+                    <span className="sterk">{s.naam ?? `#${s.order_id}`}</span>
+                    {s.order_id != null && s.naam && <small className="stil"> #{s.order_id}</small>}
+                  </td>
                   <td>{s.seizoen ?? "—"}</td>
                   <td>
                     <span className={`badge ${s.bron === "api" ? "goed" : ""}`}>{s.bron}</span>
@@ -193,6 +203,7 @@ export default function IxlyScherm() {
           <table className="tabel">
             <thead>
               <tr>
+                <th>Kind</th>
                 <th>Order</th>
                 <th>School</th>
                 <th>Games</th>
@@ -204,7 +215,8 @@ export default function IxlyScherm() {
             <tbody>
               {aanmeldingen.map((a) => (
                 <tr key={a.order_id}>
-                  <td className="sterk">#{a.order_id}</td>
+                  <td className="sterk">{a.naam ?? <span className="stil">onbekend</span>}</td>
+                  <td>#{a.order_id}</td>
                   <td>{a.school_code ?? "—"}</td>
                   <td>
                     {a.taken.map((taak) => (
@@ -225,7 +237,7 @@ export default function IxlyScherm() {
               ))}
               {aanmeldingen.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="stil">
+                  <td colSpan={7} className="stil">
                     Nog geen aanmeldingen gespiegeld. Ze komen binnen vanaf de eerstvolgende aanmelding of statusronde.
                   </td>
                 </tr>

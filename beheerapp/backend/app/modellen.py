@@ -59,6 +59,8 @@ class IxlyKandidaat(Base):
     order_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     candidate_uuid: Mapped[str | None] = mapped_column(String(64))
     school_code: Mapped[str | None] = mapped_column(String(10))
+    # Tijdelijk: de naam zoals ingevuld bij de bestelling. Gaat naar de kind-tabel (GRO-127).
+    naam_kind: Mapped[str | None] = mapped_column(String(200))
     af: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     afgerond_op: Mapped[date | None] = mapped_column(Date)
     aangemaakt_op: Mapped[datetime] = mapped_column(
@@ -115,6 +117,8 @@ class IxlyScore(Base):
     order_id: Mapped[int | None] = mapped_column(Integer)
     seizoen: Mapped[str | None] = mapped_column(String(20))
     naam_slug: Mapped[str | None] = mapped_column(String(200))
+    # Tijdelijk, uit de Sheet-import; gaat naar de kind-tabel (GRO-127).
+    naam_kind: Mapped[str | None] = mapped_column(String(200))
     blocks_planning: Mapped[float | None] = mapped_column(Float)
     blocks_flexibiliteit: Mapped[float | None] = mapped_column(Float)
     rally_prestatie: Mapped[float | None] = mapped_column(Float)

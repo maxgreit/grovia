@@ -281,6 +281,7 @@ def _stuur_kopie(body: dict, candidate_uuid: str, assignments: list) -> None:
             "order_id": body["order_id"],
             "candidate_uuid": candidate_uuid,
             "school_code": body.get("school_code"),
+            "naam_kind": body.get("naam_kind"),
             "taken": [{"naam": a["naam"], "assignment_uuid": a["assignment_uuid"]} for a in assignments],
         })
     except Exception as e:  # noqa: BLE001

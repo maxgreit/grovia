@@ -150,5 +150,6 @@ def test_aanmelding_antwoord_gelijk_als_kopie_faalt(mock_kopie, *_):
         "order_id": 1345,
         "candidate_uuid": "cand-1",
         "school_code": "MM",
+        "naam_kind": "Kind Test",
         "taken": [{"naam": "Blocks Game", "assignment_uuid": "a-blocks"}],
     }

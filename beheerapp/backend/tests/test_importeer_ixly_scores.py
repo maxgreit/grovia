@@ -22,10 +22,10 @@ def _csv(tmp_path, *regels: str, kop: str = KOP) -> Path:
     return pad
 
 
-def test_leest_rijen_zonder_naam_kind(tmp_path):
+def test_leest_rijen_met_naam_kind(tmp_path):
     pad = _csv(tmp_path, '2026-2027,kind-a,Kind A,"4,5",,6,,,,,,,12,,api,2026-08-01')
     [rij] = imp.lees_rijen(pad)
-    assert "naam_kind" not in rij
+    assert rij["naam_kind"] == "Kind A"
     assert rij["seizoen"] == "2026-2027"
     assert rij["naam_slug"] == "kind-a"
     assert rij["blocks_planning"] == "4,5"

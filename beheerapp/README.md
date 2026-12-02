@@ -104,7 +104,7 @@ Resultaten met `fout` (Ixly even onbereikbaar) worden overgeslagen, zodat een st
 BEHEERAPP_URL=https://intern.grovia.nl python3 beheerapp/scripts/importeer_ixly_scores.py ~/Downloads/export.csv
 ```
 
-Het script vraagt de interne sleutel, stuurt `naam_kind` niet mee en toont alleen aantallen. Opnieuw draaien werkt rijen bij. Verwijder de CSV daarna.
+Het script vraagt de interne sleutel, stuurt ook `naam_kind` mee (tijdelijk bij de score, tot de kind-tabel van GRO-127) en toont alleen aantallen. Opnieuw draaien werkt rijen bij. Verwijder de CSV daarna.
 
 ## Login en rollen
 

@@ -72,3 +72,29 @@ def test_overzicht_met_data(client_voorproef):
     assert scores["api"]["schalen"]["blocks_planning"] == 4.04
     assert scores["handmatig"]["naam_slug"] == "kind-a"
     assert scores["handmatig"]["seizoen"] == "2026-2027"
+
+
+def test_overzicht_toont_namen(client_voorproef):
+    c = client_voorproef
+    c.post("/api/intern/ixly/aanmelding", json={**AANMELDING, "naam_kind": "Kind Test"}, headers=SLEUTEL)
+    c.post("/api/intern/ixly/scores", json=SCORES, headers=SLEUTEL)
+    c.post("/api/intern/ixly/scores-import", json={"rijen": [
+        {**RIJ, "naam_kind": "Kind A"},
+        {**RIJ, "naam_slug": "nick-v-dalen"},
+    ]}, headers=SLEUTEL)
+
+    data = c.get("/api/ixly/overzicht", headers=principal_header(MAX)).json()
+    assert data["aanmeldingen"][0]["naam"] == "Kind Test"
+    namen = {(s["order_id"], s["naam_slug"]): s["naam"] for s in data["scores"]}
+    assert namen[(1345, None)] == "Kind Test"            # API-score: naam van de aanmelding
+    assert namen[(None, "kind-a")] == "Kind A"           # import: naam uit de Sheet
+    assert namen[(None, "nick-v-dalen")] == "Nick v Dalen"  # geen naam: nette slug
+
+
+def test_naam_uit_slug():
+    from app.ixly import naam_uit_slug
+
+    assert naam_uit_slug("thomas-mulder") == "Thomas Mulder"
+    assert naam_uit_slug("julian-van-der-stap") == "Julian van der Stap"
+    assert naam_uit_slug("van-dijk") == "Van Dijk"
+    assert naam_uit_slug(None) is None

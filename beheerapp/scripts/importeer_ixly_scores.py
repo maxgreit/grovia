@@ -11,7 +11,7 @@ Gebruik (alleen de standaardbibliotheek, geen venv nodig):
     3. python3 beheerapp/scripts/importeer_ixly_scores.py ~/Downloads/<export>.csv
     4. Verwijder de CSV daarna.
 
-Het script stuurt seizoen, naam-slug, scores, bron en datum; naam_kind gaat niet mee.
+Het script stuurt seizoen, naam-slug, naam, scores, bron en datum.
 Rijen zonder enige score (plaatshouders) slaat het over.
 Het toont alleen aantallen. Nogmaals draaien kan: rijen worden bijgewerkt op seizoen en
 naam-slug, niet dubbel aangemaakt.
@@ -28,6 +28,7 @@ from pathlib import Path
 KOLOMMEN = (
     "seizoen",
     "naam_slug",
+    "naam_kind",
     "blocks_planning",
     "blocks_flexibiliteit",
     "rally_prestatie",
@@ -59,7 +60,8 @@ def lees_rijen(pad: Path) -> list[dict]:
         rijen = []
         for ruw in lezer:
             rij = {k: (ruw.get(k) or "").strip() for k in KOLOMMEN if k in ruw}
-            heeft_score = any(rij.get(k) for k in KOLOMMEN if k not in (*VERPLICHT, "bron", "opgehaald_op"))
+            niet_score = (*VERPLICHT, "naam_kind", "bron", "opgehaald_op")
+            heeft_score = any(rij.get(k) for k in KOLOMMEN if k not in niet_score)
             # Een rij zonder enige score is een plaatshouder in de Sheet; die importeren we niet.
             if all(rij.get(k) for k in VERPLICHT) and heeft_score:
                 rijen.append(rij)
