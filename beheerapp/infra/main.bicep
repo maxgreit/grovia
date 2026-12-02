@@ -51,6 +51,12 @@ param loginClientSecret string = ''
 @description('Object-ID van de service principal van GitHub Actions; krijgt AcrPush. Leeg = overslaan.')
 param uitrolPrincipalId string = ''
 
+@description('Uur (0-23, Amsterdamse tijd) vanaf wanneer één replica warm blijft; -1 = altijd naar 0 schalen.')
+param wakkerVan int = -1
+
+@description('Uur (0-23) tot wanneer die replica warm blijft.')
+param wakkerTot int = 22
+
 var achtervoegsel = uniqueString(resourceGroup().id)
 var tags = { project: 'grovia-beheerapp', adr: 'ADR-024' }
 
@@ -215,7 +221,32 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
         }
       ]
       // Eén replica: migraties draaien bij het starten en hebben geen vergrendeling.
-      scale: { minReplicas: 0, maxReplicas: 1 }
+      // Overdag (wakkerVan-wakkerTot, Amsterdamse tijd) houdt een cron-regel één replica warm,
+      // zodat een kopie van de Functions geen koude start treft. Een eigen regel vervangt de
+      // standaard HTTP-regel, dus die staat er expliciet bij: 's nachts start een verzoek de app.
+      scale: {
+        minReplicas: 0
+        maxReplicas: 1
+        rules: concat(
+          [
+            { name: 'http', http: { metadata: { concurrentRequests: '10' } } }
+          ],
+          wakkerVan < 0 ? [] : [
+            {
+              name: 'overdag-warm'
+              custom: {
+                type: 'cron'
+                metadata: {
+                  timezone: 'Europe/Amsterdam'
+                  start: '0 ${wakkerVan} * * *'
+                  end: '0 ${wakkerTot} * * *'
+                  desiredReplicas: '1'
+                }
+              }
+            }
+          ]
+        )
+      }
     }
   }
 }
