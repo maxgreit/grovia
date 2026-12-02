@@ -50,3 +50,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `beheerapp/backend/app/ixly.py`, `grovia_shared/beheerapp.py`, `ixly-*/__init__.py`, `.github/workflows/deploy.yml`
 **Commit:** branch `GRO-126`
 **Voorgestelde plek:** ARCHITECTURE, onderdeel "Beheerapp" (datastroom Functions → beheerapp) en bij de drie Ixly-functions een regel over de kopie.
+
+## 2026-12-02 — GRO-127 — voorstel-abonnementen (realisatie.html, index.html)
+
+**Wat:** Max besloot op 2 december dat abonnementen **per kalendermaand** factureren, niet per 4 weken. De realisatiepagina noemt nog "periode 4 weken per seizoen", "Financieel per periode van 4 weken" en "Bedrag per 4 weken"; het ontwerp van de domeintabellen gaat uit van maanden.
+**Code:** `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`
+**Commit:** branch `GRO-128`
+**Voorgestelde plek:** realisatie.html §2 (periode), §3 (Financieel) en §8 (open punten); eventueel een ADR bij de implementatie van GRO-127.

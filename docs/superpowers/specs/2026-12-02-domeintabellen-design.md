@@ -2,7 +2,7 @@
 
 **Datum:** 2026-12-02 · **Ticket:** GRO-127 (B: eerst dit plan) · **Na:** GRO-104, GRO-116 · **Classificatie:** Architectural
 
-> Concept vóór GRO-104. De kern (kind, ouder, academie, periode, les) hangt niet af van de betaalstroom. Wat daar wel van afhangt, staat apart onder *Open tot GRO-104*. Er is nog geen migratie geschreven.
+> Concept vóór GRO-104. De kern (kind, ouder, academie, periode, les) hangt niet af van de betaalstroom. Wat daar wel van afhangt, staat apart onder *Open tot GRO-104*. Er is nog geen migratie geschreven. Max besliste V1–V4 op 2 december (zie *Besluiten*).
 
 ## Probleem
 
@@ -36,10 +36,10 @@ Een kind heeft één ouder (het account dat betaalt). Een tweede ouder met inzag
 |---|---|---|
 | `academie` | `code` (KA, SU, SVW, MM), `naam`, `trainingsdag` (1–7), `trainingstijd` (TIME), `locatie`, `actief` | PK `code` |
 | `tarief` | `id`, `academie_code`, `soort` (speler, keeper), `bedrag_cent`, `afdracht_cent`, `geldig_vanaf` (DATE) | PK `id`; FK `academie_code`; uniek (`academie_code`, `soort`, `geldig_vanaf`) |
-| `periode` | `id`, `seizoen` ('2627'), `nummer`, `van`, `tot`, `factureren` (bit; nee in zomer en vakanties) | PK `id`; uniek (`seizoen`, `nummer`) |
+| `periode` | `id`, `seizoen` ('2627'), `maand` (eerste dag van de kalendermaand, DATE), `factureren` (bit; nee in de zomerstop) | PK `id`; uniek `maand`; index `seizoen` |
 | `les` | `id`, `academie_code`, `datum`, `status` (gepland, gegeven, uitgevallen), `reden_uitval`, `periode_id` | PK `id`; FK's; uniek (`academie_code`, `datum`) |
 
-Tarieven staan in een eigen tabel met `geldig_vanaf`, zodat een prijswijziging de historie niet herschrijft.
+Tarieven staan in een eigen tabel met `geldig_vanaf`, zodat een prijswijziging de historie niet herschrijft. `bedrag_cent` is het **maandbedrag** (V1). Een periode is een kalendermaand: daarop rekent Financieel de afdracht af en daaraan hangen de lessen.
 
 **Abonnement en geld**
 
@@ -77,46 +77,25 @@ Deze velden en regels hangen af van hoe Subscriptions en Mollie samen werken. Ze
 1. **Statussen van `abonnement`** — Subscriptions kent `pending`, `active`, `on-hold`, `pending-cancel`, `cancelled`, `expired`. Spiegelen we die letterlijk, of vertalen we ze naar Nederlands (actief, gepauzeerd, opgezegd, …)? Voorstel: letterlijk opslaan, vertalen in de app.
 2. **Statussen van `betaling`** — de WooCommerce-orderstatus van de verlengingsorder, de Mollie-status, of allebei?
 3. **Mandaat** — hoort het Mollie-mandaat bij de ouder of per abonnement? Per kind een eigen incasso (realisatie §4) wijst op per abonnement; dan komt `mollie_mandaat_id` op `abonnement`.
-4. **Periode versus factuurmoment** — betaalt een abonnement per 4 weken (periode) of per maand (GRO-107: "maandbedrag")? Dat bepaalt of `betaling.periode_id` verplicht is.
+4. ~~Periode versus factuurmoment~~ — besloten: per kalendermaand (V1). `betaling.periode_id` is verplicht. Nog open bij GRO-104: valt de incasso op een vaste dag per maand of op de startdatum van het abonnement (Subscriptions synchroniseert verlengingen alleen met de instelling "Synchronise renewals").
 5. **Korting bij uitval** — verrekenen we op de eerstvolgende verlenging (korting op de order) of met een terugbetaling? Dat bepaalt of `verrekening.betaling_id` naar de volgende of de vorige betaling wijst.
 
-### Vragen (één ronde)
+### Besluiten (Max, 2 december)
 
-```
-V1. [Facturatieritme]
-Vraag: betaalt een abonnement per 4 weken of per kalendermaand?
-Waarom het ertoe doet: bepaalt periode, betaalmoment en verrekening (open punt 4).
-Mijn voorstel: per 4 weken, gelijk aan de periodes in de realisatie; de "maandbedrag"-term in GRO-107 aanpassen.
-Als je niets zegt: per 4 weken, betaling.periode_id verplicht.
-
-V2. [Eigen id of WooCommerce-id als sleutel]
-Vraag: akkoord met een eigen id per tabel en WooCommerce-ID's als uniek koppelveld?
-Waarom het ertoe doet: wijkt af van de realisatiepagina; maakt import en handmatige rijen mogelijk.
-Mijn voorstel: ja.
-Als je niets zegt: eigen id.
-
-V3. [Eén of twee ouders]
-Vraag: is één ouder per kind (het betalende account) genoeg voor nu?
-Waarom het ertoe doet: een tweede ouder vraagt een koppeltabel en rechten in mijn account.
-Mijn voorstel: één ouder; een tweede later via een koppeltabel ouder_kind.
-Als je niets zegt: één ouder.
-
-V4. [Statussen]
-Vraag: statussen van Subscriptions letterlijk opslaan en in de app vertalen?
-Waarom het ertoe doet: letterlijk maakt de sync simpel en eerlijk; vertalen in de database maakt SQL leesbaarder.
-Mijn voorstel: letterlijk opslaan.
-Als je niets zegt: letterlijk.
-```
+- **V1 · Facturatieritme:** per kalendermaand. Een periode is een maand; het tarief is een maandbedrag; de zomerstop is een maand met `factureren = nee`. De realisatiepagina en het voorstel noemen nog "per 4 weken"; die tekst is verouderd (doc-signal).
+- **V2 · Sleutels:** eigen `id` per tabel; WooCommerce-ID's zijn unieke koppelvelden.
+- **V3 · Ouders:** één ouder per kind (het betalende account). Een tweede ouder later via een koppeltabel `ouder_kind`.
+- **V4 · Statussen:** letterlijk uit Subscriptions opslaan (`active`, `on-hold`, …) en in de app vertalen.
 
 ## Plan (na GRO-104)
 
 1. Migratie `0003_basis_domein`: `academie`, `tarief`, `periode`, `les`, `ouder`, `kind`. Test-first: modeltest, migratie omhoog en omlaag tegen SQLite en SQL Server, `compare_metadata` leeg.
 2. Migratie `0004_abonnement`: `abonnement`, `abonnement_gebeurtenis`, `betaling`, `verrekening`, met de statussen uit GRO-104.
 3. Migratie `0005_ixly_koppeling`: `kind_id` op `ixly_kandidaat` en `ixly_score` (nullable FK).
-4. Startdata (seed) voor `academie` en `periode` 2026-2027 via een beheer-commando, niet in de migratie, zodat ze per omgeving kunnen verschillen.
+4. Startdata (seed) voor `academie` en de maanden van `periode` 2026-2027 via een beheer-commando, niet in de migratie, zodat ze per omgeving kunnen verschillen.
 5. Schemabeschrijving in `beheerapp/README.md` en ADR-025 (sleutels, geld in centen, statussen).
 
-Geschat: M (1 dag), waarvan stap 2 de meeste tijd kost.
+Geschat: M (1 dag), waarvan stap 2 de meeste tijd kost. Stap 1 kan al vóór GRO-104; stap 2 wacht op de spike.
 
 ## Consequenties
 
@@ -131,9 +110,9 @@ Geschat: M (1 dag), waarvan stap 2 de meeste tijd kost.
 
 ## Aannames en defaults
 
-- Eigen `id` per tabel; WooCommerce-ID's uniek waar gevuld (V2).
+- Eigen `id` per tabel; WooCommerce-ID's uniek waar gevuld (V2, besloten).
 - Geld in centen; datums als DATE/DATETIME in UTC.
-- Eén ouder per kind (V3).
-- Facturatie per periode van 4 weken (V1), nog te bevestigen met Grovia.
-- Statussen letterlijk uit Subscriptions (V4).
+- Eén ouder per kind (V3, besloten).
+- Facturatie per kalendermaand (V1, besloten); welke maanden in de zomerstop vallen, bepaalt Grovia per academie (GRO-122).
+- Statussen letterlijk uit Subscriptions (V4, besloten).
 - `naam_slug` op `kind` alleen voor de overgang vanuit de Sheet; geen sleutel.
