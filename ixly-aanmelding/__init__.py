@@ -43,7 +43,7 @@ import azure.functions as func
 import requests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from grovia_shared import grovia_mail
+from grovia_shared import beheerapp, grovia_mail
 
 
 IXLY_BASE_URL          = os.environ.get("IXLY_BASE_URL", "")
@@ -274,6 +274,19 @@ def _bewaar_ixly_taken(order_id: str, assignments: list) -> None:
         logging.error(f"Kon _grovia_ixly_taken niet bewaren voor order {order_id}: {e}")
 
 
+def _stuur_kopie(body: dict, candidate_uuid: str, assignments: list) -> None:
+    """Kopie naar de beheerapp (GRO-126), best effort: mag de aanmelding nooit blokkeren."""
+    try:
+        beheerapp.stuur_kopie("aanmelding", {
+            "order_id": body["order_id"],
+            "candidate_uuid": candidate_uuid,
+            "school_code": body.get("school_code"),
+            "taken": [{"naam": a["naam"], "assignment_uuid": a["assignment_uuid"]} for a in assignments],
+        })
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"Kopie naar beheerapp niet verstuurd: {type(e).__name__}")
+
+
 # ── Handler ───────────────────────────────────────────────────────────────────
 
 def main(req: func.HttpRequest) -> func.HttpResponse:
@@ -301,6 +314,7 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
         assignments = _maak_assignments_aan_met_guard(token, candidate_uuid)
 
         _bewaar_ixly_taken(str(body["order_id"]), assignments)
+        _stuur_kopie(body, candidate_uuid, assignments)
 
         # Let op: dit is de voornaam van de ouder (billing), niet van het kind -- naam_kind
         # is een vrij ingetypt veld en kan niet betrouwbaar in voor-/achternaam gesplitst

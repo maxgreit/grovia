@@ -42,7 +42,7 @@ import azure.functions as func
 import requests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from grovia_shared import ixly_api
+from grovia_shared import beheerapp, ixly_api
 
 # Bovengrens per aanroep, zodat één verzoek de function niet laat aflopen. Zelfde
 # waarde als MAX_ORDERS_PER_AANROEP in ixly-status.
@@ -163,6 +163,12 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
             }
 
     logging.info(f"Scores opgehaald voor {len(resultaten)} deelnemers.")
+    try:
+        if resultaten:
+            # Kopie naar de beheerapp (GRO-126), best effort.
+            beheerapp.stuur_kopie("scores", {"resultaten": resultaten})
+    except Exception as e:  # noqa: BLE001 -- de kopie mag het antwoord nooit veranderen
+        logging.warning(f"Kopie naar beheerapp niet verstuurd: {type(e).__name__}")
     return func.HttpResponse(
         json.dumps({"resultaten": resultaten}),
         mimetype="application/json",

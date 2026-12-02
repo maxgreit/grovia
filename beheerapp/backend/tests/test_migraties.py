@@ -32,9 +32,10 @@ def test_upgrade_en_downgrade(url):
     config = _config(url)
     command.upgrade(config, "head")
     tabellen = set(inspect(create_engine(url)).get_table_names())
-    assert "gebruiker" in tabellen
+    assert {"gebruiker", "ixly_kandidaat", "ixly_taak", "ixly_score"} <= tabellen
     command.downgrade(config, "base")
-    assert "gebruiker" not in set(inspect(create_engine(url)).get_table_names())
+    over = set(inspect(create_engine(url)).get_table_names()) - {"alembic_version"}
+    assert over == set()
 
 
 def test_schema_klopt_met_modellen(url):

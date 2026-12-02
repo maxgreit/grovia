@@ -42,7 +42,8 @@ Eerst spiegelen: de Sheet blijft de bron voor de teamindeling, de database krijg
 - **Tabellen:** `ixly_kandidaat` (order-ID als sleutel, Ixly candidate-uuid, schoolcode, aangemaakt op), `ixly_taak` (assignment-uuid als sleutel, order-ID, taaknaam, afgerond, afgerond op) en `ixly_score` (order-ID, seizoen, naam-slug, de negen genormeerde schalen, levels voltooid en perfect, bron `api`/`handmatig`/`import`, opgehaald op). Seizoen en naam-slug kent alleen de Sheet; die blijven leeg bij het spiegelen en komen mee bij de import.
 - **Schrijven:** de Functions `ixly-aanmelding`, `ixly-status` en `ixly-scores` sturen na hun eigen werk een `POST` naar `/api/intern/ixly/...` van de beheerapp. Dat is **best effort**: mislukt het, dan logt de Function een waarschuwing en geeft hij hetzelfde antwoord als nu. De live keten verandert dus niet.
 - **Upsert:** de endpoints zijn idempotent (op order-ID of assignment-uuid), zodat dubbele aanroepen geen dubbele rijen geven.
-- **Historie:** een importscript (`beheerapp/scripts/importeer_ixly_scores.py`) leest een CSV-export van het tabblad "Ixly Scores". Max draait het zelf; de klantdata komt niet in de repo of in de sessie.
+- **Status zonder aanmelding:** een statusupdate voor een order die nog niet gespiegeld is, maakt de kandidaat- en taakrijen alsnog aan (zonder candidate-uuid en schoolcode). Zo komen ook orders van vóór het spiegelen in de database.
+- **Historie:** een importscript (`beheerapp/scripts/importeer_ixly_scores.py`) leest een CSV-export van het tabblad "Ixly Scores". Max draait het zelf; de klantdata komt niet in de repo of in de sessie. De kolom `naam_kind` gaat niet mee: de naam-slug is genoeg als sleutel.
 
 ### Wat er nog níet in komt
 
@@ -51,7 +52,7 @@ Kinderen, ouders, abonnementen, lessen, verrekeningen en betalingen (wachten op 
 ## Consequenties
 
 - **Kosten per maand (schatting):** Azure SQL Basic ± € 4,50, ACR Basic ± € 4,60, Container Apps (consumption) binnen het gratis maandtegoed ± € 0, Log Analytics binnen de gratis 5 GB ± € 0. Samen ± € 9 à 10 per maand. Entra External ID is gratis tot 50.000 actieve gebruikers per maand.
-- **Koude start:** met minimaal 0 replica's duurt de eerste aanvraag na stilte enkele seconden. Webhooks (GRO-117) kunnen daar tegen; anders minimaal 1 replica (± € 10 à 15 per maand extra).
+- **Koude start:** met minimaal 0 replica's duurt de eerste aanvraag na stilte enkele seconden. Daarom houdt een cron-regel van 06:00 tot 23:00 (Amsterdamse tijd) één replica warm (± € 3,50 per maand bij 0,25 vCPU en 0,5 GB, na het gratis tegoed en tegen het tarief voor een stilstaande replica; hooguit ± € 10 als alles als actief telt). 's Nachts schaalt de app naar 0. Besloten door Max op 2 december.
 - **Basic is klein** (5 DTU, 2 GB). Ruim genoeg voor enkele duizenden kinderen en jaren aan betalingen; opschalen naar S0 kan zonder migratie.
 - **Twee plekken voor Ixly-data** zolang de Sheet bron is. Pas als de teamindeling uit de database leest, kan de Sheet-kant weg; dat is een eigen besluit.
 
