@@ -51,7 +51,9 @@ def test_bekende_gebruiker_ziet_zichzelf(client, voeg_gebruiker_toe):
     voeg_gebruiker_toe("max@voorbeeld.nl", "beheerder")
     antwoord = client.get("/api/ik", headers=principal_header("max@voorbeeld.nl"))
     assert antwoord.status_code == 200
-    assert antwoord.json() == {"email": "max@voorbeeld.nl", "naam": "max", "rol": "beheerder"}
+    assert antwoord.json() == {
+        "email": "max@voorbeeld.nl", "naam": "max", "rol": "beheerder", "voorproef": False,
+    }
 
 
 def test_onbekende_gebruiker_403(client):

@@ -37,6 +37,14 @@ class Instellingen(BaseSettings):
 
     frontend_map: Path = _STANDAARD_FRONTEND
 
+    # Onderdelen die nog niet voor iedereen zichtbaar zijn (bijv. het Ixly-overzicht, GRO-128):
+    # komma-gescheiden e-mailadressen die ze wel zien.
+    voorproef_gebruikers: str = ""
+
+    @property
+    def voorproef_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.voorproef_gebruikers.split(",") if e.strip()}
+
     @model_validator(mode="after")
     def _controleer(self) -> "Instellingen":
         if self.omgeving == "productie":

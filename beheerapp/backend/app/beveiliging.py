@@ -63,6 +63,17 @@ def huidige_gebruiker(
     return gebruiker
 
 
+def heeft_voorproef(request: Request, gebruiker: Gebruiker) -> bool:
+    return gebruiker.email in request.app.state.instellingen.voorproef_emails
+
+
+def vereis_voorproef(request: Request, gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> Gebruiker:
+    """Voor onderdelen in voorproef: wie er niet op de lijst staat, krijgt 404 (het bestaat niet)."""
+    if not heeft_voorproef(request, gebruiker):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return gebruiker
+
+
 def vereis_rol(minimaal: str):
     """Dependency-fabriek: de gebruiker moet minstens deze rol hebben."""
     if minimaal not in _RANG:

@@ -57,6 +57,9 @@ param wakkerVan int = -1
 @description('Uur (0-23) tot wanneer die replica warm blijft.')
 param wakkerTot int = 22
 
+@description('E-mailadressen (komma-gescheiden) die onderdelen in voorproef zien, zoals het Ixly-overzicht (GRO-128).')
+param voorproefGebruikers string = ''
+
 var achtervoegsel = uniqueString(resourceGroup().id)
 var tags = { project: 'grovia-beheerapp', adr: 'ADR-024' }
 
@@ -207,6 +210,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
             { name: 'GROVIA_SQL_IDENTITEIT_CLIENT_ID', value: identiteit.properties.clientId }
             { name: 'GROVIA_INTERN_SLEUTEL', secretRef: 'grovia-intern-sleutel' }
             { name: 'GROVIA_LOGIN_ACTIEF', value: string(loginActief) }
+            { name: 'GROVIA_VOORPROEF_GEBRUIKERS', value: voorproefGebruikers }
           ]
           probes: [
             {

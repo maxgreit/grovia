@@ -7,10 +7,10 @@ from fastapi.responses import FileResponse
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import sessionmaker
 
-from .beveiliging import huidige_gebruiker, vereis_interne_sleutel
+from .beveiliging import heeft_voorproef, huidige_gebruiker, vereis_interne_sleutel
 from .database import maak_engine
 from .instellingen import Instellingen, haal_instellingen
-from .ixly import maak_ixly_router
+from .ixly import maak_ixly_overzicht_router, maak_ixly_router
 from .modellen import Gebruiker
 
 log = logging.getLogger("grovia.beheerapp")
@@ -36,14 +36,20 @@ def _api_router() -> APIRouter:
         return {"status": "ok", "database": database}
 
     @api.get("/ik")
-    def ik(gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> dict:
-        return {"email": gebruiker.email, "naam": gebruiker.naam, "rol": gebruiker.rol}
+    def ik(request: Request, gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> dict:
+        return {
+            "email": gebruiker.email,
+            "naam": gebruiker.naam,
+            "rol": gebruiker.rol,
+            "voorproef": heeft_voorproef(request, gebruiker),
+        }
 
     @api.get("/intern/ping", dependencies=[Depends(vereis_interne_sleutel)])
     def intern_ping() -> dict:
         return {"status": "ok"}
 
     api.include_router(maak_ixly_router())
+    api.include_router(maak_ixly_overzicht_router())
     return api
 
 

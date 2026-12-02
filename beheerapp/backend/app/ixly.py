@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .beveiliging import vereis_interne_sleutel
+from .beveiliging import vereis_interne_sleutel, vereis_voorproef
 from .modellen import IXLY_BRONNEN, IXLY_SCHALEN, IxlyKandidaat, IxlyScore, IxlyTaak
 
 log = logging.getLogger("grovia.beheerapp.ixly")
@@ -349,3 +349,64 @@ def maak_ixly_router() -> APIRouter:
 
     return router
 
+
+
+def maak_ixly_overzicht_router() -> APIRouter:
+    """Alleen-lezen overzicht voor het scherm "Ixly" (GRO-128), voorlopig alleen in voorproef."""
+    router = APIRouter(prefix="/ixly", dependencies=[Depends(vereis_voorproef)])
+
+    def sessie(request: Request):
+        with request.app.state.sessiefabriek() as s:
+            yield s
+
+    @router.get("/overzicht")
+    def overzicht(s: Session = Depends(sessie)) -> dict:
+        kandidaten = list(s.scalars(select(IxlyKandidaat).order_by(IxlyKandidaat.order_id.desc())))
+        taken_per_order: dict[int, list[IxlyTaak]] = {}
+        for taak in s.scalars(select(IxlyTaak).order_by(IxlyTaak.naam)):
+            taken_per_order.setdefault(taak.order_id, []).append(taak)
+        scores = list(s.scalars(select(IxlyScore).order_by(IxlyScore.opgehaald_op.desc())))
+        orders_met_score = {sc.order_id for sc in scores if sc.order_id is not None}
+
+        per_bron: dict[str, int] = {}
+        for sc in scores:
+            per_bron[sc.bron] = per_bron.get(sc.bron, 0) + 1
+
+        return {
+            "tellingen": {
+                "aanmeldingen": len(kandidaten),
+                "af": sum(1 for k in kandidaten if k.af),
+                "scores": len(scores),
+                "scores_per_bron": per_bron,
+            },
+            "aanmeldingen": [
+                {
+                    "order_id": k.order_id,
+                    "school_code": k.school_code,
+                    "af": k.af,
+                    "afgerond_op": k.afgerond_op.isoformat() if k.afgerond_op else None,
+                    "aangemaakt_op": k.aangemaakt_op.isoformat() if k.aangemaakt_op else None,
+                    "heeft_score": k.order_id in orders_met_score,
+                    "taken": [
+                        {"naam": t.naam, "status": t.status} for t in taken_per_order.get(k.order_id, [])
+                    ],
+                }
+                for k in kandidaten
+            ],
+            "scores": [
+                {
+                    "id": sc.id,
+                    "order_id": sc.order_id,
+                    "seizoen": sc.seizoen,
+                    "naam_slug": sc.naam_slug,
+                    "bron": sc.bron,
+                    "opgehaald_op": sc.opgehaald_op.date().isoformat() if sc.opgehaald_op else None,
+                    "levels_voltooid": sc.levels_voltooid,
+                    "levels_perfect": sc.levels_perfect,
+                    "schalen": {kolom: getattr(sc, kolom) for kolom in IXLY_SCHALEN},
+                }
+                for sc in scores
+            ],
+        }
+
+    return router
