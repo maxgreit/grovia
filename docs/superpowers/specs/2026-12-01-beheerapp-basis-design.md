@@ -43,7 +43,7 @@ Eerst spiegelen: de Sheet blijft de bron voor de teamindeling, de database krijg
 - **Schrijven:** de Functions `ixly-aanmelding`, `ixly-status` en `ixly-scores` sturen na hun eigen werk een `POST` naar `/api/intern/ixly/...` van de beheerapp. Dat is **best effort**: mislukt het, dan logt de Function een waarschuwing en geeft hij hetzelfde antwoord als nu. De live keten verandert dus niet.
 - **Upsert:** de endpoints zijn idempotent (op order-ID of assignment-uuid), zodat dubbele aanroepen geen dubbele rijen geven.
 - **Status zonder aanmelding:** een statusupdate voor een order die nog niet gespiegeld is, maakt de kandidaat- en taakrijen alsnog aan (zonder candidate-uuid en schoolcode). Zo komen ook orders van vóór het spiegelen in de database.
-- **Historie:** een importscript (`beheerapp/scripts/importeer_ixly_scores.py`) leest een CSV-export van het tabblad "Ixly Scores". Max draait het zelf; de klantdata komt niet in de repo of in de sessie. De kolom `naam_kind` gaat niet mee: de naam-slug is genoeg als sleutel.
+- **Historie:** een importscript (`beheerapp/scripts/importeer_ixly_scores.py`) leest een CSV-export van het tabblad "Ixly Scores". Max draait het zelf; de klantdata komt niet in de repo of in de sessie. Sinds GRO-128 gaat `naam_kind` wel mee, zodat het overzicht namen toont; de sleutel blijft seizoen + naam-slug. Bij GRO-127 verhuist de naam naar de tabel `kind`.
 
 ### Wat er nog níet in komt
 

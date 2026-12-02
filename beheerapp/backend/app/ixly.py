@@ -108,8 +108,15 @@ class TaakRef(BaseModel):
     assignment_uuid: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 
 
+Naam = Annotated[
+    Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None,
+    BeforeValidator(_leeg_is_none),
+]
+
+
 class Aanmelding(BaseModel):
     order_id: OrderId
+    naam_kind: Naam = None
     candidate_uuid: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
     school_code: Annotated[
         Annotated[str, StringConstraints(max_length=10)] | None, BeforeValidator(_leeg_is_none)
@@ -157,6 +164,7 @@ class _ScoreVanOrder(BaseModel):
 class ImportRij(BaseModel):
     seizoen: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
     naam_slug: Tekst
+    naam_kind: Naam = None
     blocks_planning: Kommagetal = None
     blocks_flexibiliteit: Kommagetal = None
     rally_prestatie: Kommagetal = None
@@ -243,6 +251,8 @@ def maak_ixly_router() -> APIRouter:
             kandidaat = _kandidaat(s, invoer.order_id)
             kandidaat.candidate_uuid = invoer.candidate_uuid
             kandidaat.school_code = invoer.school_code
+            if invoer.naam_kind:  # een aanroep zonder naam wist een bekende naam niet
+                kandidaat.naam_kind = invoer.naam_kind
             for ref in invoer.taken:
                 _taak(s, invoer.order_id, ref)
             s.commit()
@@ -339,6 +349,8 @@ def maak_ixly_router() -> APIRouter:
                     bijgewerkt += 1
                 for kolom in (*IXLY_SCHALEN, "levels_voltooid", "levels_perfect"):
                     setattr(score, kolom, getattr(rij, kolom))
+                if rij.naam_kind:
+                    score.naam_kind = rij.naam_kind
                 score.bron = rij.bron if rij.bron in IXLY_BRONNEN else "import"
                 score.opgehaald_op = rij.opgehaald_op or _nu()
                 s.flush()
@@ -349,6 +361,19 @@ def maak_ixly_router() -> APIRouter:
 
     return router
 
+
+
+_TUSSENVOEGSELS = {"van", "der", "den", "de", "het", "ter", "ten", "te", "in", "v", "d", "vd", "'t"}
+
+
+def naam_uit_slug(slug: str | None) -> str | None:
+    """Leesbare naam uit een naam-slug, als terugval zolang er geen echte naam is."""
+    if not slug:
+        return None
+    delen = [d for d in slug.split("-") if d]
+    return " ".join(
+        d if i > 0 and d in _TUSSENVOEGSELS else d[:1].upper() + d[1:] for i, d in enumerate(delen)
+    )
 
 
 def maak_ixly_overzicht_router() -> APIRouter:
@@ -367,6 +392,10 @@ def maak_ixly_overzicht_router() -> APIRouter:
             taken_per_order.setdefault(taak.order_id, []).append(taak)
         scores = list(s.scalars(select(IxlyScore).order_by(IxlyScore.opgehaald_op.desc())))
         orders_met_score = {sc.order_id for sc in scores if sc.order_id is not None}
+        naam_per_order = {k.order_id: k.naam_kind for k in kandidaten if k.naam_kind}
+
+        def naam_van_score(sc: IxlyScore) -> str | None:
+            return sc.naam_kind or naam_per_order.get(sc.order_id) or naam_uit_slug(sc.naam_slug)
 
         per_bron: dict[str, int] = {}
         for sc in scores:
@@ -382,6 +411,7 @@ def maak_ixly_overzicht_router() -> APIRouter:
             "aanmeldingen": [
                 {
                     "order_id": k.order_id,
+                    "naam": k.naam_kind,
                     "school_code": k.school_code,
                     "af": k.af,
                     "afgerond_op": k.afgerond_op.isoformat() if k.afgerond_op else None,
@@ -399,6 +429,7 @@ def maak_ixly_overzicht_router() -> APIRouter:
                     "order_id": sc.order_id,
                     "seizoen": sc.seizoen,
                     "naam_slug": sc.naam_slug,
+                    "naam": naam_van_score(sc),
                     "bron": sc.bron,
                     "opgehaald_op": sc.opgehaald_op.date().isoformat() if sc.opgehaald_op else None,
                     "levels_voltooid": sc.levels_voltooid,

@@ -313,3 +313,27 @@ def test_gelijktijdige_invoer_gaat_niet_verloren(instellingen, tmp_path, monkeyp
     assert len(aanroepen) == 2  # één herkansing
     [kandidaat] = _alles(engine, IxlyKandidaat)
     assert (kandidaat.candidate_uuid, kandidaat.school_code) == ("cand-1", "KA")
+
+
+# --- namen (GRO-128): tijdelijk bij de Ixly-rijen, tot er een kind-tabel is (GRO-127) ---
+
+
+def test_aanmelding_bewaart_naam_kind(client, engine):
+    body = {**AANMELDING, "naam_kind": " Kind Test "}
+    client.post("/api/intern/ixly/aanmelding", json=body, headers=SLEUTEL)
+    [kandidaat] = _alles(engine, IxlyKandidaat)
+    assert kandidaat.naam_kind == "Kind Test"
+
+
+def test_aanmelding_zonder_naam_wist_bestaande_naam_niet(client, engine):
+    client.post("/api/intern/ixly/aanmelding", json={**AANMELDING, "naam_kind": "Kind Test"}, headers=SLEUTEL)
+    client.post("/api/intern/ixly/aanmelding", json=AANMELDING, headers=SLEUTEL)
+    [kandidaat] = _alles(engine, IxlyKandidaat)
+    assert kandidaat.naam_kind == "Kind Test"
+
+
+def test_import_bewaart_naam_kind(client, engine):
+    body = {"rijen": [{**RIJ, "naam_kind": "Kind A"}]}
+    client.post("/api/intern/ixly/scores-import", json=body, headers=SLEUTEL)
+    [score] = _alles(engine, IxlyScore)
+    assert score.naam_kind == "Kind A"
