@@ -78,6 +78,7 @@ Allemaal met het voorvoegsel `GROVIA_`:
 | `GROVIA_SQL_IDENTITEIT_CLIENT_ID` | Azure | client-ID van de user-assigned identity |
 | `GROVIA_INTERN_SLEUTEL` | Azure (secret) | sleutel voor `/api/intern/*`, voor de Azure Functions |
 | `GROVIA_LOGIN_ACTIEF` | Azure | `true` zodra de ingebouwde login aan staat; anders telt de login-header niet |
+| `GROVIA_VOORPROEF_GEBRUIKERS` | Azure | komma-gescheiden e-mailadressen die onderdelen in voorproef zien (Ixly-overzicht, GRO-128); de rest krijgt 404 |
 | `GROVIA_DEV_GEBRUIKER` | alleen lokaal | doet alsof deze gebruiker is ingelogd; de app weigert te starten als dit in productie gezet is |
 
 ## Ixly spiegelen (GRO-126)
@@ -164,7 +165,7 @@ az deployment group create -g grovia-beheer -f beheerapp/infra/main.bicep -p \
   metApp=true image=<huidig image> internSleutel=<sleutel> \
   loginActief=true loginTenantId=<externe tenant> loginClientId=<client-ID> loginClientSecret=<secret> \
   eigenDomein=intern.grovia.nl eigenDomeinCertificaatId=<certificaat-ID> \
-  wakkerVan=6 wakkerTot=23
+  wakkerVan=6 wakkerTot=23 voorproefGebruikers=<e-mailadressen>
 ```
 
 Het huidige image: `az containerapp show -n grovia-beheer -g grovia-beheer --query "properties.template.containers[0].image" -o tsv`. Het certificaat-ID: `az containerapp env certificate list -n grovia-beheer-omgeving -g grovia-beheer --managed-certificates-only --query "[0].id" -o tsv`.

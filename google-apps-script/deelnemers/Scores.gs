@@ -115,12 +115,19 @@ function heeftVolledigeScores(apiResultaat) {
  * een terugkerend kind met alleen een score van vorig seizoen wordt gewoon opnieuw
  * bevraagd, anders zou de indeling eeuwig op de oude meting draaien.
  *
+ * Rotatie: een kind dat (nog) geen volledige score oplevert, blijft kandidaat. Zonder
+ * rotatie zouden zulke kinderen elke dag de eerste plekken van de batch bezetten en
+ * zouden nieuwe kinderen achteraan nooit meer aan de beurt komen. Daarom schuift het
+ * startpunt elke dag één batch op (op dagnummer, zonder extra kolom of opgeslagen
+ * staat): elk kind komt binnen ceil(kandidaten / batchGrootte) dagen aan de beurt.
+ *
  * @param {Object[]} deelnemersRijen
  * @param {Object[]} scoreRijen bestaande rijen uit "Ixly Scores"
  * @param {number} batchGrootte
- * @return {number[]} indexen in deelnemersRijen, afgekapt op batchGrootte
+ * @param {string=} vandaag 'YYYY-MM-DD'; zonder datum begint de batch vooraan
+ * @return {number[]} indexen in deelnemersRijen, hooguit batchGrootte
  */
-function kiesTeOphalenIndexen(deelnemersRijen, scoreRijen, batchGrootte) {
+function kiesTeOphalenIndexen(deelnemersRijen, scoreRijen, batchGrootte, vandaag) {
   const alBekend = {};
   (scoreRijen || []).forEach(function (rij) {
     alBekend[String(rij.seizoen || '') + '|' + String(rij.naam_slug)] = true;
@@ -146,7 +153,12 @@ function kiesTeOphalenIndexen(deelnemersRijen, scoreRijen, batchGrootte) {
     indexen.push(i);
   });
 
-  return indexen.slice(0, batchGrootte);
+  if (indexen.length <= batchGrootte) {
+    return indexen;
+  }
+  const dagnummer = vandaag ? Math.floor(Date.parse(vandaag + 'T00:00:00Z') / 86400000) : 0;
+  const start = ((dagnummer * batchGrootte) % indexen.length + indexen.length) % indexen.length;
+  return indexen.slice(start).concat(indexen.slice(0, start)).slice(0, batchGrootte);
 }
 
 function _ofLeeg(waarde) {
@@ -164,7 +176,7 @@ function _ofLeeg(waarde) {
  */
 function haalScoresOp(deelnemersRijen, batchGrootte, vandaag) {
   const bestaand = leesIxlyScores();
-  const teDoen = kiesTeOphalenIndexen(deelnemersRijen, bestaand, batchGrootte);
+  const teDoen = kiesTeOphalenIndexen(deelnemersRijen, bestaand, batchGrootte, vandaag);
   if (!teDoen.length) {
     return { rijen: bestaand, opgehaald: 0, zonderScores: 0 };
   }

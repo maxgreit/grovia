@@ -223,3 +223,40 @@ test('kiesTeOphalenIndexen slaat een rij zonder code over', function () {
 
   assert.deepStrictEqual(kiesTeOphalenIndexen(rijen, [], 50), [1]);
 });
+
+// --- Rotatie: kinderen zonder volledige score bezetten de batch niet permanent ---
+
+function kandidaten(n) {
+  return Array.from({ length: n }, function (_, i) {
+    return { naam_slug: 'k' + i, code: String(3000 + i), ixly_af: true,
+      ixly_taken: [{ naam: 'Blocks Game', assignment_uuid: 'u' + i }] };
+  });
+}
+
+test('kiesTeOphalenIndexen schuift elke dag een batch op', function () {
+  const rijen = kandidaten(5);
+  // Dag 0 en dag 1 sinds 1970 liggen ver weg; het gaat om opeenvolgende dagen.
+  const dagA = kiesTeOphalenIndexen(rijen, [], 2, '2026-12-02');
+  const dagB = kiesTeOphalenIndexen(rijen, [], 2, '2026-12-03');
+  assert.strictEqual(dagA.length, 2);
+  assert.strictEqual(dagB.length, 2);
+  assert.notDeepStrictEqual(dagA, dagB);
+});
+
+test('kiesTeOphalenIndexen geeft elk kind binnen ceil(n/batch) dagen een beurt', function () {
+  const rijen = kandidaten(7);
+  const gezien = new Set();
+  ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'].forEach(function (dag) {
+    kiesTeOphalenIndexen(rijen, [], 2, dag).forEach(function (i) { gezien.add(i); });
+  });
+  assert.strictEqual(gezien.size, 7);
+});
+
+test('kiesTeOphalenIndexen neemt alles mee als de batch groot genoeg is', function () {
+  const rijen = kandidaten(3);
+  assert.deepStrictEqual(kiesTeOphalenIndexen(rijen, [], 50, '2026-12-03').slice().sort(), [0, 1, 2]);
+});
+
+test('kiesTeOphalenIndexen zonder datum begint vooraan (oude aanroep)', function () {
+  assert.deepStrictEqual(kiesTeOphalenIndexen(kandidaten(5), [], 3), [0, 1, 2]);
+});

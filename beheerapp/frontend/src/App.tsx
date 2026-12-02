@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
+import IxlyScherm from "./IxlyScherm";
 
-type Ik = { email: string; naam: string; rol: string };
+type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
+type Scherm = "start" | "ixly";
+
+function schermUitAdres(): Scherm {
+  return window.location.hash === "#ixly" ? "ixly" : "start";
+}
 type Health = { status: string; database: "ok" | "fout" };
 
 // De onderdelen uit de mock-up; ze komen er in latere tickets bij.
-const MENU = [
-  { naam: "Start", aan: true },
+const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
+  { naam: "Start", scherm: "start" },
   { naam: "Dashboard", later: "GRO-119" },
   { naam: "Abonnementen", later: "GRO-120" },
   { naam: "Trainingen", later: "GRO-121" },
@@ -14,13 +20,33 @@ const MENU = [
 
 async function haal<T>(pad: string): Promise<{ status: number; data?: T }> {
   const antwoord = await fetch(pad, { credentials: "same-origin" });
-  return { status: antwoord.status, data: antwoord.ok ? ((await antwoord.json()) as T) : undefined };
+  return {
+    status: antwoord.status,
+    data: antwoord.ok ? ((await antwoord.json()) as T) : undefined,
+  };
 }
 
 export default function App() {
   const [ik, setIk] = useState<Ik | null>(null);
   const [ikStatus, setIkStatus] = useState<number | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
+  const [scherm, setScherm] = useState<Scherm>(schermUitAdres);
+
+  useEffect(() => {
+    const opWissel = () => setScherm(schermUitAdres());
+    window.addEventListener("hashchange", opWissel);
+    return () => window.removeEventListener("hashchange", opWissel);
+  }, []);
+
+  // Onderdelen in voorproef staan alleen in het menu voor wie ze mag zien (GRO-128).
+  const menu = ik?.voorproef
+    ? [
+        ...MENU.slice(0, 1),
+        { naam: "Ixly", scherm: "ixly" as Scherm, voorproef: true },
+        ...MENU.slice(1),
+      ]
+    : MENU;
+  const toonScherm = scherm === "ixly" && ik?.voorproef ? "ixly" : "start";
 
   useEffect(() => {
     haal<Ik>("/api/ik").then(({ status, data }) => {
@@ -39,12 +65,23 @@ export default function App() {
             Beheer<small>intern.grovia.nl</small>
           </span>
         </div>
-        {MENU.map((item) => (
-          <div key={item.naam} className={`menu-item ${item.aan ? "aan" : "later"}`}>
-            {item.naam}
-            {item.later && <small>{item.later}</small>}
-          </div>
-        ))}
+        {menu.map((item) =>
+          item.scherm ? (
+            <a
+              key={item.naam}
+              href={item.scherm === "start" ? "#" : `#${item.scherm}`}
+              className={`menu-item ${toonScherm === item.scherm ? "aan" : ""}`}
+            >
+              {item.naam}
+              {"voorproef" in item && <small>voorproef</small>}
+            </a>
+          ) : (
+            <div key={item.naam} className="menu-item later">
+              {item.naam}
+              {item.later && <small>{item.later}</small>}
+            </div>
+          ),
+        )}
         <div className="voet">
           {ik ? <>Ingelogd als {ik.naam} · </> : null}
           <a href="/.auth/logout">Uitloggen</a>
@@ -52,30 +89,54 @@ export default function App() {
       </aside>
 
       <main className="werk">
-        <div className="kop">
-          <h1>Welkom{ik ? `, ${ik.naam}` : ""}</h1>
-          <p>De basis van de beheerapp staat. De onderdelen links komen er stap voor stap bij.</p>
-        </div>
+        {toonScherm === "ixly" ? (
+          <IxlyScherm />
+        ) : (
+          <>
+            <div className="kop">
+              <h1>Welkom{ik ? `, ${ik.naam}` : ""}</h1>
+              <p>
+                De basis van de beheerapp staat. De onderdelen links komen er
+                stap voor stap bij.
+              </p>
+            </div>
 
-        {ikStatus === 403 && (
-          <div className="melding">Je bent ingelogd, maar hebt nog geen toegang. Vraag Max om je een rol te geven.</div>
-        )}
-        {ikStatus === 401 && <div className="melding">Je bent niet ingelogd.</div>}
-
-        <div className="kaarten">
-          <div className="kaart">
-            <div className="label">Ingelogd als</div>
-            <div className="waarde">{ik ? ik.email : "—"}</div>
-            {ik && <span className="badge">{ik.rol}</span>}
-          </div>
-          <div className="kaart">
-            <div className="label">Database</div>
-            <div className="waarde">{health ? (health.database === "ok" ? "Bereikbaar" : "Niet bereikbaar") : "…"}</div>
-            {health && (
-              <span className={`badge ${health.database === "ok" ? "goed" : "fout"}`}>{health.database}</span>
+            {ikStatus === 403 && (
+              <div className="melding">
+                Je bent ingelogd, maar hebt nog geen toegang. Vraag Max om je
+                een rol te geven.
+              </div>
             )}
-          </div>
-        </div>
+            {ikStatus === 401 && (
+              <div className="melding">Je bent niet ingelogd.</div>
+            )}
+
+            <div className="kaarten">
+              <div className="kaart">
+                <div className="label">Ingelogd als</div>
+                <div className="waarde">{ik ? ik.email : "—"}</div>
+                {ik && <span className="badge">{ik.rol}</span>}
+              </div>
+              <div className="kaart">
+                <div className="label">Database</div>
+                <div className="waarde">
+                  {health
+                    ? health.database === "ok"
+                      ? "Bereikbaar"
+                      : "Niet bereikbaar"
+                    : "…"}
+                </div>
+                {health && (
+                  <span
+                    className={`badge ${health.database === "ok" ? "goed" : "fout"}`}
+                  >
+                    {health.database}
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );

@@ -35,41 +35,6 @@ function dagelijkseTrigger() {
 }
 
 /**
- * EENMALIG (2026-08-22): stempelt bestaande rijen in "Ixly Scores" met seizoen '2627'.
- *
- * Sinds de seizoenskolom is de sleutel van dat tabblad seizoen|naam_slug; rijen zonder
- * seizoen matchen bewust nergens mee (geen indeling, wél opnieuw bevraagd worden).
- * Draaien NA het invoegen van de kolom 'seizoen' vóór kolom A in het tabblad, en vóór
- * de eerstvolgende dagelijkse run. Daarna mag deze functie weg (zoals alle eenmalige
- * functies; terug te vinden in de git-historie).
- */
-function migreerIxlyScoresSeizoen() {
-  const tab = _tab('Ixly Scores');
-
-  controleerKopregel('Ixly Scores',
-    tab.getRange(1, 1, 1, IXLY_SCORES_KOLOMMEN.length).getValues()[0], IXLY_SCORES_KOLOMMEN);
-
-  const laatste = tab.getLastRow();
-  if (laatste < 2) {
-    Logger.log('Geen rijen om te stempelen.');
-    return;
-  }
-
-  const bereik = tab.getRange(2, 1, laatste - 1, 1);
-  let gestempeld = 0;
-  const waarden = bereik.getValues().map(function (rij) {
-    if (String(rij[0] || '').trim() !== '') {
-      return rij;
-    }
-    gestempeld += 1;
-    return ['2627'];
-  });
-  bereik.setValues(waarden);
-
-  Logger.log(gestempeld + ' rij(en) gestempeld met seizoen 2627.');
-}
-
-/**
  * EENMALIG (ADR-021): zet de Deelnemers-rijen om naar de 1-meigrens en voegt dubbele
  * rijen van hetzelfde kind samen (zie herstelSeizoenen in Deelnemers.gs).
  *
