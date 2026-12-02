@@ -85,7 +85,8 @@ De ingebouwde login van Container Apps zit vóór de app (GRO-118). Inloggen gaa
 een externe tenant **groviabeheer.onmicrosoft.com** (tenant-ID `c89633cd-5820-4453-91d9-00d9f7e65e45`), met de
 app-registratie "Grovia beheerapp" (client-ID `34dff25c-4a0c-44dc-ae73-aadf0a00399d`) en de inlogstroom
 "Grovia beheerapp inloggen": e-mail met wachtwoord, zelf aanmelden mag. MFA (code per e-mail) via de
-voorwaardelijke-toegangsregel "MFA beheerapp" in die tenant.
+voorwaardelijke-toegangsregel "MFA beheerapp" in die tenant. Let op: de issuer van een externe tenant is
+`https://<tenant-ID>.ciamlogin.com/<tenant-ID>/v2.0` (tenant-ID als subdomein), niet `groviabeheer.ciamlogin.com`.
 
 Iedereen kan een account aanmaken, maar alleen wie in de tabel `gebruiker` staat en actief is, komt erin; de rest
 krijgt 403. De rol is `beheerder` of `lezer`. Uitgezonderd van de login: `/api/health`, `/api/leeft` en

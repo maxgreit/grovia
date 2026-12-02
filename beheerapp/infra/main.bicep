@@ -35,9 +35,6 @@ param loginActief bool = false
 @description('Externe tenant (External ID): tenant-ID.')
 param loginTenantId string = ''
 
-@description('Externe tenant: subdomein, bijv. groviabeheer (van groviabeheer.ciamlogin.com).')
-param loginTenantDomein string = ''
-
 @description('App-registratie "Grovia beheerapp" in de externe tenant: client-ID.')
 param loginClientId string = ''
 
@@ -229,7 +226,8 @@ resource login 'Microsoft.App/containerApps/authConfigs@2024-03-01' = if (metApp
         registration: {
           clientId: loginClientId
           clientSecretSettingName: 'microsoft-provider-authentication-secret'
-          openIdIssuer: 'https://${loginTenantDomein}.ciamlogin.com/${loginTenantId}/v2.0'
+          // De issuer van een externe tenant heeft het tenant-ID als subdomein, niet de tenantnaam.
+          openIdIssuer: 'https://${loginTenantId}.ciamlogin.com/${loginTenantId}/v2.0'
         }
         login: { loginParameters: [ 'scope=openid profile email offline_access' ] }
         validation: { allowedAudiences: [ loginClientId ] }
