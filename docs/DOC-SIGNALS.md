@@ -3,3 +3,32 @@
 Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit als de doc-updates.
 
 ---
+
+## 2026-12-02 — GRO-130 — ARCHITECTURE.md
+
+**Wat:** Projectpagina: `project.zichtbaar` (migratie 0006); verborgen project 3 "Overgang Sheet naar Beheer App" alleen voor projectbeheer en buiten de totalen; urenregels verplaatsen naar een ander project of naar meerwerk; uren op voorgesteld meerwerk staan ter akkoord. Interne aanroepen `GET/PUT /api/intern/uren`, `POST /api/intern/meerwerk`.
+**Code:** `beheerapp/backend/app/project.py`, `migraties/versions/0006_project_zichtbaar.py`
+**Commit:** `9fa436b`, `960cda0`
+**Voorgestelde plek:** ARCHITECTURE, onderdeel 8 Beheerapp (schermen en interne API); verwijs naar ADR-026.
+
+## 2026-12-02 — GRO-130 — GLOSSARY.md
+
+**Wat:** Nieuwe term "Verborgen project": werk voor een later project, alleen zichtbaar voor projectbeheer en buiten de totalen (nu project 3 "Overgang Sheet naar Beheer App").
+**Code:** `beheerapp/backend/app/beheer.py`
+**Commit:** `9fa436b`
+**Voorgestelde plek:** GLOSSARY, bij Meerwerk en Projectbeheer.
+
+## 2026-12-02 — sessie 2026-12-02 — CONVENTIONS.md
+
+**Wat:** Een downgrade die een kolom met `server_default` verwijdert, moet op SQL Server eerst de default-constraint laten vallen (`op.drop_column(..., mssql_drop_default=True)`); SQLite via `batch_alter_table`. Migratie 0006 faalde hierop in CI omdat hij niet vooraf tegen Azure SQL Edge was getest.
+**Code:** `beheerapp/backend/migraties/versions/0006_project_zichtbaar.py`
+**Commit:** `960cda0`
+**Voorgestelde plek:** CONVENTIONS, blok Beheerapp, bij "Elke migratie test-first … ook tegen SQL Server".
+
+## 2026-12-02 — sessie 2026-12-02 — README.md
+
+**Wat:** De Functions-workflow (`deploy.yml`) negeert nu ook `docs/**` en `**/*.md`; een push met alleen documentatie rolt de Functions niet meer uit.
+**Code:** `.github/workflows/deploy.yml`
+**Commit:** afsluitbranch `afsluiting-2026-12-02`
+**Voorgestelde plek:** README, sectie Deploy.
+
