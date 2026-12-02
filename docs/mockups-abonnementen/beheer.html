@@ -118,6 +118,8 @@
   .wdn { display: none; }
   .pagina { display: none; }
   .pagina.aan { display: block; }
+  .tr.test { box-shadow: inset 0 0 0 2px var(--k); background: #fff; }
+  .tr.test span::after { content: " · testdag"; font-weight: 700; }
   details.keuzes { margin-top: 16px; border: 1px dashed #C9C7BA; border-radius: 14px; padding: 12px 16px; background: #FBFAF5; }
   details.keuzes summary { cursor: pointer; font-weight: 700; color: #A63B00; list-style: none; display: flex; gap: 8px; align-items: center; }
   details.keuzes summary::-webkit-details-marker { display: none; }
@@ -180,7 +182,7 @@
     <a href="#abonnementen" data-r="abonnementen">Abonnementen</a>
     <a href="#trainingen" data-r="trainingen">Trainingen</a>
     <a href="#financieel" data-r="financieel">Financieel</a>
-    <div class="voet">Ingelogd als Berry · Microsoft-account Grovia</div>
+    <div class="voet">Ingelogd als Berry · eigen e-mailadres met tweestapsverificatie</div>
   </aside>
 
   <main class="werk">
@@ -204,6 +206,7 @@
         <div class="kaart">
           <h2>Actie nodig</h2>
           <div class="actie"><div><b>2 incasso's mislukt</b><span>1 januari · nieuwe poging op 8 januari ook mislukt</span></div><button class="knop licht klein" onclick="location.hash='abonnementen';setTimeout(()=>zetFilter('status','mislukt'),0)">Bekijk</button></div>
+          <div class="actie"><div><b>2 pauze-aanvragen wachten op akkoord</b><span>Langdurige blessure · bijzondere omstandigheden</span></div><button class="knop licht klein" onclick="location.hash='abonnementen';setTimeout(()=>zetFilter('status','aanvraag'),0)">Bekijk</button></div>
           <div class="actie"><div><b>3 pauzes lopen af per 1 februari</b><span>Incasso gaat vanzelf weer lopen</span></div><button class="knop licht klein" onclick="location.hash='abonnementen';setTimeout(()=>zetFilter('status','pauze'),0)">Bekijk</button></div>
           <div class="actie"><div><b>2 jaarabonnementen lopen af in februari</b><span>Ouders krijgen een verlengmail</span></div><button class="knop licht klein" onclick="location.hash='abonnementen';setTimeout(()=>zetFilter('betaling','jaar'),0)">Bekijk</button></div>
           <div class="actie"><div><b>Training ma 11 jan ging niet door</b><span>Schagen United · korting staat klaar voor 1 februari</span></div><button class="knop licht klein" onclick="location.hash='trainingen'">Bekijk</button></div>
@@ -213,7 +216,7 @@
         <summary>Wat jullie nog kiezen voor het dashboard</summary>
         <ol>
           <li>Welke cijfers jullie elke maand willen zien.<span>In deze schets: actieve abonnementen, nieuw, opgezegd, gepauzeerd en de verwachte incasso.</span></li>
-          <li>Wie er mag inloggen.<span>In deze schets: Berry en Jeffry, met jullie eigen Microsoft-account.</span></li>
+          <li>Wie er mag inloggen.<span>In deze schets: Berry en Jeffry, met jullie eigen e-mailadres en tweestapsverificatie.</span></li>
         </ol>
       </details>
     </section>
@@ -226,7 +229,7 @@
           <input class="k" id="zoek" placeholder="Zoek kind of ouder">
           <select class="k" id="fAcad"><option value="">Alle academies</option></select>
           <select class="k" id="fBetaling"><option value="">Maand en jaar</option><option value="maand">Per maand</option><option value="jaar">Per jaar</option></select>
-          <select class="k" id="fStatus"><option value="">Alle statussen</option><option value="actief">Actief</option><option value="pauze">Gepauzeerd</option><option value="opgezegd">Opgezegd</option><option value="mislukt">Incasso mislukt</option></select>
+          <select class="k" id="fStatus"><option value="">Alle statussen</option><option value="actief">Actief</option><option value="aanvraag">Pauze aangevraagd</option><option value="pauze">Gepauzeerd</option><option value="opgezegd">Opgezegd</option><option value="mislukt">Incasso mislukt</option></select>
         </div>
       </div>
       <div class="tabelvak">
@@ -238,7 +241,7 @@
       <details class="keuzes">
         <summary>Wat jullie nog kiezen bij abonnementen</summary>
         <ol>
-          <li>Wat jullie zelf willen kunnen doen namens een ouder.<span>In deze schets: pauzeren, opzeggen en een eenmalige korting geven. Prijzen wijzigen gaat via WooCommerce.</span></li>
+          <li>Wat jullie zelf willen kunnen doen namens een ouder.<span>In deze schets: een pauze-aanvraag goedkeuren of afwijzen (met einddatum), opzeggen en een eenmalige korting geven. Prijzen wijzigen gaat via WooCommerce.</span></li>
           <li>Of jullie bij een opzegging een reden willen vastleggen.<span>In deze schets: ja, niet verplicht.</span></li>
         </ol>
       </details>
@@ -247,7 +250,7 @@
     <!-- TRAININGEN -->
     <section class="pagina" data-p="trainingen">
       <div class="kop">
-        <div><h1>Trainingen</h1><p>Klik op een training voor de details. Valt hij uit, dan komt de korting vanzelf op de eerstvolgende maand met trainingen.</p></div>
+        <div><h1>Trainingen</h1><p>Klik op een training voor de details. Valt hij uit, dan krijgen maandabonnees de korting vanzelf op de eerstvolgende maand met trainingen. 40 trainingen per seizoen, waarvan twee testdagen.</p></div>
         <div class="filters">
           <button class="knop licht" id="trVorige" aria-label="Vorige maand">‹</button>
           <b id="trMaandNaam" style="min-width:120px;text-align:center">Januari 2027</b>
@@ -262,7 +265,6 @@
       <details class="keuzes">
         <summary>Wat jullie nog kiezen bij uitgevallen trainingen</summary>
         <ol>
-          <li>Krijgen jaarabonnees ook iets terug?<span>In deze schets: nee, de jaarprijs rekent al met 40 trainingen.</span></li>
           <li>Telt een inhaaltraining als vervanging, zodat er geen korting nodig is?<span>In deze schets: ja, dan kies je "Inhaaltraining gepland".</span></li>
           <li>Krijgen ouders een mail als een training uitvalt?<span>In deze schets: nee, wel een regel in Mijn account. Ouders horen het van de trainer.</span></li>
         </ol>
@@ -286,11 +288,18 @@
           <tfoot id="finTotaal"></tfoot>
         </table>
       </div>
-      <p class="zacht" style="font-size:13px">Jaarabonnementen worden in één keer betaald. Voor de afdracht rekenen we per maand een twaalfde deel mee.</p>
+      <p class="zacht" style="font-size:13px">Jaarabonnementen worden in één keer betaald; in de omzet rekenen we per maand een twaalfde deel mee. De afdracht is een bedrag per kind per training, per club in te stellen.</p>
+      <div class="kaart" style="margin-top:14px">
+        <h2>Tarieven en afdracht</h2>
+        <div class="tabelvak" style="box-shadow:none;border:0"><table>
+          <thead><tr><th>Academie</th><th class="r">Maand, speler</th><th class="r">Maand, keeper</th><th class="r">Jaar, speler</th><th class="r">Jaar, keeper</th><th class="r">Afdracht per training</th></tr></thead>
+          <tbody id="tarieven"></tbody>
+        </table></div>
+        <div class="rijknoppen"><button class="knop licht klein" onclick="toast('Tarief of afdracht wijzigen met een ingangsdatum (GRO-129)')">Wijzigen</button></div>
+      </div>
       <details class="keuzes">
         <summary>Wat jullie nog kiezen bij financieel</summary>
         <ol>
-          <li>Het afdrachtpercentage per club.<span>In deze schets: 25% van de omzet. Dit is een voorbeeld.</span></li>
           <li>Rekenen jaarabonnementen mee in de maand van betalen, of verdeeld over twaalf maanden?<span>In deze schets: verdeeld over twaalf maanden.</span></li>
           <li>Hoe de boekhouder de cijfers wil hebben.<span>In deze schets: een Excel-export per maand.</span></li>
         </ol>
@@ -305,16 +314,16 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  // Alles is verzonnen voorbeelddata. Prijzen zijn voorbeelden.
-  const PRIJS = { speler: 14, keeper: 16 };
-  const JAAR = { speler: 560, keeper: 640 };
-  const AFDRACHT = 0.25;
+  // Verzonnen voorbeelddata. Prijzen zijn de besloten tarieven (1 december 2026, ADR-025);
+  // de afdracht per club is een voorbeeld rond € 1,50 per kind per training.
+  const PRIJS = { speler: 12.75, keeper: 14.75 };
+  const JAAR = { speler: 460, keeper: 540 };
   const ACADEMIES = [
-    { id: 'schagen', naam: 'Schagen United', dag: 'maandag', wd: 1, tijd: '18:00', eind: '19:15', kleur: '#454B1B', trainer: 'Kevin (voorbeeld)', veld: 'Sportpark Schagen, veld 3', aantal: { ms: 52, mk: 6, js: 9, jk: 2 },
+    { id: 'schagen', naam: 'Schagen United', dag: 'maandag', wd: 1, tijd: '18:00', eind: '19:15', kleur: '#454B1B', trainer: 'Kevin (voorbeeld)', veld: 'Sportpark Schagen, veld 3', aantal: { ms: 52, mk: 6, js: 9, jk: 2 }, afdracht: 1.5, test: ['25 jan'],
       jan: ['4 jan', '11 jan', '18 jan', '25 jan'], feb: 4, uit: { '11 jan': 'Veld afgekeurd' } },
-    { id: 'noord', naam: 'Academie Noord', dag: 'woensdag', wd: 3, tijd: '17:30', eind: '18:45', kleur: '#FF5C00', trainer: 'Sanne (voorbeeld)', veld: 'Sportpark Noord, veld 1', aantal: { ms: 41, mk: 5, js: 8, jk: 1 },
+    { id: 'noord', naam: 'Academie Noord', dag: 'woensdag', wd: 3, tijd: '17:30', eind: '18:45', kleur: '#FF5C00', trainer: 'Sanne (voorbeeld)', veld: 'Sportpark Noord, veld 1', aantal: { ms: 41, mk: 5, js: 8, jk: 1 }, afdracht: 1.5, test: ['27 jan'],
       jan: ['6 jan', '13 jan', '20 jan', '27 jan'], feb: 4, uit: {} },
-    { id: 'duin', naam: 'Academie Duin', dag: 'zaterdag', wd: 6, tijd: '09:30', eind: '10:45', kleur: '#2F6F8F', trainer: 'Ruben (voorbeeld)', veld: 'Sportpark Duin, kunstgras', aantal: { ms: 47, mk: 7, js: 6, jk: 2 },
+    { id: 'duin', naam: 'Academie Duin', dag: 'zaterdag', wd: 6, tijd: '09:30', eind: '10:45', kleur: '#2F6F8F', trainer: 'Ruben (voorbeeld)', veld: 'Sportpark Duin, kunstgras', aantal: { ms: 47, mk: 7, js: 6, jk: 2 }, afdracht: 1.25, test: ['6 feb'],
       jan: ['2 jan', '9 jan', '16 jan', '23 jan', '30 jan'], feb: 4, uit: { '2 jan': 'Feestdag (kerstvakantie)' } },
   ];
   const VANDAAG = 13; // januari
@@ -334,8 +343,10 @@
     let status = 'actief';
     if ([4, 13].includes(i)) status = 'mislukt';
     if ([7, 9, 16].includes(i)) status = 'pauze';
+    if ([10, 17].includes(i)) status = 'aanvraag';
     if ([3, 12].includes(i)) status = 'opgezegd';
-    return { id: i, kind: `${v} ${ACHTERNAMEN[i]}`, ouder: `${OUDERS[i]} ${ACHTERNAMEN[i]}`, acad, rol, betaling, status };
+    const reden = i === 10 ? 'Langdurige blessure: gebroken pols, ongeveer zes weken' : 'Bijzondere omstandigheden in het gezin';
+    return { id: i, kind: `${v} ${ACHTERNAMEN[i]}`, ouder: `${OUDERS[i]} ${ACHTERNAMEN[i]}`, acad, rol, betaling, status, reden };
   });
   function trainingenFeb(r) { return r.acad.feb; }
   function volgende(r) {
@@ -346,7 +357,7 @@
     bedrag -= janUitval(r.acad).length * PRIJS[r.rol];
     return '1 feb · ' + euro2(bedrag);
   }
-  const STATUS = { actief: ['goed', 'Actief'], pauze: ['let', 'Gepauzeerd'], opgezegd: ['', 'Opgezegd per 1 mrt'], mislukt: ['fout', 'Incasso mislukt'] };
+  const STATUS = { actief: ['goed', 'Actief'], aanvraag: ['let', 'Pauze aangevraagd'], pauze: ['let', 'Gepauzeerd'], opgezegd: ['', 'Opgezegd per 1 mrt'], mislukt: ['fout', 'Incasso mislukt'] };
 
   const filter = { zoek: '', acad: '', betaling: '', status: '' };
   function zetFilter(k, w) { filter[k] = w; ({ betaling: fBetaling, status: fStatus, acad: fAcad })[k].value = w; tekenAbonnementen(); }
@@ -384,6 +395,10 @@
         <div class="regel"><span>Training</span><b>${r.acad.dag} ${r.acad.tijd}</b></div>
         <div class="regel"><span>Volgende incasso</span><b>${volgende(r)}</b></div>
       </div>
+      ${r.status === 'aanvraag' ? `<div class="melding"><b>Pauze aangevraagd door de ouder.</b> Reden: ${r.reden}. Tot de pauze is goedgekeurd loopt de incasso gewoon door.</div>
+        <label class="v">Pauze, in overleg met de ouder</label>
+        <div style="display:flex;gap:8px"><select class="k" style="flex:1"><option>Vanaf 1 februari 2027</option><option>Vanaf 1 maart 2027</option></select><select class="k" style="flex:1"><option>t/m februari 2027</option><option selected>t/m maart 2027</option><option>t/m april 2027</option></select></div>
+        <div class="rijknoppen"><button class="knop klein" onclick="RIJEN[${r.id}].status='pauze';tekenAbonnementen();sluit();toast('Pauze goedgekeurd; de ouder krijgt een bevestiging en er wordt in die periode niets geïncasseerd')">Goedkeuren</button><button class="knop licht klein" onclick="RIJEN[${r.id}].status='actief';tekenAbonnementen();sluit();toast('Aanvraag afgewezen; de ouder krijgt bericht')">Afwijzen</button></div>` : ''}
       ${r.status === 'mislukt' ? '<div class="melding">Incasso van 1 januari en de nieuwe poging op 8 januari zijn mislukt. De ouder heeft een betaallink gekregen. Na 14 dagen pauzeert het abonnement.</div>' : ''}
       <h3 style="margin:18px 0 6px;font-size:15px">Betalingen</h3>
       <div class="kaart" style="padding:12px 14px">${jaar
@@ -392,7 +407,7 @@
            <div class="regel"><span>1 dec 2026 · 4 trainingen</span><b>${euro2(4 * PRIJS[r.rol])}</b></div>
            <div class="regel"><span>1 nov 2026 · 4 trainingen</span><b>${euro2(4 * PRIJS[r.rol])}</b></div>`}</div>
       <div class="rijknoppen">
-        <button class="knop licht klein" onclick="toast('Pauze vastleggen namens de ouder')">Pauzeren</button>
+        <button class="knop licht klein" onclick="toast('Pauze vastleggen na overleg met de ouder')">Pauze vastleggen</button>
         <button class="knop licht klein" onclick="toast('Eenmalige korting op de volgende incasso')">Korting geven</button>
         <button class="knop licht klein" onclick="toast('Opent de bestelling in WooCommerce')">In WooCommerce</button>
         <button class="knop licht klein" style="color:var(--fout)" onclick="toast('Opzeggen per 1 maart 2027, laatste incasso 1 februari')">Opzeggen</button>
@@ -472,7 +487,8 @@
       html += `<div class="cel ${vandaag ? 'vandaag' : ''} ${hier.length ? '' : 'leeg'}"><span class="nr"><span class="wdn">${DAGEN[(i % 7)]} </span>${d}</span>` + hier.map(t => {
         const st = status(t);
         const gek = trGekozen && trGekozen.a === t.a && trGekozen.sleutel === t.sleutel;
-        return `<button class="tr ${st === 'uit' ? 'uit' : ''} ${st === 'verleden' ? 'verleden' : ''} ${gek ? 'gekozen' : ''}" style="--k:${t.a.kleur}" data-tr="${t.a.id}|${t.sleutel}">
+        const test = (t.a.test || []).includes(t.sleutel) && st !== 'uit';
+        return `<button class="tr ${st === 'uit' ? 'uit' : ''} ${st === 'verleden' ? 'verleden' : ''} ${test ? 'test' : ''} ${gek ? 'gekozen' : ''}" style="--k:${t.a.kleur}" data-tr="${t.a.id}|${t.sleutel}">
           <b>${t.a.naam}</b><span>${t.a.tijd}${st === 'uit' ? ' · vervallen' : ''}</span></button>`;
       }).join('') + '</div>';
     }
@@ -491,8 +507,9 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="badge" style="background:${a.kleur};color:#fff">${a.naam}</span><button class="knop licht klein sluitm" data-trsluit>Sluiten</button></div>
       <h2>${a.dag[0].toUpperCase() + a.dag.slice(1)} ${sleutel}</h2>
       <div class="zacht" style="margin-bottom:10px">${a.tijd} – ${a.eind}</div>
-      ${badge}
+      ${badge}${(a.test || []).includes(sleutel) ? ' <span class="badge jaar">Testdag</span>' : ''}
       <div style="margin-top:12px">
+        ${(a.test || []).includes(sleutel) ? '<div class="regel"><span>Soort</span><b>Testdag, zelfde tarief als een training</b></div>' : ''}
         <div class="regel"><span>Trainer</span><b>${a.trainer}</b></div>
         <div class="regel"><span>Locatie</span><b>${a.veld}</b></div>
         <div class="regel"><span>Deelnemers</span><b>${m + j}</b></div>
@@ -548,7 +565,8 @@
     const korting = uitvallen * (a.aantal.ms * PRIJS.speler + a.aantal.mk * PRIJS.keeper);
     const trainingen = finMaand === 'jan' ? n - (a.uit['2 jan'] ? 1 : 0) : n;
     const omzet = (finMaand === 'jan' && a.uit['2 jan'] ? maandBedrag - (a.aantal.ms * PRIJS.speler + a.aantal.mk * PRIJS.keeper) : maandBedrag) + jaarDeel - korting;
-    return { a, trainingen, abonnees: a.aantal.ms + a.aantal.mk, maandBedrag: omzet - jaarDeel + korting, jaarDeel, korting, omzet, afdracht: omzet * AFDRACHT };
+    const kinderen = a.aantal.ms + a.aantal.mk + a.aantal.js + a.aantal.jk;
+    return { a, trainingen, abonnees: a.aantal.ms + a.aantal.mk, maandBedrag: omzet - jaarDeel + korting, jaarDeel, korting, omzet, afdracht: trainingen * kinderen * a.afdracht };
   }
   function tekenFinancieel() {
     const rijen = ACADEMIES.map(regelFin);
@@ -558,12 +576,15 @@
       <td class="r">${euro(r.jaarDeel)}</td><td class="r">${r.korting ? '− ' + euro(r.korting) : '—'}</td><td class="r"><b>${euro(r.omzet)}</b></td><td class="r">${euro(r.afdracht)}</td></tr>`).join('');
     document.getElementById('finTotaal').innerHTML = `<tr><td>Totaal</td><td class="r">${som('trainingen')}</td><td class="r">${som('abonnees')}</td><td class="r">${euro(som('maandBedrag'))}</td>
       <td class="r">${euro(som('jaarDeel'))}</td><td class="r">${som('korting') ? '− ' + euro(som('korting')) : '—'}</td><td class="r">${euro(som('omzet'))}</td><td class="r">${euro(som('afdracht'))}</td></tr>`;
+    document.getElementById('tarieven').innerHTML = ACADEMIES.map(a => `<tr><td><b>${a.naam}</b></td>
+      <td class="r">${euro2(PRIJS.speler)}</td><td class="r">${euro2(PRIJS.keeper)}</td><td class="r">${euro2(JAAR.speler)}</td><td class="r">${euro2(JAAR.keeper)}</td>
+      <td class="r">${euro2(a.afdracht)}</td></tr>`).join('');
     const naam = finMaand === 'jan' ? 'januari' : 'februari';
     document.getElementById('finKpis').innerHTML = `
-      <div class="kaart kpi accent"><div class="label">Omzet ${naam}</div><div class="waarde">${euro(som('omzet'))}</div><div class="sub">voorbeeldbedragen</div></div>
-      <div class="kaart kpi"><div class="label">Afdracht aan clubs</div><div class="waarde">${euro(som('afdracht'))}</div><div class="sub">${AFDRACHT * 100}% (voorbeeld)</div></div>
+      <div class="kaart kpi accent"><div class="label">Omzet ${naam}</div><div class="waarde">${euro(som('omzet'))}</div><div class="sub">voorbeeldaantallen, echte tarieven</div></div>
+      <div class="kaart kpi"><div class="label">Afdracht aan clubs</div><div class="waarde">${euro(som('afdracht'))}</div><div class="sub">per kind per training, per club ingesteld</div></div>
       <div class="kaart kpi"><div class="label">Korting uitgevallen trainingen</div><div class="waarde">${som('korting') ? euro(som('korting')) : '€ 0'}</div><div class="sub">${finMaand === 'feb' ? 'uitval van januari' : 'geen uitval in december'}</div></div>
-      <div class="kaart kpi"><div class="label">Incasso ${finMaand === 'jan' ? 'mislukt' : 'nog te innen'}</div><div class="waarde">${finMaand === 'jan' ? '2' : '—'}</div><div class="sub">${finMaand === 'jan' ? 'samen € 120, betaallink verstuurd' : 'incasso op 1 februari'}</div></div>`;
+      <div class="kaart kpi"><div class="label">Incasso ${finMaand === 'jan' ? 'mislukt' : 'nog te innen'}</div><div class="waarde">${finMaand === 'jan' ? '2' : '—'}</div><div class="sub">${finMaand === 'jan' ? 'samen € 102, betaallink verstuurd' : 'incasso op 1 februari'}</div></div>`;
   }
   document.querySelectorAll('#finMaand button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#finMaand button').forEach(x => x.classList.remove('aan')); b.classList.add('aan'); finMaand = b.dataset.m; tekenFinancieel();

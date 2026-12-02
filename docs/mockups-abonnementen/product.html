@@ -51,7 +51,7 @@
 </style>
 </head>
 <body class="ingelogd">
-<div class="schetsband">Mock-up voor Grovia · alle prijzen en namen zijn voorbeelden · <a href="index.html">terug naar het overzicht</a></div>
+<div class="schetsband">Mock-up voor Grovia · prijzen zoals besloten op 1 december, namen en datums zijn voorbeelden · <a href="index.html">terug naar het overzicht</a></div>
 
 <header class="site-kop"><div class="in">
   <nav><a href="#">Home</a><a href="#">Het concept</a><a href="#" class="actief">Clubs ▾</a><a href="#">Over ons</a><a href="#">Contact</a></nav>
@@ -105,35 +105,35 @@
       <h2 class="kop">Wat betaal je per maand?</h2>
       <p class="sub">De academie traint op <b style="color:var(--inkt)" data-aca="tijd">maandag 18:00 – 19:15</b>. Het bedrag hangt af van het aantal trainingen in die maand. <span class="voorbeeld">voorbeeld</span></p>
       <table class="maanden">
-        <thead><tr><th>Maand</th><th>Trainingen</th><th id="kolomPrijs">Speler, € 14,00 per training</th></tr></thead>
+        <thead><tr><th>Maand</th><th>Trainingen</th><th id="kolomPrijs">Speler, € 12,75 per training</th></tr></thead>
         <tbody id="maandTabel"></tbody>
       </table>
-      <p class="klein">Valt een training uit door de club of het weer? Dan krijg je die terug op de eerstvolgende maand met trainingen.</p>
+      <p class="klein">Valt een training uit door de club of het weer? Dan krijg je die terug op de eerstvolgende maand met trainingen. Bij een jaarabonnement zit dat al in de lagere prijs.</p>
+      <div class="melding rustig" style="margin-top:14px"><div><b>Met een abonnement betaal je minder per training.</b> Kan je kind een keer zelf niet komen, dan is dat voor eigen rekening: daar hebben we in de prijs al rekening mee gehouden.</div></div>
 
       <h2 class="kop">Goed om te weten</h2>
       <div class="vlak">
         <div class="lijn"><span>Opzeggen</span><b>Per maand, met een maand opzegtermijn, per de 1e</b></div>
         <div class="lijn"><span>Starten halverwege de maand</span><b>Startbedrag voor de resterende trainingen</b></div>
-        <div class="lijn"><span>Pauzeren</span><b>Via Mijn account, bijvoorbeeld bij een blessure</b></div>
+        <div class="lijn"><span>Pauzeren</span><b>Op aanvraag, bij een langdurige blessure of bijzondere omstandigheden. Tijdens een pauze betaal je niets</b></div>
+        <div class="lijn"><span>Jaarabonnement</span><b>40 trainingen tegen een lagere prijs per training, twaalf maanden vanaf de start, geen verrekening bij uitval</b></div>
+        <div class="lijn"><span>Overstappen</span><b>Van maand naar jaar kan altijd; het jaar loopt dan vanaf de overstap</b></div>
+        <div class="lijn"><span>Testdagen</span><b>Twee keer per jaar is de training een testdag</b></div>
         <div class="lijn"><span>Meerdere kinderen</span><b>Elk kind een eigen abonnement</b></div>
       </div>
 
       <details class="keuzes">
         <summary>Wat jullie nog kiezen op deze pagina</summary>
         <ol>
-          <li>De prijs per training voor spelers en voor keepers.<span>In deze schets: € 14,00 en € 16,00. Dit zijn voorbeelden.</span></li>
-          <li>De prijs van het jaarabonnement, en of daar korting op zit.<span>In deze schets: 40 trainingen × de prijs per training, zonder korting.</span></li>
-          <li>Loopt een jaarabonnement vanaf de startdatum of per seizoen?<span>In deze schets: twaalf maanden vanaf de 1e van de volgende maand.</span></li>
-          <li>Het startbedrag bij een start halverwege de maand.<span>In deze schets: de resterende trainingen van die maand. Alternatief: een vast bedrag.</span></li>
           <li>Mag een kind bij meer dan één academie trainen?<span>In deze schets: ja, met een apart abonnement per academie.</span></li>
         </ol>
+        <p class="klein" style="margin:8px 0 0">Al besloten (1 en 2 december): de prijzen per training, het jaarabonnement van twaalf maanden vanaf de start zonder verrekening, en het startbedrag voor de resterende trainingen in de startmaand.</p>
       </details>
     </div>
 
     <aside class="kaart" id="kaart">
       <h2 data-aca="naam">Schagen United Academie</h2>
-      <div class="vanaf" id="vanaf">€ 14,00 <small>per training</small></div>
-      <div class="voorbeeld">voorbeeldprijs</div>
+      <div class="vanaf" id="vanaf">€ 12,75 <small>per training</small></div>
 
       <div class="alleen-uit">
         <div class="melding rustig" style="margin-top:18px"><div><b>Je hebt een account nodig.</b> Daarin zet je je kinderen, en beheer je later de betalingen, pauzes en opzeggingen. <a href="#" style="color:var(--oranje-tekst)">Inloggen</a> of hieronder een account aanmaken.</div></div>
@@ -157,8 +157,8 @@
 
       <div class="stapkop"><h3>Speler of keeper?</h3></div>
       <div class="pillen" id="rol">
-        <button class="pil aan" data-rol="speler"><span><b>Speler</b><small>Training in de groep</small></span><span class="prijs">€ 14,00</span></button>
-        <button class="pil" data-rol="keeper"><span><b>Keeper</b><small>Met keeperstrainer</small></span><span class="prijs">€ 16,00</span></button>
+        <button class="pil aan" data-rol="speler"><span><b>Speler</b><small>Training in de groep</small></span><span class="prijs">€ 12,75</span></button>
+        <button class="pil" data-rol="keeper"><span><b>Keeper</b><small>Met keeperstrainer</small></span><span class="prijs">€ 14,75</span></button>
       </div>
 
       <div class="stapkop"><h3>Hoe wil je betalen?</h3></div>
@@ -201,8 +201,9 @@
 
 <script src="academie.js"></script>
 <script>
-  // Voorbeeldwaarden: geen echte prijzen van Grovia.
-  const PRIJS = { speler: 14, keeper: 16 };
+  // Prijzen per training, besloten door Grovia op 1 december 2026 (ADR-025).
+  const PRIJS = { speler: 12.75, keeper: 14.75 };      // maandabonnement
+  const PRIJS_JAAR = { speler: 11.5, keeper: 13.5 };   // jaarabonnement, × 40 trainingen
   const VANDAAG = new Date(2027, 0, 13);
   const DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   const MAANDNAAM = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
@@ -229,13 +230,17 @@
   kies('kinderen', 'kind');
 
   function teken() {
-    const p = PRIJS[staat.rol];
-    document.getElementById('vanaf').innerHTML = staat.periode === 'jaar'
-      ? euro(p * JAAR_TRAININGEN) + ' <small>per jaar</small>'
+    const jaar = staat.periode === 'jaar';
+    const pm = PRIJS[staat.rol];
+    const p = jaar ? PRIJS_JAAR[staat.rol] : pm;
+    document.getElementById('vanaf').innerHTML = jaar
+      ? euro(p * JAAR_TRAININGEN) + ` <small>per jaar (${euro(p)} per training)</small>`
       : euro(p) + ' <small>per training</small>';
-    document.getElementById('kolomPrijs').textContent = (staat.rol === 'speler' ? 'Speler' : 'Keeper') + ', ' + euro(p) + ' per training';
+    document.querySelector('#rol [data-rol="speler"] .prijs').textContent = euro((jaar ? PRIJS_JAAR : PRIJS).speler);
+    document.querySelector('#rol [data-rol="keeper"] .prijs').textContent = euro((jaar ? PRIJS_JAAR : PRIJS).keeper);
+    document.getElementById('kolomPrijs').textContent = (staat.rol === 'speler' ? 'Speler' : 'Keeper') + ', ' + euro(pm) + ' per training';
     document.getElementById('maandTabel').innerHTML = maanden().map(([m, n, noot]) =>
-      `<tr><td>${m}${noot ? `<div class="klein">${noot}</div>` : ''}</td><td>${n}×</td><td><b>${euro(n * p)}</b></td></tr>`).join('');
+      `<tr><td>${m}${noot ? `<div class="klein">${noot}</div>` : ''}</td><td>${n}×</td><td><b>${euro(n * pm)}</b></td></tr>`).join('');
 
     const nu = staat.start === 'nu';
     const rest = trainingsdagen(0, aca.wd).filter(d => d > VANDAAG.getDate());
@@ -252,7 +257,7 @@
       h += `<div class="lijn"><span>Eerste incasso, 1 februari<br><span class="klein">${feb.length} trainingen</span></span><b>${euro(feb.length * p)}</b></div>`;
       h += `<div class="lijn totaal"><span>Nu te betalen</span><b>${euro(nu ? start : feb.length * p)}</b></div>`;
     } else {
-      h += `<div class="lijn"><span>Jaarabonnement<br><span class="klein">feb 2027 t/m jan 2028, ${JAAR_TRAININGEN} trainingen</span></span><b>${euro(JAAR_TRAININGEN * p)}</b></div>`;
+      h += `<div class="lijn"><span>Jaarabonnement<br><span class="klein">twaalf maanden, feb 2027 t/m jan 2028, ${JAAR_TRAININGEN} trainingen × ${euro(p)}</span></span><b>${euro(JAAR_TRAININGEN * p)}</b></div>`;
       h += `<div class="lijn totaal"><span>Nu te betalen</span><b>${euro(start + JAAR_TRAININGEN * p)}</b></div>`;
     }
     document.getElementById('samenvatting').innerHTML = h;
