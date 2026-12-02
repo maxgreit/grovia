@@ -18,5 +18,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("project") as tabel:
-        tabel.drop_column("zichtbaar")
+    if op.get_bind().dialect.name == "mssql":
+        # SQL Server laat een kolom met een default pas los als die constraint eerst weg is.
+        op.drop_column("project", "zichtbaar", mssql_drop_default=True)
+    else:
+        with op.batch_alter_table("project") as tabel:
+            tabel.drop_column("zichtbaar")
