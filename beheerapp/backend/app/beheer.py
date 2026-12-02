@@ -126,7 +126,7 @@ PROJECTEN = {
 }
 UURTARIEF_CENT = 7000
 # Werk dat al gedaan is voor een later project; verborgen voor Grovia tot dat project er is.
-VERBORGEN_PROJECTEN = {3: "Later project: Ixly en teamindeling"}
+VERBORGEN_PROJECTEN = {3: "Overgang Sheet naar Beheer App"}
 
 
 def zet_projectdata(engine: Engine) -> dict:
