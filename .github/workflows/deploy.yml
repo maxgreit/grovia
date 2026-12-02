@@ -8,6 +8,9 @@ on:
     paths-ignore:
       - "beheerapp/**"
       - ".github/workflows/beheerapp.yml"
+      # Alleen documentatie: geen nieuwe Functions-uitrol nodig.
+      - "docs/**"
+      - "**/*.md"
   # Met de hand opnieuw uitrollen, bijv. na het wijzigen van een secret.
   workflow_dispatch:
 
