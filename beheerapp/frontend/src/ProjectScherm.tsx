@@ -166,10 +166,12 @@ function Balk({ p }: { p: Project }) {
   );
 }
 
+type Tab = "onderdelen" | "uren" | "meerwerk" | "facturen";
+
 export default function ProjectScherm() {
   const [data, setData] = useState<Overzicht | null>(null);
   const [fout, setFout] = useState<string | null>(null);
-  const [bewerk, setBewerk] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("uren");
 
   const laad = useCallback(() => {
     fetch("/api/project", { credentials: "same-origin" })
@@ -182,7 +184,7 @@ export default function ProjectScherm() {
   }, []);
   useEffect(laad, [laad]);
 
-  const actie = async (pad: string, methode: string, body?: unknown) => {
+  const actie: Actie = async (pad, methode, body) => {
     const melding = await stuur(pad, methode, body);
     if (melding) setFout(melding);
     else {
@@ -200,10 +202,25 @@ export default function ProjectScherm() {
     );
 
   const { totaal: t, rechten } = data;
-  const naamProject = (id: number | null) =>
-    data.projecten.find((p) => p.id === id)?.naam ?? "Beide projecten";
-  const titelMeerwerk = (id: number | null) =>
-    data.projecten.flatMap((p) => p.meerwerk).find((m) => m.id === id)?.titel;
+  const alleMeerwerk = data.projecten.flatMap((p) => p.meerwerk);
+  const terAkkoord =
+    alleMeerwerk.filter((m) => m.status === "voorgesteld").length +
+    data.urenregels.filter((r) => r.akkoord_status === "ter_akkoord").length;
+  const tabs: { id: Tab; naam: string; aantal?: number; let?: boolean }[] = [
+    { id: "uren", naam: "Uren", aantal: data.urenregels.length },
+    {
+      id: "onderdelen",
+      naam: "Onderdelen",
+      aantal: data.projecten.reduce((n, p) => n + p.onderdelen.length, 0),
+    },
+    {
+      id: "meerwerk",
+      naam: "Meerwerk",
+      aantal: alleMeerwerk.length,
+      let: terAkkoord > 0,
+    },
+    { id: "facturen", naam: "Facturen", aantal: data.facturen.length },
+  ];
 
   return (
     <>
@@ -216,194 +233,76 @@ export default function ProjectScherm() {
       </div>
       {fout && <div className="melding">{fout}</div>}
 
-      <div className="kaarten">
-        <div className="kaart">
-          <div className="label">Geboekt</div>
-          <div className="waarde">
-            {uur(t.geboekt_minuten)}{" "}
-            <small className="stil">van {uur(t.maximum_minuten)}</small>
-          </div>
-          {t.ter_akkoord_minuten > 0 && (
-            <span className="badge wacht">
-              {uur(t.ter_akkoord_minuten)} ter akkoord
-            </span>
-          )}
+      <div className="totalen">
+        <div>
+          <span className="label">Geboekt</span>
+          <b>{uur(t.geboekt_minuten)}</b>
+          <small className="stil">van {uur(t.maximum_minuten)}</small>
         </div>
-        <div className="kaart">
-          <div className="label">Gefactureerd</div>
-          <div className="waarde">{euro(t.gefactureerd_cent)}</div>
-          <span className="badge">{uur(t.gefactureerd_minuten)} gedekt</span>
+        <div>
+          <span className="label">Gefactureerd</span>
+          <b>{euro(t.gefactureerd_cent)}</b>
+          <small className="stil">{uur(t.gefactureerd_minuten)} gedekt</small>
         </div>
-        <div className="kaart">
-          <div className="label">
+        <div>
+          <span className="label">
             {t.nog_te_factureren_cent >= 0
               ? "Nog te factureren"
               : "Vooruit gefactureerd"}
-          </div>
-          <div className="waarde">
-            {euro(Math.abs(t.nog_te_factureren_cent))}
-          </div>
-          <span className="badge">
-            resterend tot maximum {uur(t.resterend_minuten)}
           </span>
+          <b>{euro(Math.abs(t.nog_te_factureren_cent))}</b>
+          <small className="stil">
+            {uur(t.resterend_minuten)} tot het maximum
+          </small>
         </div>
+        {terAkkoord > 0 && (
+          <div>
+            <span className="label">Wacht op akkoord</span>
+            <b>{terAkkoord}</b>
+            <small className="stil">meerwerk of uren</small>
+          </div>
+        )}
       </div>
 
-      {data.projecten.map((p) => (
-        <ProjectBlok key={p.id} p={p} rechten={rechten} actie={actie} />
-      ))}
+      <div className="projectkaarten">
+        {data.projecten.map((p) => (
+          <ProjectKaart key={p.id} p={p} />
+        ))}
+      </div>
 
-      <h2 className="sectie">Uren</h2>
-      {rechten.projectbeheer && (
-        <UrenFormulier projecten={data.projecten} actie={actie} />
+      <div className="tabs tabs-groot" role="tablist">
+        {tabs.map((x) => (
+          <button
+            key={x.id}
+            role="tab"
+            aria-selected={tab === x.id}
+            className={tab === x.id ? "aan" : ""}
+            onClick={() => setTab(x.id)}
+          >
+            {x.naam}
+            {x.aantal !== undefined && (
+              <span className={`teller ${x.let ? "let" : ""}`}>{x.aantal}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {tab === "onderdelen" && (
+        <OnderdelenTab
+          projecten={data.projecten}
+          rechten={rechten}
+          actie={actie}
+        />
       )}
-      <div className="tabel-houder">
-        <table className="tabel">
-          <thead>
-            <tr>
-              <th>Datum</th>
-              <th>Project</th>
-              <th>Omschrijving</th>
-              <th>Ticket</th>
-              <th className="getal">Uren</th>
-              <th>Akkoord</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {data.urenregels.map((r) =>
-              bewerk === r.id ? (
-                <UrenBewerken
-                  key={r.id}
-                  regel={r}
-                  sluit={() => setBewerk(null)}
-                  actie={actie}
-                />
-              ) : (
-                <tr key={r.id}>
-                  <td>{datum(r.datum)}</td>
-                  <td>
-                    {naamProject(r.project_id)}
-                    {r.meerwerk_id && (
-                      <small className="stil">
-                        {" "}
-                        · meerwerk: {titelMeerwerk(r.meerwerk_id)}
-                      </small>
-                    )}
-                  </td>
-                  <td className="tekst">{r.omschrijving}</td>
-                  <td>{r.ticket ?? ""}</td>
-                  <td className="getal">{uur(r.minuten)}</td>
-                  <td>
-                    {r.akkoord_status ? (
-                      <Status s={r.akkoord_status} />
-                    ) : (
-                      <span className="stil">binnen scope</span>
-                    )}
-                  </td>
-                  <td className="knoppen">
-                    {rechten.akkoorderen &&
-                      r.akkoord_status === "ter_akkoord" && (
-                        <>
-                          <button
-                            className="knop goed"
-                            onClick={() =>
-                              actie(
-                                `/api/project/uren/${r.id}/besluit`,
-                                "POST",
-                                {
-                                  akkoord: true,
-                                },
-                              )
-                            }
-                          >
-                            Akkoord
-                          </button>
-                          <button
-                            className="knop"
-                            onClick={() =>
-                              actie(
-                                `/api/project/uren/${r.id}/besluit`,
-                                "POST",
-                                {
-                                  akkoord: false,
-                                },
-                              )
-                            }
-                          >
-                            Afwijzen
-                          </button>
-                        </>
-                      )}
-                    {rechten.projectbeheer &&
-                      r.akkoord_status !== "akkoord" && (
-                        <>
-                          <button
-                            className="knop"
-                            onClick={() => setBewerk(r.id)}
-                          >
-                            Wijzigen
-                          </button>
-                          <button
-                            className="knop"
-                            onClick={() =>
-                              actie(`/api/project/uren/${r.id}`, "DELETE")
-                            }
-                          >
-                            Verwijderen
-                          </button>
-                        </>
-                      )}
-                  </td>
-                </tr>
-              ),
-            )}
-            {data.urenregels.length === 0 && (
-              <tr>
-                <td colSpan={7} className="stil">
-                  Nog geen uren geboekt.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <h2 className="sectie">Facturen</h2>
-      {rechten.projectbeheer && (
-        <FactuurFormulier projecten={data.projecten} actie={actie} />
+      {tab === "uren" && <UrenTab data={data} actie={actie} />}
+      {tab === "meerwerk" && (
+        <MeerwerkTab
+          projecten={data.projecten}
+          rechten={rechten}
+          actie={actie}
+        />
       )}
-      <div className="tabel-houder">
-        <table className="tabel">
-          <thead>
-            <tr>
-              <th>Nummer</th>
-              <th>Datum</th>
-              <th>Project</th>
-              <th className="getal">Bedrag</th>
-              <th className="getal">Gedekt</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.facturen.map((f) => (
-              <tr key={f.id}>
-                <td className="sterk">{f.nummer}</td>
-                <td>{datum(f.datum)}</td>
-                <td>{naamProject(f.project_id)}</td>
-                <td className="getal">{euro(f.bedrag_cent)}</td>
-                <td className="getal">{uur(f.minuten)}</td>
-              </tr>
-            ))}
-            {data.facturen.length === 0 && (
-              <tr>
-                <td colSpan={5} className="stil">
-                  Nog geen facturen geregistreerd.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {tab === "facturen" && <FacturenTab data={data} actie={actie} />}
     </>
   );
 }
@@ -413,115 +312,365 @@ type Actie = (
   methode: string,
   body?: unknown,
 ) => Promise<string | null>;
+type Rechten = Overzicht["rechten"];
 
-function ProjectBlok({
-  p,
+function ProjectKaart({ p }: { p: Project }) {
+  const klaar = p.onderdelen.filter((o) => o.status === "klaar").length;
+  const bezig = p.onderdelen.filter((o) => o.status === "bezig").length;
+  return (
+    <div className="projectkaart">
+      <div className="project-kop">
+        <h2>
+          <span className="stil">{p.nummer}</span> {p.naam}
+        </h2>
+        <span className="stil">{euro(p.uurtarief_cent)}/u</span>
+      </div>
+      <Balk p={p} />
+      <div className="minicijfers">
+        <div>
+          <span>Geboekt</span>
+          <b>{uur(p.geboekt_minuten)}</b>
+        </div>
+        <div>
+          <span>Maximum</span>
+          <b>{uur(p.maximum_minuten)}</b>
+        </div>
+        <div>
+          <span>Resterend</span>
+          <b>{uur(p.resterend_minuten)}</b>
+        </div>
+        <div>
+          <span>Factureerbaar</span>
+          <b>{euro(p.factureerbaar_cent)}</b>
+        </div>
+      </div>
+      <div className="stil klein">
+        {klaar} klaar · {bezig} bezig · {p.onderdelen.length - klaar - bezig}{" "}
+        open
+        {p.maximum_minuten > p.basis_minuten &&
+          ` · maximum incl. ${uur(p.maximum_minuten - p.basis_minuten)} meerwerk`}
+        {p.boven_maximum_minuten > 0 &&
+          ` · ${uur(p.boven_maximum_minuten)} boven maximum, niet gefactureerd`}
+      </div>
+    </div>
+  );
+}
+
+function OnderdelenTab({
+  projecten,
   rechten,
   actie,
 }: {
-  p: Project;
-  rechten: Overzicht["rechten"];
+  projecten: Project[];
+  rechten: Rechten;
   actie: Actie;
 }) {
-  const klaar = p.onderdelen.filter((o) => o.status === "klaar").length;
-  const [nieuw, setNieuw] = useState({ titel: "", omschrijving: "", uren: "" });
-  const [bewerkMw, setBewerkMw] = useState<number | null>(null);
+  return (
+    <div className="kolommen">
+      {projecten.map((p) => (
+        <div key={p.id} className="paneel">
+          <h3 className="paneel-kop">
+            {p.nummer} · {p.naam}
+          </h3>
+          {p.onderdelen.map((o) => (
+            <div key={o.id} className="onderdeel">
+              <span className="code">{o.code}</span>
+              <span className="omschrijving" title={o.omschrijving}>
+                {o.omschrijving}
+              </span>
+              {rechten.projectbeheer ? (
+                <select
+                  className={`keuze ${STATUS_KLASSE[o.status] ?? ""}`}
+                  value={o.status}
+                  onChange={(e) =>
+                    actie(`/api/project/onderdelen/${o.id}`, "PUT", {
+                      status: e.target.value,
+                    })
+                  }
+                >
+                  <option value="open">open</option>
+                  <option value="bezig">bezig</option>
+                  <option value="klaar">klaar</option>
+                </select>
+              ) : (
+                <Status s={o.status} />
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function UrenTab({ data, actie }: { data: Overzicht; actie: Actie }) {
+  const { rechten } = data;
+  const [filter, setFilter] = useState<number | "alle">("alle");
+  const [nieuw, setNieuw] = useState(false);
+  const [bewerk, setBewerk] = useState<number | null>(null);
+  const titelMeerwerk = (id: number | null) =>
+    data.projecten.flatMap((p) => p.meerwerk).find((m) => m.id === id)?.titel;
+  const projecten = data.projecten.filter(
+    (p) => filter === "alle" || p.id === filter,
+  );
+
+  return (
+    <div className="paneel">
+      <div className="paneel-balk">
+        <div className="tabs">
+          <button
+            className={filter === "alle" ? "aan" : ""}
+            onClick={() => setFilter("alle")}
+          >
+            Alle
+          </button>
+          {data.projecten.map((p) => (
+            <button
+              key={p.id}
+              className={filter === p.id ? "aan" : ""}
+              onClick={() => setFilter(p.id)}
+            >
+              {p.nummer} · {p.naam}
+            </button>
+          ))}
+        </div>
+        {rechten.projectbeheer && (
+          <button className="knop goed" onClick={() => setNieuw(!nieuw)}>
+            {nieuw ? "Sluiten" : "Uren boeken"}
+          </button>
+        )}
+      </div>
+      {nieuw && rechten.projectbeheer && (
+        <UrenFormulier projecten={data.projecten} actie={actie} />
+      )}
+
+      <div className="tabel-houder vlak">
+        <table className="tabel">
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Ticket</th>
+              <th>Omschrijving</th>
+              <th className="getal">Uren</th>
+              <th>Akkoord</th>
+              <th />
+            </tr>
+          </thead>
+          {projecten.map((p) => {
+            const regels = data.urenregels.filter((r) => r.project_id === p.id);
+            return (
+              <tbody key={p.id}>
+                <tr className="groep">
+                  <td colSpan={3}>
+                    {p.nummer} · {p.naam}
+                  </td>
+                  <td className="getal">{uur(p.geboekt_minuten)}</td>
+                  <td colSpan={2} className="stil">
+                    {p.ter_akkoord_minuten > 0 &&
+                      `${uur(p.ter_akkoord_minuten)} ter akkoord`}
+                  </td>
+                </tr>
+                {regels.map((r) =>
+                  bewerk === r.id ? (
+                    <UrenBewerken
+                      key={r.id}
+                      regel={r}
+                      sluit={() => setBewerk(null)}
+                      actie={actie}
+                    />
+                  ) : (
+                    <tr key={r.id}>
+                      <td>{datum(r.datum)}</td>
+                      <td>{r.ticket ?? ""}</td>
+                      <td className="tekst">
+                        {r.omschrijving}
+                        {r.meerwerk_id && (
+                          <small className="stil">
+                            {" "}
+                            · meerwerk: {titelMeerwerk(r.meerwerk_id)}
+                          </small>
+                        )}
+                      </td>
+                      <td className="getal">{uur(r.minuten)}</td>
+                      <td>
+                        {r.akkoord_status ? (
+                          <Status s={r.akkoord_status} />
+                        ) : (
+                          <span className="stil">scope</span>
+                        )}
+                      </td>
+                      <td className="knoppen">
+                        {rechten.akkoorderen &&
+                          r.akkoord_status === "ter_akkoord" && (
+                            <>
+                              <button
+                                className="knop goed"
+                                onClick={() =>
+                                  actie(
+                                    `/api/project/uren/${r.id}/besluit`,
+                                    "POST",
+                                    { akkoord: true },
+                                  )
+                                }
+                              >
+                                Akkoord
+                              </button>
+                              <button
+                                className="knop"
+                                onClick={() =>
+                                  actie(
+                                    `/api/project/uren/${r.id}/besluit`,
+                                    "POST",
+                                    { akkoord: false },
+                                  )
+                                }
+                              >
+                                Afwijzen
+                              </button>
+                            </>
+                          )}
+                        {rechten.projectbeheer &&
+                          r.akkoord_status !== "akkoord" && (
+                            <>
+                              <button
+                                className="knop klein-knop"
+                                onClick={() => setBewerk(r.id)}
+                                aria-label="Wijzigen"
+                              >
+                                Wijzigen
+                              </button>
+                              <button
+                                className="knop klein-knop"
+                                onClick={() =>
+                                  actie(`/api/project/uren/${r.id}`, "DELETE")
+                                }
+                                aria-label="Verwijderen"
+                              >
+                                ×
+                              </button>
+                            </>
+                          )}
+                      </td>
+                    </tr>
+                  ),
+                )}
+                {regels.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="stil">
+                      Nog geen uren.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            );
+          })}
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function MeerwerkTab({
+  projecten,
+  rechten,
+  actie,
+}: {
+  projecten: Project[];
+  rechten: Rechten;
+  actie: Actie;
+}) {
+  const [nieuw, setNieuw] = useState(false);
+  const [f, setF] = useState({
+    project_id: projecten[projecten.length - 1]?.id ?? 0,
+    titel: "",
+    omschrijving: "",
+    uren: "",
+  });
+  const [bewerk, setBewerk] = useState<number | null>(null);
+  const alle = projecten.flatMap((p) =>
+    p.meerwerk.map((m) => ({ ...m, project: p })),
+  );
 
   const voegToe = async (e: FormEvent) => {
     e.preventDefault();
     const melding = await actie("/api/project/meerwerk", "POST", {
-      project_id: p.id,
-      titel: nieuw.titel,
-      omschrijving: nieuw.omschrijving || null,
-      geschat_minuten: naarMinuten(nieuw.uren),
+      project_id: Number(f.project_id),
+      titel: f.titel,
+      omschrijving: f.omschrijving || null,
+      geschat_minuten: naarMinuten(f.uren),
     });
-    if (!melding) setNieuw({ titel: "", omschrijving: "", uren: "" });
+    if (!melding) {
+      setF({ ...f, titel: "", omschrijving: "", uren: "" });
+      setNieuw(false);
+    }
   };
 
   return (
-    <section className="project">
-      <div className="project-kop">
-        <h2>
-          {p.nummer} · {p.naam}
-        </h2>
+    <div className="paneel">
+      <div className="paneel-balk">
         <span className="stil">
-          {klaar} van {p.onderdelen.length} onderdelen klaar ·{" "}
-          {euro(p.uurtarief_cent)} per uur
+          Werk buiten de afgesproken scope. Geaccordeerd meerwerk verhoogt het
+          maximum.
         </span>
-      </div>
-      <Balk p={p} />
-      <div className="cijfers">
-        <span>
-          Geboekt <b>{uur(p.geboekt_minuten)}</b>
-        </span>
-        <span>
-          Maximum <b>{uur(p.maximum_minuten)}</b>
-          {p.maximum_minuten > p.basis_minuten && (
-            <small className="stil"> (incl. meerwerk)</small>
-          )}
-        </span>
-        <span>
-          Resterend <b>{uur(p.resterend_minuten)}</b>
-        </span>
-        <span>
-          Factureerbaar <b>{euro(p.factureerbaar_cent)}</b>
-        </span>
-        {p.boven_maximum_minuten > 0 && (
-          <span>
-            Boven maximum <b>{uur(p.boven_maximum_minuten)}</b>{" "}
-            <small className="stil">(niet gefactureerd)</small>
-          </span>
+        {rechten.projectbeheer && (
+          <button className="knop goed" onClick={() => setNieuw(!nieuw)}>
+            {nieuw ? "Sluiten" : "Meerwerk voorstellen"}
+          </button>
         )}
       </div>
-
-      <div className="tabel-houder">
-        <table className="tabel">
-          <tbody>
-            {p.onderdelen.map((o) => (
-              <tr key={o.id}>
-                <td className="sterk">{o.code}</td>
-                <td className="tekst">{o.omschrijving}</td>
-                <td>
-                  {rechten.projectbeheer ? (
-                    <select
-                      className={`keuze ${STATUS_KLASSE[o.status] ?? ""}`}
-                      value={o.status}
-                      onChange={(e) =>
-                        actie(`/api/project/onderdelen/${o.id}`, "PUT", {
-                          status: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="open">open</option>
-                      <option value="bezig">bezig</option>
-                      <option value="klaar">klaar</option>
-                    </select>
-                  ) : (
-                    <Status s={o.status} />
-                  )}
-                </td>
-              </tr>
+      {nieuw && rechten.projectbeheer && (
+        <form className="formulier" onSubmit={voegToe}>
+          <select
+            value={f.project_id}
+            onChange={(e) => setF({ ...f, project_id: Number(e.target.value) })}
+          >
+            {projecten.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nummer} · {p.naam}
+              </option>
             ))}
-          </tbody>
-        </table>
-      </div>
-
-      <h3 className="sub">Meerwerk</h3>
-      {p.meerwerk.length === 0 && <p className="stil">Geen meerwerk.</p>}
-      {p.meerwerk.map((m) =>
-        bewerkMw === m.id ? (
+          </select>
+          <input
+            required
+            placeholder="Titel"
+            value={f.titel}
+            onChange={(e) => setF({ ...f, titel: e.target.value })}
+          />
+          <input
+            placeholder="Toelichting"
+            value={f.omschrijving}
+            onChange={(e) => setF({ ...f, omschrijving: e.target.value })}
+          />
+          <input
+            required
+            className="kort"
+            placeholder="Uren, bijv. 4"
+            value={f.uren}
+            onChange={(e) => setF({ ...f, uren: e.target.value })}
+          />
+          <button className="knop goed" type="submit">
+            Voorstellen
+          </button>
+        </form>
+      )}
+      {alle.length === 0 && <p className="stil">Nog geen meerwerk.</p>}
+      {alle.map((m) =>
+        bewerk === m.id ? (
           <MeerwerkBewerken
             key={m.id}
             m={m}
-            sluit={() => setBewerkMw(null)}
+            sluit={() => setBewerk(null)}
             actie={actie}
           />
         ) : (
           <div key={m.id} className="meerwerk">
             <div>
-              <div className="sterk">{m.titel}</div>
+              <div className="sterk">
+                {m.titel}{" "}
+                <span className="stil">· project {m.project.nummer}</span>
+              </div>
               {m.omschrijving && <div className="stil">{m.omschrijving}</div>}
-              <div className="stil">
+              <div className="stil klein">
                 geschat {uur(m.geschat_minuten)} · geboekt{" "}
                 {uur(m.geboekt_minuten)}
                 {m.besloten_door &&
@@ -555,7 +704,7 @@ function ProjectBlok({
                 </>
               )}
               {rechten.projectbeheer && m.status === "voorgesteld" && (
-                <button className="knop" onClick={() => setBewerkMw(m.id)}>
+                <button className="knop" onClick={() => setBewerk(m.id)}>
                   Wijzigen
                 </button>
               )}
@@ -573,34 +722,63 @@ function ProjectBlok({
           </div>
         ),
       )}
-      {rechten.projectbeheer && (
-        <form className="formulier" onSubmit={voegToe}>
-          <input
-            required
-            placeholder="Meerwerk, bijv. Academies en tarieven"
-            value={nieuw.titel}
-            onChange={(e) => setNieuw({ ...nieuw, titel: e.target.value })}
-          />
-          <input
-            placeholder="Toelichting (optioneel)"
-            value={nieuw.omschrijving}
-            onChange={(e) =>
-              setNieuw({ ...nieuw, omschrijving: e.target.value })
-            }
-          />
-          <input
-            required
-            className="kort"
-            placeholder="Uren, bijv. 4"
-            value={nieuw.uren}
-            onChange={(e) => setNieuw({ ...nieuw, uren: e.target.value })}
-          />
-          <button className="knop goed" type="submit">
-            Voorstellen
+    </div>
+  );
+}
+
+function FacturenTab({ data, actie }: { data: Overzicht; actie: Actie }) {
+  const [nieuw, setNieuw] = useState(false);
+  const naamProject = (id: number | null) =>
+    data.projecten.find((p) => p.id === id)?.naam ?? "Beide projecten";
+  return (
+    <div className="paneel">
+      <div className="paneel-balk">
+        <span className="stil">
+          {data.facturen.length} facturen ·{" "}
+          {euro(data.totaal.gefactureerd_cent)} ·{" "}
+          {uur(data.totaal.gefactureerd_minuten)} gedekt
+        </span>
+        {data.rechten.projectbeheer && (
+          <button className="knop goed" onClick={() => setNieuw(!nieuw)}>
+            {nieuw ? "Sluiten" : "Factuur registreren"}
           </button>
-        </form>
+        )}
+      </div>
+      {nieuw && data.rechten.projectbeheer && (
+        <FactuurFormulier projecten={data.projecten} actie={actie} />
       )}
-    </section>
+      <div className="tabel-houder vlak">
+        <table className="tabel">
+          <thead>
+            <tr>
+              <th>Nummer</th>
+              <th>Datum</th>
+              <th>Project</th>
+              <th className="getal">Bedrag</th>
+              <th className="getal">Gedekt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.facturen.map((f) => (
+              <tr key={f.id}>
+                <td className="sterk">{f.nummer}</td>
+                <td>{datum(f.datum)}</td>
+                <td>{naamProject(f.project_id)}</td>
+                <td className="getal">{euro(f.bedrag_cent)}</td>
+                <td className="getal">{uur(f.minuten)}</td>
+              </tr>
+            ))}
+            {data.facturen.length === 0 && (
+              <tr>
+                <td colSpan={5} className="stil">
+                  Nog geen facturen geregistreerd.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -795,7 +973,7 @@ function UrenBewerken({
   };
   return (
     <tr>
-      <td colSpan={7}>
+      <td colSpan={6}>
         <form className="formulier" onSubmit={bewaar}>
           <input
             type="date"
