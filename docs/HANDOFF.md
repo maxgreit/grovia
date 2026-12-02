@@ -1,5 +1,38 @@
 # Handoff — Grovia Automations
 
+## 2026-12-02 — Max
+
+**Branch:** `afsluiting-2026-12-02` (op `main` `960cda0` + deploy-fix) · **Commit:** zie git log · **Build:** n.v.t. (`func start` is geen build); tests groen: Functions 154, GS 325, beheerapp 114 · **Status:** MVP draait; project 1 wacht op de Subscriptions-licentie, project 2 deels live op intern.grovia.nl
+
+### Wat er deze sessie is gebeurd
+
+- **Beheerapp live op https://intern.grovia.nl** (GRO-116, GRO-118): één container (FastAPI + React) op Azure Container Apps, Azure SQL Basic via managed identity, login via Entra External ID met tweestapsverificatie, eigen certificaat, één replica warm van 06:00 tot 23:00 (± € 3,50 per maand, besluit Max). ADR-024.
+- **Ixly gespiegeld naar de database** (GRO-126): de drie Ixly-Functions sturen best effort een kopie, historie van "Ixly Scores" geïmporteerd (90 rijen, met namen). Ixly-overzicht in de app achter een voorproef-vlag, alleen voor Max (GRO-128).
+- **Basistabellen** ouder, kind, academie, tarief, periode, les (GRO-127 stap 1, ADR-025): per kalendermaand factureren, eigen id met WooCommerce-ID als koppelveld, één ouder per kind, statussen letterlijk uit Subscriptions. Startdata seizoen 2627 staat in Azure.
+- **Projectpagina** (GRO-130, ADR-026): voortgang per scope-onderdeel, uren tegenover het maximum, meerwerk met akkoord van Grovia, facturen, verborgen project 3. Uren tot nu toe geboekt (zie hieronder). Verder: score-ophaling roteert per dag (Scores.gs, door Max geplakt), dag-afsluiting gedaan (11 signals).
+
+### Git wijzigingen
+
+`git diff --stat` sinds 1 december: 53 bestanden, +5443 / −165 (beheerapp, Functions-kopie, Apps Script, docs). Alles op `main` en uitgerold, behalve deze afsluitbranch (deploy-fix `docs/**` en deze handoff).
+
+### Open items / Next steps
+
+1. **Licentie WooCommerce Subscriptions kopen** (Max). Blokkeert GRO-104, heel project 1 en GRO-127 stap 2.
+2. **Berry en Jeffry laten aanmelden op intern.grovia.nl**, daarna met `beheerapp/scripts/gebruiker-azure.sh` de rol beheerder geven. Dan kunnen zij de twee meerwerkvoorstellen accorderen ("Testomgeving en updates" 5,25 u, "Academies en tarieven beheren" 4 u); daarna GRO-129 bouwen.
+3. **3 december: telling GRO-126** na de dagelijkse run (database tegenover Sheet), dan GRO-126 naar Done.
+4. **Facturen tot nu toe registreren** op de projectpagina (Max).
+5. **Tickets in Review nalopen** en op Done zetten: GRO-118, 126, 127, 128, 130.
+6. **Azure-kosten van `grovia-beheer` checken** over een paar dagen (verwacht € 12 à 14 per maand).
+
+### Belangrijke context die niet mag verdwijnen
+
+- **Uren op de projectpagina zijn een schatting** (mensequivalent plus Max' eigen tijd), geen gemeten tijd. De afspraak met Grovia noemt "werkelijke uren"; Max stemt dit nog af. Stand: project 1 2,5 u (+5,25 u meerwerk ter akkoord), project 2 15 u, verborgen project 3 "Overgang Sheet naar Beheer App" 3,5 u (GRO-126).
+- **Accorderen kan alleen een beheerder die niet in `GROVIA_PROJECTBEHEER` staat**; Max ziet daarom zelf geen akkoordknoppen.
+- **Bij een volgende Bicep-uitrol** `voorproefGebruikers` en `projectBeheer` meegeven, anders vallen Ixly-scherm en projectbeheer weg (README, "Latere Bicep-uitrol").
+- **Migraties altijd ook tegen SQL Server testen** (Azure SQL Edge lokaal): de downgrade van 0006 faalde in CI omdat SQL Server een kolom met default pas loslaat na `mssql_drop_default`.
+- **Max' Azure CLI staat vaak op een ander abonnement**: gebruik `--subscription "greit abonnement"` per commando of `ABONNEMENT=... gebruiker-azure.sh`, nooit `az account set`.
+- **Interne API voor de agent** (`/api/intern/uren`, `/meerwerk`): boeken alleen na akkoord van Max; sleutel via `az containerapp secret show`, nooit tonen of opslaan.
+
 ## 2026-11-26 — Max
 
 **Branch:** `main` · **Commit:** `e2359b3` (laatste; deze sessie verder niets gecommit) · **Build:** 🟡 `node --test tests/gs/*.test.js` 321 passed, 0 failed; pytest niet gedraaid: `venv/` bestaat niet in deze checkout · **Status:** MVP draait; voorstel abonnementen ligt bij Grovia
@@ -120,34 +153,3 @@ Alleen docs: `docs/HANDOFF.md`, `docs/DECISIONS.md` (aanvulling ADR-017), `docs/
 - **Een laagresolutie-screenshot of dichtgeklapt menu is geen bewijs** — het "Grovia"-custom-menu laadde niet in de browserpane na een gid-wissel (custom menu's komen van `onOpen`, dat niet altijd opnieuw vuurt); Max moest het zelf in zijn eigen scherm aanklikken. Reken bij een custom Sheets-menu niet op zichtbaarheid in de pane, vraag het de developer te doen.
 - **In Google Sheets: het "+"-icoon in de tabbladbalk maakt direct een nieuw leeg tabblad aan, zonder bevestiging.** Per ongeluk gebeurd deze sessie tijdens het zoeken naar het Log-tabblad; meteen weer verwijderd (rechtsklik tabblad → Verwijderen). Gebruik het lijst-icoon (☰) naast de tabbladen om te wisselen, nooit "+".
 - **Git-SSH-account-mismatch:** `git@github.com` (en de bestaande `GreitMax`-alias, die naar `id_ed25519_greit` wijst) authenticeert momenteel als GitHub-gebruiker `maxfinnit`, niet `maxgreit` — `git@github.com:maxgreit/grovia.git` gaf daardoor "Permission denied to maxfinnit" bij pushen, ondanks dat dezelfde remote/sleutel eerder deze week wél werkte. Getest met `ssh -T git@github.com` per sleutel: `~/.ssh/id_rsa` (het ongelabelde algemene sleutelpaar) bleek als enige nog als `maxgreit` te authenticeren. Fix: nieuwe host-alias `github-maxgreit` in `~/.ssh/config` (`IdentityFile ~/.ssh/id_rsa`), remote `origin` van dit repo omgezet naar `git@github-maxgreit:maxgreit/grovia.git`. Alleen dit repo's remote is aangepast; andere lokale repo's/aliassen zijn ongemoeid. De root cause (waarom de GreitMax-sleutel nu als maxfinnit resolvet) is niet gevonden — vermoedelijk is de sleutel bij GitHub aan het verkeerde account gekoppeld.
-
-## 2026-09-25 — Max
-
-**Branch:** `main` · **Commit:** `fdcb9b5` (3 commits deze sessie, `main` staat 3 commits vóór `origin/main`, niets gepusht) · **Build:** 🟢 `node --test tests/gs/*.test.js` 293 passed, 0 failed; `venv/bin/pytest tests/ -q` 135 passed, 0 failed · **Status:** MVP — vierde academie SVW aangesloten, code klaar, uitrol nog deels handwerk
-
-### Wat er deze sessie is gebeurd
-
-- **Vierde academie SVW toegevoegd** (zie ADR-017): schoolcode `SVW` (3 letters — geverifieerd dat geen enkele plek in de codebase een vaste 2-letter-lengte aanneemt) in `school_map` (`grovia-automations.php`, `grovia-retroactief.php`) en in de `VERENIGINGEN`-arrays (`Dashboard.gs`, `Financieel.gs`, met bijbehorende TDD-testuitbreiding in `financieel.test.js`). Eerste versie gebruikte per ongeluk slug `svw`; gecorrigeerd naar de echte WooCommerce-categorieslug `svw27-academie` nadat Max een screenshot van de categorielijst deelde.
-- **Uitsluitlijst voor proeftrainingen losgekoppeld.** `proef-training` blokkeerde tot nu toe zowel de WhatsApp-groepsuitnodiging als de Ixly/Action Type-assessmenttag via één gedeelde `$uitsluit_categorieen`. Op Max' verzoek gesplitst in `$uitsluit_wa_categorieen` (alleen `evenement`) en `$uitsluit_assessment_categorieen` (`evenement` + `proef-training`) — proeftraining-deelnemers krijgen zo wél de WhatsApp-uitnodiging, geen assessment-uitnodiging (die volgt pas na een echte inschrijving). Geldt voor alle academies, niet SVW-specifiek; andere academies geven geen proeftrainingen meer dus zonder effect daar.
-- **FunnelKit-automation voor SVW door Max zelf ingericht** deze sessie: trigger-tag `WA_SVW_VT`, groepslink in het HTTP Request-veld `groepslink`, schoolnaam-veld op `SVW'27 Academie` (bevestigd via de MiniMove-branch als referentiepatroon), en een losse welkomstmail-stap. Het bijbehorende FunnelKit-schema was als screenshot te laag in resolutie om exact uit te lezen (ook na 4-12x uitvergroten met PIL) — geverifieerd via de code (`$wa_tag = 'WA_' . $school_code . '_' . $type_code` in `grovia-automations.php:183`) in plaats van op het plaatje te vertrouwen.
-- ADR-017 vastgelegd; twee doc-signals toegevoegd (GLOSSARY.md — lemma "schoolcode" ontbreekt, "Welkomstmail" is een dubbelzinnige term die minstens twee/drie verschillende mails aanduidt; CONVENTIONS.md — patroon "aparte uitsluitlijst per doel, nooit gedeeld tussen twee onafhankelijke beslissingen").
-
-### Git wijzigingen
-
-`git diff --stat HEAD~3 HEAD`: 7 bestanden, 44 toevoegingen / 21 verwijderingen — `grovia-automations.php` (+41/-19, de schoolcode + uitsluitlijst-splitsing), `grovia-retroactief.php`, `Dashboard.gs`, `Financieel.gs`, `ARCHITECTURE.md`, `TODO.md`, `financieel.test.js` (+16 regels, nieuwe SVW-testcase).
-
-### Open items / Next steps
-
-1. **Max: `grovia-automations.php` plakken in de Thema bestand editor** (WordPress) — repo-versie is de waarheid, bestand is al gedeeld om te kopiëren. `grovia-retroactief.php` was al eerder gedeeld en hoefde alleen de schoolcode-regel te krijgen.
-2. **Config-tabblad kolom D:E aanvullen**: `svw27-academie` → `SVW`, anders herkent het Financieel-rapport en de teamindeling SVW-orders niet.
-3. **Testorder plaatsen** op een SVW-proeftrainingsproduct met 100%-kortingscode: checken dat (a) de WhatsApp-uitnodiging aankomt met de juiste groepslink, (b) er géén Ixly/Action Type-mail uitgaat, (c) de welkomstmail aankomt, (d) de rij correct verschijnt in Deelnemers/Financieel/Dashboard. Order + code achteraf verwijderen.
-4. **Commits pushen** — `main` staat 3 commits vóór `origin/main`.
-5. Overige items ongewijzigd — zie `## Next Up` in `docs/TODO.md` (bericht Berry/Jeffry, freddie-rood-rij, maatvelden `functions.php` live zetten, 4 onverwerkte oudere doc-signals + 2 nieuwe van deze sessie).
-
-### Belangrijke context die niet mag verdwijnen
-
-- **`$uitsluit_categorieen` was één schakelaar voor twee onafhankelijke beslissingen** (WhatsApp-uitnodiging én assessment-tag). Dat patroon bestond ook al impliciet voor MiniMove (`'MM' === $school_code`-check, los van de gedeelde lijst) — nu expliciet gemaakt met twee aparte lijsten. Bij een vijfde academie of nieuwe categorie: check altijd of een uitsluiting voor élke afhankelijke tag moet gelden, of maar voor één.
-- **WooCommerce genereert categorie-slugs automatisch uit de naam** — "SVW'27 Academie" werd `svw27-academie` (apostrof weg, spaties naar streepjes), niet het voor de hand liggende `svw`. Altijd de daadwerkelijke slug uit wp-admin verifiëren (Producten → Categorieën → Bewerken) voordat die in `school_map` komt, niet raden op basis van de weergavenaam.
-- **Een laagresolutie-screenshot van een FunnelKit-automation is niet betrouwbaar uit te lezen**, ook niet na fors uitvergroten (interpolatie voegt geen echte pixelinformatie toe). Val in zo'n geval terug op de code als bron van waarheid (hier: de exacte `WA_<schoolcode>_<typecode>`-tagformatstring in `grovia-automations.php`) in plaats van te gokken op basis van een wazig plaatje.
-- **"Welkomstmail" is een overladen term** in dit project: verwijst meestal naar de Ixly-uitnodigingsmail met `login_url` (Azure Function `ixly-aanmelding`), maar Max heeft deze sessie ook een letterlijke, aparte welkomst-/bevestigingsmail voor SVW-proeftrainingen in FunnelKit gezet — een derde ding met dezelfde naam. Zie doc-signal voor GLOSSARY.md.
-

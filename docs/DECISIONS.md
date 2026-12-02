@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-026: Projectpagina in de beheerapp — uren, meerwerk en facturen zichtbaar voor Grovia
+**Datum:** 2026-12-02
+**Status:** Geaccepteerd
+
+**Context:** De afspraak met Grovia (HANDOFF 2026-11-26, ADR-023) is werkelijke uren tegen € 70 met een maximum per project (36 en 39 uur), uren boven het maximum voor Max, betaald als € 750 per maand. Dat stond alleen in Notion, dat Grovia niet ziet, en meerwerk had geen vaste plek of akkoord.
+
+**Beslissing:** Een pagina "Project" in de beheerapp (GRO-130), zichtbaar voor iedereen met een rol. Per project de scope-onderdelen met status, geboekte uren tegenover het maximum, factureerbaar (afgetopt op het maximum), facturen en nog te factureren, in uren en euro's excl. btw. Meerwerk is werk buiten 1.1–1.15 en 2.1–2.8; het verhoogt het maximum pas na akkoord van Grovia, en ook de uren erop tellen pas na akkoord. Alleen adressen in `GROVIA_PROJECTBEHEER` (Max) boeken en registreren; accorderen kan een beheerder die níet in projectbeheer staat, zodat niemand zijn eigen meerwerk goedkeurt. Werk voor een later project staat in een verborgen project dat alleen projectbeheer ziet en buiten de totalen valt. De agent boekt alleen na akkoord van Max, via `/api/intern/uren`.
+
+**Alternatieven:** *Uren in Notion of een spreadsheet delen* — Grovia heeft geen toegang tot Notion en een gedeelde sheet heeft geen akkoordflow. *Rollen in plaats van een aparte instelling* — Berry en Jeffry worden beheerder, maar mogen geen uren boeken; een rol "projectbeheer" zou het rollenmodel vervuilen. *Meerwerk zonder akkoord laten meetellen* — eenvoudiger, maar Grovia moet vooraf kunnen zeggen of extra werk betaald wordt.
+
+**Gevolgen:** Grovia ziet live wat er geboekt en gefactureerd is. De uren tot nu toe zijn geschat (mensequivalent plus de eigen tijd van Max), niet gemeten; Max stemt met Grovia af dat zo geboekt wordt. Bij een Bicep-uitrol moet `projectBeheer` mee. Migraties 0005 en 0006.
+
 ## ADR-025: Domeintabellen van de beheerapp — eigen sleutels, geld in centen, maanden
 **Datum:** 2026-12-02
 **Status:** Geaccepteerd (stap 1 gebouwd; abonnement en betaling na GRO-104)
