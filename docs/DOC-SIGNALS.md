@@ -57,3 +57,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`
 **Commit:** branch `GRO-128`
 **Voorgestelde plek:** realisatie.html §2 (periode), §3 (Financieel) en §8 (open punten); eventueel een ADR bij de implementatie van GRO-127.
+
+## 2026-12-02 — GRO-130 — ARCHITECTURE.md
+
+**Wat:** Projectpagina in de beheerapp: tabellen `project`, `project_onderdeel`, `meerwerk`, `urenregel`, `factuur` (migratie 0005); scherm "Project" voor iedereen met een rol; `GROVIA_PROJECTBEHEER` voor boeken en registreren; Grovia accordeert meerwerk en de uren daarop; `POST /api/intern/uren` voor de agent. Afspraak € 70 per uur met maximum per project, € 750 per maand.
+**Code:** `beheerapp/backend/app/project.py`, `beheerapp/frontend/src/ProjectScherm.tsx`
+**Commit:** branch `GRO-130`
+**Voorgestelde plek:** ARCHITECTURE, onderdeel "Beheerapp" (schermen en rechten); ADR-023 (afspraak met Grovia) kan naar de projectpagina verwijzen.

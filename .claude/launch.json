@@ -48,7 +48,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "-c",
-        "cd beheerapp/backend && export GROVIA_DATABASE_URL=sqlite:///./lokaal.sqlite GROVIA_DEV_GEBRUIKER=max@voorbeeld.nl GROVIA_VOORPROEF_GEBRUIKERS=max@voorbeeld.nl GROVIA_INTERN_SLEUTEL=lokaal && .venv/bin/alembic upgrade head && .venv/bin/uvicorn app.main:maak_app --factory --port 8010"
+        "cd beheerapp/backend && export GROVIA_DATABASE_URL=sqlite:///./lokaal.sqlite GROVIA_DEV_GEBRUIKER=max@voorbeeld.nl GROVIA_VOORPROEF_GEBRUIKERS=max@voorbeeld.nl GROVIA_INTERN_SLEUTEL=lokaal GROVIA_PROJECTBEHEER=max@voorbeeld.nl && .venv/bin/alembic upgrade head && .venv/bin/python -m app.beheer projectdata && .venv/bin/uvicorn app.main:maak_app --factory --port 8010"
       ],
       "port": 8010
     }

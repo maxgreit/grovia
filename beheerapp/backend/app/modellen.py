@@ -293,3 +293,105 @@ class Les(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="gepland")
     reden_uitval: Mapped[str | None] = mapped_column(String(500))
     periode_id: Mapped[int] = mapped_column(ForeignKey("periode.id"), nullable=False, index=True)
+
+
+# --- Project (GRO-130): voortgang, uren, meerwerk en facturen van Max' werk voor Grovia. ---
+
+ONDERDEELSTATUSSEN = ("open", "bezig", "klaar")
+MEERWERKSTATUSSEN = ("voorgesteld", "akkoord", "afgewezen", "klaar")
+AKKOORDSTATUSSEN = ("ter_akkoord", "akkoord", "afgewezen")
+
+
+class Project(Base):
+    __tablename__ = "project"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    nummer: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
+    naam: Mapped[str] = mapped_column(String(100), nullable=False)
+    basis_minuten: Mapped[int] = mapped_column(Integer, nullable=False)  # het afgesproken maximum
+    uurtarief_cent: Mapped[int] = mapped_column(Integer, nullable=False)  # excl. btw
+
+    onderdelen: Mapped[list["ProjectOnderdeel"]] = relationship(order_by="ProjectOnderdeel.volgorde")
+    meerwerk: Mapped[list["Meerwerk"]] = relationship(order_by="Meerwerk.id")
+
+
+class ProjectOnderdeel(Base):
+    __tablename__ = "project_onderdeel"
+    __table_args__ = (
+        UniqueConstraint("project_id", "code", name="uq_onderdeel_code"),
+        CheckConstraint("status IN ('open', 'bezig', 'klaar')", name="ck_onderdeel_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id"), nullable=False)
+    code: Mapped[str] = mapped_column(String(10), nullable=False)  # '1.1' … '2.8'
+    volgorde: Mapped[int] = mapped_column(Integer, nullable=False)
+    omschrijving: Mapped[str] = mapped_column(String(500), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="open")
+
+
+class Meerwerk(Base):
+    __tablename__ = "meerwerk"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('voorgesteld', 'akkoord', 'afgewezen', 'klaar')", name="ck_meerwerk_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id"), nullable=False)
+    titel: Mapped[str] = mapped_column(String(200), nullable=False)
+    omschrijving: Mapped[str | None] = mapped_column(String(2000))
+    geschat_minuten: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="voorgesteld")
+    besloten_door: Mapped[str | None] = mapped_column(String(254))
+    besloten_op: Mapped[datetime | None] = mapped_column(DateTime)
+    aangemaakt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+
+
+class Urenregel(Base):
+    """Uren in minuten (kwartieren). Op meerwerk: eerst akkoord van Grovia; binnen de scope niet."""
+
+    __tablename__ = "urenregel"
+    __table_args__ = (
+        CheckConstraint("minuten > 0", name="ck_urenregel_minuten"),
+        CheckConstraint(
+            "akkoord_status IS NULL OR akkoord_status IN ('ter_akkoord', 'akkoord', 'afgewezen')",
+            name="ck_urenregel_akkoord",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id"), nullable=False, index=True)
+    meerwerk_id: Mapped[int | None] = mapped_column(ForeignKey("meerwerk.id"))
+    datum: Mapped[date] = mapped_column(Date, nullable=False)
+    minuten: Mapped[int] = mapped_column(Integer, nullable=False)
+    omschrijving: Mapped[str] = mapped_column(String(500), nullable=False)
+    ticket: Mapped[str | None] = mapped_column(String(20))
+    akkoord_status: Mapped[str | None] = mapped_column(String(12))
+    besloten_door: Mapped[str | None] = mapped_column(String(254))
+    besloten_op: Mapped[datetime | None] = mapped_column(DateTime)
+    aangemaakt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+
+
+class Factuur(Base):
+    """Een verstuurde factuur; zonder project geldt hij voor beide projecten (€ 750 per maand)."""
+
+    __tablename__ = "factuur"
+    __table_args__ = (
+        CheckConstraint("bedrag_cent >= 0 AND minuten >= 0", name="ck_factuur_bedragen"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    nummer: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
+    datum: Mapped[date] = mapped_column(Date, nullable=False)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("project.id"))
+    bedrag_cent: Mapped[int] = mapped_column(Integer, nullable=False)  # excl. btw
+    minuten: Mapped[int] = mapped_column(Integer, nullable=False)  # gedekte uren
+    aangemaakt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )

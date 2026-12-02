@@ -60,6 +60,9 @@ param wakkerTot int = 22
 @description('E-mailadressen (komma-gescheiden) die onderdelen in voorproef zien, zoals het Ixly-overzicht (GRO-128).')
 param voorproefGebruikers string = ''
 
+@description('E-mailadressen (komma-gescheiden) die uren boeken, onderdelen bijwerken en facturen registreren (GRO-130).')
+param projectBeheer string = ''
+
 var achtervoegsel = uniqueString(resourceGroup().id)
 var tags = { project: 'grovia-beheerapp', adr: 'ADR-024' }
 
@@ -211,6 +214,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
             { name: 'GROVIA_INTERN_SLEUTEL', secretRef: 'grovia-intern-sleutel' }
             { name: 'GROVIA_LOGIN_ACTIEF', value: string(loginActief) }
             { name: 'GROVIA_VOORPROEF_GEBRUIKERS', value: voorproefGebruikers }
+            { name: 'GROVIA_PROJECTBEHEER', value: projectBeheer }
           ]
           probes: [
             {

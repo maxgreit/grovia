@@ -49,6 +49,30 @@ a.menu-item:hover:not(.aan) { background: rgba(255,255,255,.06); color: #fff; }
 .tabel .getal { text-align: right; font-variant-numeric: tabular-nums; }
 .tabel .sterk { font-weight: 600; }
 .tabel .badge { margin-top: 0; }
+.badge.wacht { background: #fff1e6; color: #b84300; }
+.badge.bezig { background: #e8eefb; color: #2f4f9a; }
+.sectie { font-size: 18px; margin: 28px 0 10px; }
+.project { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 14px; padding: 18px 18px 14px; margin-top: 18px; }
+.project .tabel-houder { border: 0; border-radius: 0; margin-top: 10px; }
+.project-kop { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; justify-content: space-between; }
+.project-kop h2 { font-size: 18px; }
+.balk-houder { display: flex; height: 10px; background: #ebeae2; border-radius: 999px; overflow: hidden; margin: 12px 0 8px; }
+.balk-vul { background: var(--olijf); }
+.balk-boven { background: var(--fout); }
+.balk-wacht { background: repeating-linear-gradient(45deg, #f3b37f 0 4px, #fff1e6 4px 8px); }
+.cijfers { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--grijs); font-size: 13px; }
+.cijfers b { color: var(--inkt); }
+.sub { font-size: 15px; margin: 16px 0 6px; }
+.meerwerk { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #f0efe8; }
+.knoppen { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.knop { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--lijn); background: var(--kaart); color: var(--inkt); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.knop:hover { border-color: var(--grijs); }
+.knop.goed { background: var(--olijf); border-color: var(--olijf); color: #fff; }
+.formulier { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.formulier input, .formulier select, .keuze { font: inherit; font-size: 13px; border: 1px solid var(--lijn); background: var(--kaart); border-radius: 8px; padding: 6px 10px; }
+.formulier input { flex: 1 1 180px; }
+.formulier input.kort { flex: 0 1 120px; }
+.tabel td.tekst { white-space: normal; min-width: 240px; }
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .zij { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; padding: 10px 12px; }
