@@ -50,6 +50,10 @@ Aankoop (WooCommerce)
 
 `GROVIA_FUNNELKIT_API_KEY` staat **niet** in de plugin-code maar in `wp-config.php`. Zie ADR-001.
 
+#### WhatsApp-route in FunnelKit
+
+De WhatsApp-uitnodiging loopt via de FunnelKit-automation "Groepsapp Uitnodiging" (#6): trigger-tags `WA_<school>_<type>` → een tak per tag → check op de `WAGroep_`-tag → HTTP-request naar `/api/whatsapp-uitnodiging` → `WAGroep_`-tag zetten → de WA-tag weer verwijderen. Een nieuwe academie vraagt dus drie dingen in FunnelKit: de trigger-tags, een tak per type en de `WAGroep_`-tags (zie aanvulling ADR-017).
+
 ### 2. Assessment aanmeldingen (Azure Functions)
 
 **App naam:** `grovia-automations`
@@ -64,6 +68,8 @@ Aankoop (WooCommerce)
 | `/api/mollie-betaallink` | `function` | FunnelKit tag `StuurBetaallinkAssessment` | Mollie betaallink aanmaken + e-mail naar klant |
 | `/api/mollie-webhook` | `anonymous` | Mollie (betaalstatus) | Betaling verwerken; bewust anoniem, want Mollie kan geen functiesleutel meesturen |
 | `/api/whatsapp-uitnodiging` | `function` | FunnelKit tag `WA_{school}_{type}` | WhatsApp groepsuitnodiging versturen via Meta Cloud API |
+
+**Kopie naar de beheerapp:** `ixly-aanmelding`, `ixly-status` en `ixly-scores` sturen na hun eigen werk een kopie naar `/api/intern/ixly/*` van de beheerapp (`grovia_shared/beheerapp.py`, app settings `BEHEERAPP_URL` en `BEHEERAPP_SLEUTEL`; leeg = uit). Dat is best effort: mislukt het, dan logt de Function een waarschuwing en blijft zijn antwoord gelijk. De Sheet blijft de bron (GRO-126).
 
 **Gedeelde mailbox:** de Function Apps (`grovia_shared/grovia_mail.py`, via `SMTP_HOST`/`SMTP_AFZENDER`) en FunnelKit (WP Mail SMTP in WordPress) versturen via hetzelfde Vimexx-account op `mail.grovia.nl` en delen dus één verzendlimiet. Op 2026-08-10 raakte die limiet vol ("has sent too many emails"); een mailpiek aan de ene kant kan de andere kant stilleggen.
 
@@ -179,7 +185,7 @@ Dit is de orkestratielaag: de sheet is de administratie, het Apps Script trekt d
 
 | Tabblad | Rol |
 |---|---|
-| `Deelnemers` | Eén rij per kind per seizoen. Bron van waarheid voor de administratie. |
+| `Deelnemers` | Eén rij per kind per seizoen, met alle cycli van dat seizoen in `order_ids`. Het seizoen kantelt op 1 mei (`bepaalInschrijfSeizoen()`, ADR-021). Bron van waarheid voor de administratie. |
 | `Config` | Instellingen + mappings: `scholen`, `fases` (G:H), `uitgesloten`, `rollen` (L:M) |
 | `Dashboard` | Afgeleide statistieken (doorlooptijden, aantallen open) |
 | `Financieel` | Afdracht per vereniging × cyclus — zie hieronder |
@@ -219,7 +225,7 @@ Een `candidate_task` is alleen zichtbaar voor de Ixly-adviseur (api_user) die de
 
 [`Financieel.gs`](../google-apps-script/deelnemers/Financieel.gs) rekent afdracht per vereniging × cyclus (€20 per deelnemer per cyclus, excl. btw), met keepers en spelers apart en omzet incl./excl. 9% btw.
 
-Twee bewuste afwijkingen van de rest van het systeem: het rekent op **orderregelniveau** (`haalOrderRegels()` in `Woo.gs`), niet vanuit het Deelnemers-tabblad, zodat losse cyclusaankopen door hetzelfde kind in elke cyclus meetellen. En het gebruikt een **eigen seizoensgrens van 1 juni**, los van `bepaalSeizoen()`'s 1 augustus, omdat cyclusverkoop al in juni/juli begint. `Financieel.gs` roept `bepaalSeizoen()` daarom nergens aan. Zie ADR-009.
+Twee bewuste afwijkingen van de rest van het systeem: het rekent op **orderregelniveau** (`haalOrderRegels()` in `Woo.gs`), niet vanuit het Deelnemers-tabblad, zodat losse cyclusaankopen door hetzelfde kind in elke cyclus meetellen. En het gebruikt een **eigen seizoensgrens van 1 juni**, los van `bepaalSeizoen()`'s 1 augustus, omdat cyclusverkoop al in juni/juli begint. `Financieel.gs` roept `bepaalSeizoen()` daarom nergens aan. Zie ADR-009. `bepaalSeizoen()` (1 augustus) geldt sinds ADR-021 ook niet meer voor Deelnemers; alleen MiniMove en de seizoenkeuze van stap 6 gebruiken hem nog.
 
 Sinds ADR-015 kan WooCommerce per kind overruled worden: een gevulde `bedrag_correctie`-kolom in Deelnemers (handmatig, direct na `bedrag`) geldt als seizoenstotaal van dat kind en wordt naar rato over zijn meetellende orderregels verdeeld (gelijk verdeeld bij nul Woo-omzet, zoals een 100%-kortingscode). Leeg = WooCommerce telt; `0` = expliciet nul.
 
@@ -229,9 +235,9 @@ Cyclus of seizoenkaart komt uit de variatie-attribuutmeta `pa_inschrijving` (ruw
 
 Vervangt de handmatige Excel-teamindeling ("Complexiteit berekening.xlsx") door een geautomatiseerde keten: Blocks- en Rally-scores ophalen, bewaren, wegen tot een totaalscore en per vereniging een gerangschikte groepsindeling wegschrijven. De trainer houdt het laatste woord. Zie [design-spec](superpowers/specs/2026-08-18-teamindeling-ixly-scores-design.md) en [implementatieplan](superpowers/plans/2026-08-18-teamindeling-ixly-scores.md).
 
-**Tabblad "Ixly Scores" (hoofdwerkboek).** [`Scores.gs`](../google-apps-script/deelnemers/Scores.gs) verzamelt de rijen met `ixly_af = JA` waarvan de score nog ontbreekt, roept `/api/ixly-scores` aan en vertaalt Ixly's Engelse sleutels naar 16 kolommen: `seizoen` (sleutel is `seizoen|naam_slug` sinds ADR-015 — een terugkerend kind wordt volgend seizoen opnieuw bevraagd en ingedeeld), `naam_slug`, `naam_kind`, de 2 blocks-schalen (`blocks_planning`, `blocks_flexibiliteit`), de 7 rally-schalen (`rally_prestatie`, `rally_kwaliteit`, `rally_reactiesnelheid`, `rally_consistentie`, `rally_volgehouden_aandacht`, `rally_respons_inhibitie`, `rally_reactie_op_fouten`), `levels_voltooid`, `levels_perfect`, `bron`, `opgehaald_op`. Scores worden **één keer opgehaald en daarna bewaard** — een kind met een score wordt niet opnieuw bij Ixly bevraagd. `bron` is `api` of `handmatig`; staat er `handmatig` (voor de ~30 legacy-kandidaten zonder bewaarde assignment-uuid, handmatig overgenomen uit de oude Excel-sheet), dan blijft de rij met rust en vult het systeem alleen nog lege cellen aan — hetzelfde vul-als-leeg-patroon als bij `geboortedatum_kind`/`club`/`team`.
+**Tabblad "Ixly Scores" (hoofdwerkboek).** [`Scores.gs`](../google-apps-script/deelnemers/Scores.gs) verzamelt de rijen met `ixly_af = JA` waarvan de score nog ontbreekt, roept `/api/ixly-scores` aan en vertaalt Ixly's Engelse sleutels naar 16 kolommen: `seizoen` (sleutel is `seizoen|naam_slug` sinds ADR-015 — een terugkerend kind wordt volgend seizoen opnieuw bevraagd en ingedeeld), `naam_slug`, `naam_kind`, de 2 blocks-schalen (`blocks_planning`, `blocks_flexibiliteit`), de 7 rally-schalen (`rally_prestatie`, `rally_kwaliteit`, `rally_reactiesnelheid`, `rally_consistentie`, `rally_volgehouden_aandacht`, `rally_respons_inhibitie`, `rally_reactie_op_fouten`), `levels_voltooid`, `levels_perfect`, `bron`, `opgehaald_op`. Scores worden **één keer opgehaald en daarna bewaard** — een kind met een score wordt niet opnieuw bij Ixly bevraagd. Welke kinderen een run bevraagd worden, kiest `kiesTeOphalenIndexen`: het startpunt schuift elke dag één batch op, zodat kinderen die (nog) geen volledige score opleveren de batch niet permanent bezetten. `bron` is `api` of `handmatig`; staat er `handmatig` (voor de ~30 legacy-kandidaten zonder bewaarde assignment-uuid, handmatig overgenomen uit de oude Excel-sheet), dan blijft de rij met rust en vult het systeem alleen nog lege cellen aan — hetzelfde vul-als-leeg-patroon als bij `geboortedatum_kind`/`club`/`team`.
 
-**Werkboeken per vereniging.** [`Teams.gs`](../google-apps-script/deelnemers/Teams.gs) segmenteert op vereniging × leeftijd (Config-grens per rol in `AB:AC`, sinds ADR-015-addendum per academie te overrulen via `AO:AQ`) × rol (`MM` doet niet mee, zelfde uitsluiting als bij `upsertDeelnemers`), berekent per kind de gewogen totaalscore (Config-wegingen per schaal) en rangschikt. Een apart Google Spreadsheet per vereniging (werkboek-ID in Config) krijgt vijf tabbladen: **jong voetbal**, **oud voetbal**, **jong keeper**, **oud keeper** en **"Zonder indeling"** voor kinderen zonder geboortedatum of zonder volledige set van negen schalen. Elk van de vier hoofdtabbladen bevat naam, geboortedatum, club, team, de negen genormeerde schalen, de twee leveltellingen (getoond, niet meegewogen), totaalscore, ranking, `voorgestelde_groep` en `definitieve_groep` (de trainer mag overrulen; een dagelijkse herberekening leest `definitieve_groep` eerst per `naam_slug` in en zet die terug — matchen op naam, nooit op rijnummer) en `bijgewerkt_op`. De trainerswerkboeken bevatten **bewust geen ouder-e-mailadressen en geen bedragen** — trainers zien alleen wat ze nodig hebben om een team samen te stellen.
+**Werkboeken per vereniging.** [`Teams.gs`](../google-apps-script/deelnemers/Teams.gs) segmenteert op vereniging × leeftijd (Config-grens per rol in `AB:AC`, sinds ADR-015-addendum per academie te overrulen via `AO:AQ`) × rol (`MM` doet niet mee, zelfde uitsluiting als bij `upsertDeelnemers`), berekent per kind de gewogen totaalscore (Config-wegingen per schaal) en rangschikt. Een apart Google Spreadsheet per vereniging (werkboek-ID in Config) krijgt vier segmenttabbladen (**jong voetbal**, **oud voetbal**, **jong keeper**, **oud keeper**), drie overzichtstabbladen **"Teamindeling cyclus 1/2/3"** en **"Zonder indeling"** voor kinderen zonder geboortedatum, zonder volledige set van negen schalen of met reden `cyclus onbekend`. Sinds ADR-022 werkt de indeling per cyclus: elk segmenttabblad bevat naam, geboortedatum, club, team, `cycli`, de negen genormeerde schalen, de twee leveltellingen (getoond, niet meegewogen), totaalscore, ranking, per cyclus `voorgestelde_groep_cN` en `definitieve_groep_cN` (de trainer mag overrulen; een dagelijkse herberekening leest de definitieve groepen eerst per `naam_slug` in en zet ze terug — matchen op naam, nooit op rijnummer) en `bijgewerkt_op`. Stap 6 haalt de orderregels vanaf 1 mei op; stap 8 leidt daaruit af in welke cycli een kind meedoet. De trainerswerkboeken bevatten **bewust geen ouder-e-mailadressen en geen bedragen** — trainers zien alleen wat ze nodig hebben om een team samen te stellen.
 
 ### 6. Action Type-test (Google Forms + Apps Script)
 
@@ -258,9 +264,31 @@ Al het site-gedrag op product- en checkoutpagina's dat niet in een plugin zit. G
 
 `Woo.gs` leest `Geboortedatum kind`, `Vereniging` en `Team` en vult daarmee `geboortedatum_kind`/`club`/`team` in Deelnemers. Een veldnaam hier wijzigen breekt dus de ingest.
 
+### 8. Beheerapp (intern.grovia.nl)
+
+**Code:** [`beheerapp/`](../beheerapp/) · **Adres:** https://intern.grovia.nl · **Uitleg:** [`beheerapp/README.md`](../beheerapp/README.md) · ADR-024, ADR-025
+
+Eén container op Azure Container Apps: FastAPI levert `/api/*` en serveert de gebouwde React-app. Database: Azure SQL Basic (Entra-only), aangesproken met een user-assigned managed identity; Alembic-migraties draaien bij het starten van de container. Login via Microsoft Entra External ID met tweestapsverificatie (de ingebouwde login van Container Apps); rollen (`beheerder`, `lezer`) staan in de tabel `gebruiker`. Van 06:00 tot 23:00 houdt een cron-regel één replica warm, 's nachts schaalt de app naar nul.
+
+| Onderdeel | Wat |
+|---|---|
+| Tabellen | `gebruiker`; `ixly_kandidaat`, `ixly_taak`, `ixly_score` (GRO-126); `ouder`, `kind`, `academie`, `tarief`, `periode`, `les` (GRO-127 stap 1); `project`, `project_onderdeel`, `meerwerk`, `urenregel`, `factuur` (GRO-130) |
+| Schermen | Start; Ixly (alleen voor adressen in `GROVIA_VOORPROEF_GEBRUIKERS`); Project (voortgang, uren, meerwerk, facturen) |
+| Interne API | `/api/intern/*` met de sleutel `X-Grovia-Sleutel`, buiten de login: de Ixly-kopie van de Functions en de urenregistratie |
+| Uitrol | `.github/workflows/beheerapp.yml` bij een push die `beheerapp/**` raakt: testen, image naar ACR, nieuwe revisie, wachten tot die klaar is, dan `/api/health` |
+
+Abonnementen, betalingen en verrekeningen volgen na GRO-104 (ADR-025).
+
 ## Infrastructuur
 
-_Hosting, omgevingen (dev/prod), secrets-beheer._
+| Omgeving | Waar | Bijzonderheden |
+|---|---|---|
+| grovia.nl (live) | Vimexx, DirectAdmin | WordPress 7.1, WooCommerce 11, PHP 8.3 (CloudLinux-selector, geldt voor het hele Vimexx-account). Tijdzone Europe/Amsterdam, dus orderdatums en de datums in `Woo.gs` volgen de Nederlandse tijd. Per PHP-versie apart instellen: `memory_limit` en `post_max_size` 2048M, `upload_max_filesize` 16M, `max_execution_time` 120, opcache 512; anders loopt Elementor vast op 128M |
+| test.grovia.nl (staging) | Vimexx, subdomein `public_html/test` | Softaculous-kopie van grovia.nl met eigen database. Mapwachtwoord (gebruiker `grovia`, wachtwoord bij Max); het IP van Max en de Mollie-paden (`/wp-json/mollie/`, `/wc-api/`) mogen zonder. Uit: FunnelKit (+ Pro), Grovia Automations, mail (WP Mail SMTP "niet verzenden"); Mollie in testmodus; geen WooCommerce-webhooks; `DISABLE_WP_CRON` en `WP_ENVIRONMENT_TYPE=staging` |
+| Azure Functions | Function App `grovia-automations` | Uitrol via `.github/workflows/deploy.yml`; app settings uit GitHub Secrets (ADR-003) |
+| Beheerapp | Resourcegroep `grovia-beheer` | Container App, ACR, Azure SQL (North Europe), Log Analytics; secrets als Container Apps-secrets |
+
+De Mollie-account staat op naam van Web-Logic Webdesign; die naam zien ouders als begunstigde op de betaalpagina. JetElements en JetTabs blijven op een oude versie zolang de Crocoblock-licentie niet levert.
 
 ## Externe koppelingen
 
@@ -272,5 +300,7 @@ _Hosting, omgevingen (dev/prod), secrets-beheer._
 | Azure Functions | Serverless backend logica | — |
 | Google Apps Script / Sheets | Deelnemersadministratie, reminders, financieel rapport | — |
 | Breakdance | Pagebuilder voor contentpagina's op grovia.nl | — |
-| Azure SQL Database | Data warehouse | — |
+| Azure SQL Database | Database van de beheerapp (ADR-024) | `beheerapp/README.md` |
+| Azure Container Apps | Hosting van de beheerapp | `beheerapp/infra/main.bicep` |
+| Microsoft Entra External ID | Login met tweestapsverificatie voor de beheerapp | `beheerapp/README.md` |
 | PowerBI | Visualisaties | — |

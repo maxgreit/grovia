@@ -5,8 +5,15 @@ Automatiseringen voor Grovia, een voetbalschool die voetbaltrainingen aanbiedt. 
 1. **E-mailautomatisering** — FunnelKit Automations in combinatie met zelfgeschreven WordPress-plugins
 2. **Assessment aanmeldingen** — Azure Functions die kandidaten aanmelden bij Ixly Assessments, hun voortgang controleren en reminders versturen
 3. **Deelnemersadministratie** — een Google Sheets-werkboek met Apps Script dat de boel orkestreert, plus een financieel afdrachtrapport
+4. **Beheerapp** — de eigen beheeromgeving op intern.grovia.nl (FastAPI + React op Azure), die de Sheet stap voor stap vervangt. Zie [beheerapp/README.md](beheerapp/README.md)
 
-Een data warehouse (WooCommerce → Azure SQL → PowerBI) staat op de planning.
+## Omgevingen
+
+| Adres | Wat |
+|---|---|
+| https://grovia.nl | De live site (WordPress/WooCommerce bij Vimexx) |
+| https://test.grovia.nl | Staging-kopie, afgeschermd met een mapwachtwoord (gebruiker `grovia`, wachtwoord bij Max; het IP van Max mag zonder). FunnelKit, Grovia Automations en mail staan er uit, Mollie draait in testmodus |
+| https://intern.grovia.nl | De beheerapp, login via Entra External ID met tweestapsverificatie |
 
 Zie [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) voor hoe de onderdelen samenhangen, en [docs/DECISIONS.md](docs/DECISIONS.md) voor waarom het zo werkt.
 
@@ -32,7 +39,11 @@ venv/bin/pytest tests/ -q
 node --test 'tests/gs/*.test.js'
 ```
 
-De Python-tests dekken de Azure Functions en `grovia_shared`; de Node-tests dekken de pure rekenlogica uit de Google Apps Script-bestanden. Let op de quotes rond de glob — `node --test tests/gs/` (als directory) vindt de tests niet.
+```bash
+cd beheerapp/backend && .venv/bin/pytest -q
+```
+
+De Python-tests dekken de Azure Functions en `grovia_shared`; de Node-tests dekken de pure rekenlogica uit de Google Apps Script-bestanden; de derde set dekt de beheerapp. Let op de quotes rond de glob — `node --test tests/gs/` (als directory) vindt de tests niet.
 
 ## Omgevingsvariabelen
 
@@ -56,6 +67,7 @@ Kopieer [`local.settings.json.example`](local.settings.json.example) naar `local
 | `GROVIA_DEBUG_EMAIL` | Alle mail hiernaartoe omleiden. **Leeg in productie** — anders bereiken reminders geen ouders |
 | `ACTION_TYPE_FORM_URL_KA` / `_SU` | Google Form-URL's per vereniging |
 | `ACTION_TYPE_ENTRY_CODE_KA` / `_NAAM_KA` / `_CODE_SU` / `_NAAM_SU` | Form-entry-ID's voor de prefilled links in de uitnodigingsmail |
+| `BEHEERAPP_URL` / `BEHEERAPP_SLEUTEL` | Kopie van de Ixly-data naar de beheerapp (leeg = uit). De sleutel is dezelfde als het Container Apps-secret `grovia-intern-sleutel` |
 
 ### Twee dingen die niet vanzelf goed gaan
 
@@ -81,7 +93,7 @@ De werkboek-ID's van de teamindeling per vereniging staan niet hier maar in het 
 
 ## Deploy
 
-De Azure Functions gaan automatisch via GitHub Actions bij een push naar `main`.
+De Azure Functions gaan automatisch via GitHub Actions bij een push naar `main`. De beheerapp heeft een eigen workflow (`.github/workflows/beheerapp.yml`) die alleen draait bij wijzigingen in `beheerapp/**`.
 
 De WordPress-plugins in [`plugins/`](plugins/) hebben **geen pipeline** — die worden handmatig geüpload. Hetzelfde geldt voor de Apps Script-bestanden in [`google-apps-script/`](google-apps-script/) en voor de inhoud van de WP-pagina `/toestemming-fysieke-intakes/`. Een wijziging in git is daar dus nog niet live.
 

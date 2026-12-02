@@ -19,6 +19,15 @@ _Beschrijf hier hoe de projectmap georganiseerd is._
 - **Gedeelde business-regels horen in `grovia_shared/`, niet per Function.** Niet alleen API-wrappers: ook definities als "wanneer is een Ixly-taak af" (`bepaal_afronding`, `haal_taken_details` in `ixly_api.py`, gedeeld door `ixly-status` en `grovia-herinnering`, ADR-018). Twee kopieën gaan uit elkaar lopen.
 - **Een statuswaarde van een externe API die niet in de spec staat, is een aanname.** `ixly-status` vergeleek maandenlang op `completed`; Ixly gebruikt `finished`. Alle tests codeerden dezelfde verzonnen waarde mee: groen én verkeerd. Stel zulke waarden één keer vast tegen de live API (`explore.py`) en leg de herkomst vast in een comment, zoals bij `AFGERONDE_STATES`.
 
+## Beheerapp (Python/React)
+
+- **Namen in het Nederlands**, ook tabellen, kolommen, endpoints en componenten (`ixly_kandidaat`, `vereis_rol`, `ProjectScherm`).
+- **Geld in hele centen** (`INT`, kolom eindigt op `_cent`), **datums als `DATE`/`DATETIME` in UTC**, nooit als tekst (ADR-016, ADR-025).
+- **Elke migratie test-first**, heen en terug, en ook tegen SQL Server: lokaal Azure SQL Edge, in CI SQL Server 2022. `compare_metadata` moet leeg zijn.
+- **Kopieën vanuit de Functions zijn best effort**: een storing in de beheerapp mag het antwoord van een Function nooit veranderen.
+- **Wat buiten de afgesproken scope valt, staat eerst achter de voorproef-vlag**, tot Grovia akkoord geeft.
+- **Klantdata en secrets nooit in repo, docs of Notion.** Adressen voor voorproef en projectbeheer staan alleen in Azure; secrets alleen in GitHub Secrets en Container Apps-secrets.
+
 ## Commits
 
 _Beschrijf hier de commitconventie (bijv. conventional commits, vrije tekst in het Nederlands)._

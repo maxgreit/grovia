@@ -38,19 +38,26 @@
 | MoveHealth | Het app-systeem waarin deelnemers hun testresultaten en een persoonlijk blessurepreventieprogramma krijgen |
 | Vangnet | Het terugvullen van een lege `geboortedatum_kind` uit het tabblad Geboortedatums, elke run (ADR-016). Beschermt ook als de tabbladbeveiliging ooit uitstaat; gelogd in runlog en Log-tabblad |
 | Overzicht | Tabblad met één `QUERY`-formule op Deelnemers, niet beveiligd; waar Berry en Jeffry via filterweergaven filteren/sorteren nu Deelnemers alleen-lezen is (ADR-016) |
+| Beheerapp | De eigen beheeromgeving op intern.grovia.nl (ADR-024); vervangt stap voor stap de Sheet |
+| Spiegelen | Een kopie van gegevens naar de beheerapp terwijl de Sheet de bron blijft (Ixly, GRO-126) |
+| Voorproef | Onderdeel van de beheerapp dat alleen zichtbaar is voor adressen in `GROVIA_VOORPROEF_GEBRUIKERS`; voor de rest bestaat het niet |
+| Meerwerk | Werk buiten de afgesproken scope (1.1–1.15, 2.1–2.8). Pas na akkoord van Grovia in de app telt het mee en verhoogt het het maximum |
+| Projectbeheer | Wie op de projectpagina uren boekt en facturen registreert (`GROVIA_PROJECTBEHEER`), los van de rollen |
+| Periode | In de beheerapp een kalendermaand; het tarief is een maandbedrag (ADR-025). Niet te verwarren met een cyclus |
 | Tekstkolommen | `geboortedatum_kind`, `team` en `order_ids` — kolommen die Sheets zelf zou omzetten naar datum- of getalcellen en daarom vóór elke `setValues` op platte tekst (`@`) geforceerd worden. Zie `TEKST_KOLOMMEN` in `Sheet.gs` (ADR-016) |
 
-## Let op: drie seizoensgrenzen
+## Let op: vier seizoensgrenzen
 
-Er bestaan bewust drie definities van "seizoen" naast elkaar:
+Er bestaan bewust meerdere definities van "seizoen" naast elkaar:
 
 | Grens | Waar | Waarom |
 |---|---|---|
 | **1 juni** | `Financieel.gs` | Cyclusverkoop voor het nieuwe seizoen begint al in juni/juli; die orders horen bij het nieuwe seizoen |
-| **1 mei** | `bepaalTeamSeizoen()` in `Teams.gs` | De seizoensomslag die Grovia zelf hanteert voor de teamindeling; de lichting schrijft zich al in het voorjaar in |
-| **1 augustus** | `bepaalSeizoen()` in `Deelnemers.gs` | De deelnemersadministratie en reminder-indeling volgen het trainingsseizoen |
+| **1 mei** | `bepaalInschrijfSeizoen()` in `Deelnemers.gs` en `bepaalTeamSeizoen()` in `Teams.gs` | De seizoensomslag die Grovia zelf hanteert; de lichting schrijft zich al in het voorjaar in (ADR-021) |
+| **1 augustus** | `bepaalSeizoen()` in `Deelnemers.gs` | Alleen nog voor `MiniMove.gs` en de seizoenkeuze van stap 6 |
+| **kalendermaand** | `periode` in de beheerapp | Facturatie van abonnementen per maand (ADR-025); een seizoen loopt daar van augustus tot en met juli |
 
-`Financieel.gs` en `Teams.gs` roepen `bepaalSeizoen()` daarom nergens aan. Let op de valkuil in `Teams.gs`: het `seizoen`-veld op een Deelnemers-rij is mét de 1-augustusregel gestempeld, dus de teamindeling leidt het seizoen van een rij af uit `uitgenodigd_op` in plaats van dat veld te lezen — anders zou de juni/juli-lichting buiten de indeling vallen. Dit is een valkuil bij toekomstige wijzigingen: verschuif je één grens, dan verschuif je niet automatisch de andere — en dat is de bedoeling.
+Deelnemers en de teamindeling delen sinds ADR-021 de 1-meigrens. Oudere rijen kunnen nog met de 1-augustusregel gestempeld zijn; daarom leidt de teamindeling het seizoen af uit `uitgenodigd_op` (`teamSeizoenVanDeelnemer`) in plaats van het `seizoen`-veld te lezen. Verschuif je één grens, dan verschuif je niet automatisch de andere — en dat is de bedoeling.
 
 ## Let op: drie termen voor hetzelfde
 
