@@ -32,6 +32,12 @@ param internSleutel string
 @description('Staat de ingebouwde login (Entra External ID) aan? Pas dan vertrouwt de app de login-header (GRO-118).')
 param loginActief bool = false
 
+@description('Eigen domein, bijv. intern.grovia.nl (leeg = alleen het standaardadres). DNS: CNAME en TXT asuid.<naam>.')
+param eigenDomein string = ''
+
+@description('ID van het beheerde certificaat voor het eigen domein (na de eerste koppeling, zie README).')
+param eigenDomeinCertificaatId string = ''
+
 @description('Externe tenant (External ID): tenant-ID.')
 param loginTenantId string = ''
 
@@ -168,6 +174,13 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
         targetPort: 8000
         transport: 'auto'
         allowInsecure: false
+        customDomains: empty(eigenDomein) ? [] : [
+          {
+            name: eigenDomein
+            bindingType: empty(eigenDomeinCertificaatId) ? 'Disabled' : 'SniEnabled'
+            certificateId: empty(eigenDomeinCertificaatId) ? null : eigenDomeinCertificaatId
+          }
+        ]
       }
       registries: [ { server: register.properties.loginServer, identity: identiteit.id } ]
       secrets: concat(
