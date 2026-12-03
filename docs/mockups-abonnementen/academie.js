@@ -5,13 +5,13 @@ const UP = 'https://grovia.nl/wp-content/uploads/';
 const ACADEMIES = {
   schagen: { naam: 'Schagen United Academie', kort: 'Schagen United', accent: '#FEDF32', hover: '#F0CF14', op: '#000', zacht: '#FFF9D6',
     logo: UP + '2026/03/schagen_united_academie_logo_transparant.png', hero: UP + '2026/07/WhatsApp-Image-2026-06-28-at-12.21.35-scaled-e1782934543447.jpeg',
-    club: 'Schagen United', wd: 1, dag: 'maandag', tijd: '18:00 – 19:15' },
+    tweede: '#1A1A1A', club: 'Schagen United', wd: 1, dag: 'maandag', tijd: '18:00 – 19:15' },
   kolping: { naam: 'Kolping Academie', kort: 'Kolping', accent: '#E63812', hover: '#C92F0E', op: '#fff', zacht: '#FDEBE6',
     logo: UP + '2026/02/logo-kolpingacademie-blauw.png', hero: UP + '2026/01/kolpingacademie-ls-_0034_image00040-e1782934000229.jpg',
-    club: 'Kolping Boys', wd: 3, dag: 'woensdag', tijd: '17:30 – 18:45' },
+    tweede: '#1F3C88', club: 'Kolping Boys', wd: 3, dag: 'woensdag', tijd: '17:30 – 18:45' },
   svw: { naam: "SVW'27 Academie", kort: "SVW'27", accent: '#518F34', hover: '#447A2B', op: '#000', zacht: '#E9F2E4',
     logo: UP + '2026/09/ChatGPT-Image-26-sep-2026-09_52_52-600x649.png', hero: UP + '2026/08/1287.jpg',
-    club: "SVW'27", wd: 6, dag: 'zaterdag', tijd: '09:30 – 10:45' },
+    tweede: '#1A1A1A', club: "SVW'27", wd: 6, dag: 'zaterdag', tijd: '09:30 – 10:45' },
 };
 
 let laatsteAcademie = 'schagen';
@@ -25,10 +25,10 @@ function pasAcademieToe(sleutel) {
   document.body.classList.toggle('aca', !grovia);
   const st = document.body.style;
   if (grovia) {
-    ['--oranje', '--oranje-hover', '--oranje-tekst', '--op-accent', '--accent-zacht', '--hero', '--tint'].forEach(v => st.removeProperty(v));
+    ['--oranje', '--oranje-hover', '--oranje-tekst', '--op-accent', '--accent-zacht', '--hero', '--tint', '--tweede'].forEach(v => st.removeProperty(v));
   } else {
     st.setProperty('--oranje', aca.accent); st.setProperty('--oranje-hover', aca.hover); st.setProperty('--oranje-tekst', 'var(--inkt)');
-    st.setProperty('--op-accent', aca.op); st.setProperty('--accent-zacht', aca.zacht);
+    st.setProperty('--op-accent', aca.op); st.setProperty('--accent-zacht', aca.zacht); st.setProperty('--tweede', aca.tweede);
     st.setProperty('--hero', `url("${aca.hero}")`); st.setProperty('--tint', '#FEDF32');
     const logo = document.getElementById('acaLogo');
     if (logo) { logo.src = aca.logo; logo.alt = aca.naam; }

@@ -53,6 +53,7 @@ const AGENDA_LEGENDA = `<div class="ag-legenda">
   <span><i class="ag-dag ag-training"></i>Training</span>
   <span><i class="ag-dag ag-training ag-test"></i>Testdag</span>
   <span><i class="ag-dag ag-training ag-uit"></i>Ging niet door</span>
+  <span><i class="ag-dag ag-vandaag"></i>Vandaag</span>
 </div>`;
 
 // Agendabestand (.ics) met alle trainingen vanaf een datum tot de zomerstop.
