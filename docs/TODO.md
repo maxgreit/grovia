@@ -7,10 +7,9 @@
 
 - **Licentie WooCommerce Subscriptions kopen** `(Max)` — blokkeert GRO-104, project 1 en GRO-127 stap 2 (abonnement, betaling, verrekening).
 - **Berry en Jeffry op intern.grovia.nl** `(Max)` — laten aanmelden, daarna `beheerapp/scripts/gebruiker-azure.sh <email> "<naam>" beheerder`. Dan accorderen zij het meerwerk (testomgeving 5,25 u, academies en tarieven 4 u) en kan GRO-129 starten.
-- **Telling GRO-126 na de dagelijkse run van 3 december** — aantallen in de database tegenover de Sheet; daarna GRO-126 naar Done.
 - **Aannames in de mock-ups laten bevestigen door Grovia** `(lokaal)` — tweede academiekleuren (zwart Schagen United en SVW'27, donkerblauw Kolping), data testdagen, plek bij een training in de agenda, bericht bij een afgelaste training op het laatste moment (mock-up: mail), en de punten onder "Wat jullie nog kiezen" op test.grovia.nl/mockups.
 - **Facturen tot nu toe registreren op de projectpagina** `(Max)`.
-- **Tickets in Review nalopen** `(Max)` — GRO-118, 126, 127, 128, 130.
+- **Tickets in Review nalopen** `(Max)` — GRO-118, 127, 128, 130.
 - **Azure-kosten `grovia-beheer` controleren** `(Max)` — verwacht € 12 à 14 per maand.
 
 - **Voorstel abonnementen afronden met Grovia** `(lokaal)` — deck: https://claude.ai/artifact/KRU3vzceSKEePA5LL8mSXo (ADR-023). Max: (1) Berry melden dat project 2 nu max 39 uur is (akkoord was 24) en het deck delen; (2) de resterende keuzes ophalen (prijs, jaarabonnement, pauze en afdracht zijn op 1 en 2 december besloten, zie ADR-025; nog open: startdatum, Ixly voor SVW, instapkosten, datum C3, voorwaarden, SEPA in Mollie); (3) het losse scope-artifact QRarfJHZvYtmELAFXZFjvJ bijwerken of weggooien, het is achterhaald.
@@ -69,6 +68,7 @@
 
 ## Done
 
+- [x] Telling GRO-126: database en Sheet allebei 90 Ixly-scores (62 API, 28 handmatig); GRO-126 op Done (2026-12-03, Max)
 - [x] Besluiten Grovia (prijs per training, jaarabonnement, pauze op aanvraag, testdagen, afdracht) vastgelegd in ADR-025 en verwerkt in de mock-ups (2026-12-03, Max)
 - [x] Mock-ups: agenda op de productpagina en in Mijn account met "Zet in je agenda", testdag in tweede academiekleur, FAQ; op test.grovia.nl gezet (2026-12-03, Max)
 - [x] Beheerapp live op intern.grovia.nl met login (Entra External ID + MFA), eigen certificaat en warme replica overdag (GRO-116, GRO-118, ADR-024) (2026-12-02, Max)
