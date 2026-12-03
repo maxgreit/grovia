@@ -104,10 +104,12 @@
 
       <h2 class="kop">Wat betaal je per maand?</h2>
       <p class="sub">De academie traint op <b style="color:var(--inkt)" data-aca="tijd">maandag 18:00 – 19:15</b>. Het bedrag hangt af van het aantal trainingen in die maand. <span class="voorbeeld">voorbeeld</span></p>
-      <table class="maanden">
+      <div class="schakel ag-schakel" id="maandWeergave"><button class="aan" data-mw="tabel">Tabel</button><button data-mw="agenda">Agenda</button></div>
+      <table class="maanden" id="maandTabelBlok">
         <thead><tr><th>Maand</th><th>Trainingen</th><th id="kolomPrijs">Speler, € 12,75 per training</th></tr></thead>
         <tbody id="maandTabel"></tbody>
       </table>
+      <div id="maandAgenda" hidden><div class="ag-rooster" id="agRooster"></div><div id="agLegenda"></div></div>
       <p class="klein">Valt een training uit door de club of het weer? Dan krijg je die terug op de eerstvolgende maand met trainingen. Bij een jaarabonnement zit dat al in de lagere prijs.</p>
       <div class="melding rustig" style="margin-top:14px"><div><b>Met een abonnement betaal je minder per training.</b> Kan je kind een keer zelf niet komen, dan is dat voor eigen rekening: daar hebben we in de prijs al rekening mee gehouden.</div></div>
 
@@ -200,6 +202,7 @@
 </div>
 
 <script src="academie.js"></script>
+<script src="agenda.js"></script>
 <script>
   // Prijzen per training, besloten door Grovia op 1 december 2026 (ADR-025).
   const PRIJS = { speler: 12.75, keeper: 14.75 };      // maandabonnement
@@ -228,6 +231,12 @@
   kies('periode', 'p', 'periode');
   kies('start', 's', 'start');
   kies('kinderen', 'kind');
+  document.querySelectorAll('#maandWeergave button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#maandWeergave button').forEach(x => x.classList.toggle('aan', x === b));
+    const agenda = b.dataset.mw === 'agenda';
+    document.getElementById('maandTabelBlok').hidden = agenda;
+    document.getElementById('maandAgenda').hidden = !agenda;
+  }));
 
   function teken() {
     const jaar = staat.periode === 'jaar';
@@ -241,6 +250,11 @@
     document.getElementById('kolomPrijs').textContent = (staat.rol === 'speler' ? 'Speler' : 'Keeper') + ', ' + euro(pm) + ' per training';
     document.getElementById('maandTabel').innerHTML = maanden().map(([m, n, noot]) =>
       `<tr><td>${m}${noot ? `<div class="klein">${noot}</div>` : ''}</td><td>${n}×</td><td><b>${euro(n * pm)}</b></td></tr>`).join('');
+    document.getElementById('agRooster').innerHTML = [0, 1, 2, 3, 4, 6].map(m => {
+      const n = agendaDagen(m, aca.wd).length;
+      return agendaMaand(m, aca.wd, { vandaag: [0, VANDAAG.getDate()], onder: n ? `${n}× = <b>${euro(n * pm)}</b>` : '<b>€ 0,00</b>' });
+    }).join('');
+    document.getElementById('agLegenda').innerHTML = AGENDA_LEGENDA.replace(/<span><i class="ag-dag ag-training ag-uit"><\/i>[^<]*<\/span>/, '');
 
     const nu = staat.start === 'nu';
     const rest = trainingsdagen(0, aca.wd).filter(d => d > VANDAAG.getDate());

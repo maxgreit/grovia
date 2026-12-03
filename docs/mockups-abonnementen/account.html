@@ -99,6 +99,7 @@
     <a href="#kind/mila" data-r="kind/mila" class="kindlink">Mila</a>
     <a href="#kind/sem" data-r="kind/sem" class="kindlink">Sem</a>
     <a href="#kind/daan" data-r="kind/daan" class="kindlink">Daan</a>
+    <a href="#agenda" data-r="agenda">Agenda</a>
     <a href="#betalingen" data-r="betalingen">Betalingen</a>
     <a href="#gegevens" data-r="gegevens">Mijn gegevens</a>
     <div class="sep"></div>
@@ -143,6 +144,33 @@
 
     <!-- KIND (gevuld door script) -->
     <section class="pagina" data-p="kind" id="kindPagina"></section>
+
+    <!-- AGENDA (gevuld door script) -->
+    <section class="pagina" data-p="agenda">
+      <h2 class="titel">Agenda</h2>
+      <p class="sub">Alle trainingen van je kinderen tot de zomerstop. In juli wordt er niet getraind.</p>
+      <div class="vlak" style="margin-top:16px">
+        <h2>In je eigen agenda</h2>
+        <p class="sub">Zet alle trainingen in één keer in je agenda op je telefoon of computer.</p>
+        <div class="pillen" id="agKinderen" style="margin:10px 0 14px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"></div>
+        <div class="ag-export">
+          <button class="knop klein" id="agZet">Zet in je agenda</button>
+        </div>
+        <p class="klein" style="margin:10px 0 0">Je agenda houdt de trainingen bij; wijzigingen zie je meestal binnen een dag. Gaat een training op het laatste moment niet door, dan krijg je ook een bericht.</p>
+      </div>
+      <div class="vlak" style="margin-top:12px">
+        <h2 id="agKop">Trainingen</h2>
+        <div class="ag-rooster" id="agRooster" style="margin-top:10px"></div>
+        <div id="agLegenda"></div>
+      </div>
+      <details class="keuzes">
+        <summary>Wat jullie nog kiezen voor deze pagina</summary>
+        <ol>
+          <li>Hoe krijgt een ouder bericht als een training op het laatste moment niet doorgaat?<span>In deze schets: een mail. De gekoppelde agenda past zich pas later aan (Google meestal binnen een dag).</span></li>
+          <li>Welke plek zetten we bij de training?<span>In deze schets: het sportpark van de club.</span></li>
+        </ol>
+      </details>
+    </section>
 
     <!-- BETALINGEN -->
     <section class="pagina" data-p="betalingen">
@@ -221,6 +249,18 @@
   <div class="knoppen"><button class="knop klein" id="opzegOk" style="background:#B8401A">Opzeggen per 1 maart</button><button class="knop klein licht" data-sluit>Toch niet</button></div>
 </div>
 
+<div class="sheet" id="agendaSheet">
+  <h2>Welke agenda gebruik je?</h2>
+  <p class="sub">Je agenda vraagt daarna nog één keer of je de trainingen wilt toevoegen.</p>
+  <div class="pillen" style="margin-top:14px">
+    <button class="pil" data-agapp="google"><span><b>Google Agenda</b><small>Ook voor Android-telefoons</small></span></button>
+    <button class="pil" data-agapp="apple"><span><b>Apple Agenda</b><small>iPhone, iPad en Mac</small></span></button>
+    <button class="pil" data-agapp="outlook"><span><b>Outlook</b><small>Hotmail, Outlook.com en Office 365</small></span></button>
+    <button class="pil" data-agapp="download"><span><b>Andere agenda</b><small>Download een bestand met alle trainingen</small></span></button>
+  </div>
+  <div class="knoppen"><button class="knop klein licht" data-sluit>Annuleren</button></div>
+</div>
+
 <div class="sheet" id="kindSheet">
   <h2>Kind toevoegen</h2>
   <label class="veld">Naam</label><input class="veld" placeholder="Voornaam en achternaam">
@@ -232,6 +272,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="academie.js"></script>
+<script src="agenda.js"></script>
 <script>
   // Alles hieronder is verzonnen voorbeelddata.
   const KINDEREN = {
@@ -314,7 +355,7 @@
       </div>`;
     const trainingen = jaar ? '' : `
       <div class="vlak" style="margin-top:12px">
-        <h2>Trainingen in januari</h2>
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>Trainingen in januari</h2><a class="klein" href="#agenda" style="color:var(--oranje-tekst)">Hele agenda en in je agenda zetten</a></div>
         <p class="sub">${januari().length} trainingen, ${euro(januari().length * k.prijs)} betaald op 1 januari.</p>
         <div class="trainingen">${januari().map(d => d === uitgevallen()
             ? `<div class="training uit"><b>${DAGKORT[aca.wd]} ${d} jan</b>Ging niet door<br><span class="klein">${euro(k.prijs)} terug op 1 feb</span></div>`
@@ -350,12 +391,78 @@
       </details>`;
   }
 
+  // Agenda: kinderen met een abonnement, allemaal bij dezelfde academie in deze schets.
+  const agKeuze = new Set();
+  const metAbo = () => Object.entries(KINDEREN).filter(([, k]) => k.status !== 'geen');
+  const namen = ids => { const n = ids.map(i => KINDEREN[i].naam); return n.length > 1 ? n.slice(0, -1).join(', ') + ' en ' + n.at(-1) : (n[0] || ''); };
+  function agendaPagina() {
+    if (!agKeuze.size) metAbo().forEach(([id]) => agKeuze.add(id));
+    document.getElementById('agKinderen').innerHTML = metAbo().map(([id, k]) =>
+      `<button class="pil${agKeuze.has(id) ? ' aan' : ''}" data-ag="${id}"><span><b>${k.naam}</b><small>${teamVan(k)}</small></span></button>`).join('');
+    const ids = [...agKeuze];
+    document.getElementById('agKop').textContent = ids.length ? `Trainingen van ${namen(ids)} · ${aca.dag} ${aca.tijd}` : 'Kies hierboven een kind';
+    const uit = [[0, uitgevallen()]];
+    document.getElementById('agRooster').innerHTML = ids.length ? [0, 1, 2, 3, 4, 5].map(m => {
+      const n = agendaDagen(m, aca.wd).filter(d => !(m === 0 && d === uit[0][1])).length;
+      return agendaMaand(m, aca.wd, { vandaag: [0, VANDAAG], uit, onder: n ? `${n} trainingen` : '' });
+    }).join('') : '';
+    document.getElementById('agLegenda').innerHTML = ids.length ? AGENDA_LEGENDA : '';
+    document.getElementById('agZet').disabled = !ids.length;
+  }
+  function agendaTrainingen() {
+    const ids = [...agKeuze];
+    const [van, tot] = aca.tijd.split(' – ');
+    return agendaVanaf(aca.wd, [0, VANDAAG], [[0, uitgevallen()]]).map(t => ({
+      datum: t.datum, start: van, eind: tot,
+      titel: `${t.test ? 'Testdag' : 'Training'} ${aca.kort} · ${namen(ids)}`,
+      plaats: `Sportpark ${aca.club} (voorbeeld)`,
+      notitie: `${aca.naam}, ${namen(ids)}.${t.test ? ' Testdag: de trainers meten de voortgang.' : ''} Gaat een training niet door, dan zie je dat in Mijn account op grovia.nl.`,
+    }));
+  }
+  document.addEventListener('click', e => {
+    const p = e.target.closest('[data-ag]'); if (!p) return;
+    agKeuze.has(p.dataset.ag) ? agKeuze.delete(p.dataset.ag) : agKeuze.add(p.dataset.ag);
+    if (!agKeuze.size) { agKeuze.add(p.dataset.ag); toast('Kies minstens één kind'); }
+    agendaPagina();
+  });
+  // Eén knop die de keuze toont; de agenda van dit apparaat staat bovenaan.
+  // In de echte site wijzen de links naar een vaste, geheime agenda-link per ouder.
+  const isApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+  const isAndroid = /Android/.test(navigator.userAgent);
+  {
+    const lijst = document.querySelector('#agendaSheet .pillen');
+    const eerst = isApple ? 'apple' : isAndroid ? 'google' : null;
+    if (eerst) {
+      const b = lijst.querySelector(`[data-agapp="${eerst}"]`);
+      lijst.prepend(b);
+      b.querySelector('small').textContent += ' · dit apparaat';
+    }
+  }
+  const AGENDA_APP = {
+    apple: 'Je Agenda-app vraagt nu: "Abonneren op Grovia trainingen?" Eén tik op Abonneer en ze staan erin.',
+    google: 'Google Agenda opent met "Agenda toevoegen" en de link al ingevuld. Klik op Toevoegen en ze staan erin, ook op je telefoon.',
+    outlook: 'Outlook opent met "Agenda toevoegen vanaf internet" en de link al ingevuld. Klik op Importeren en ze staan erin.',
+  };
+  function zetInAgenda(app) {
+    dicht();
+    if (app === 'download') {
+      const lijst = agendaTrainingen();
+      agendaDownload(`grovia-trainingen-${[...agKeuze].join('-')}.ics`, agendaIcs(lijst));
+      toast(`${lijst.length} trainingen gedownload. Open het bestand om ze in je agenda te zetten. Wijzigingen komen er dan niet vanzelf bij.`);
+      return;
+    }
+    toast('Mock-up: ' + AGENDA_APP[app]);
+  }
+  document.getElementById('agZet').onclick = () => open('agendaSheet');
+  document.querySelectorAll('[data-agapp]').forEach(b => b.onclick = () => zetInAgenda(b.dataset.agapp));
+
   function route() {
     const r = (location.hash || '#overzicht').slice(1);
     const deel = r.startsWith('kind/') ? 'kind' : r;
     document.querySelectorAll('.pagina').forEach(p => p.classList.toggle('aan', p.dataset.p === deel));
     document.querySelectorAll('#menu a[data-r]').forEach(a => a.classList.toggle('aan', a.dataset.r === r || (deel === 'kind' && a.dataset.r === 'kinderen' && innerWidth <= 860)));
     if (deel === 'kind') kindPagina(r.slice(5));
+    if (deel === 'agenda') agendaPagina();
     kaarten();
     window.scrollTo(0, 0);
   }
@@ -380,7 +487,7 @@
     if (actiefKind) s.querySelectorAll('[data-naam]').forEach(n => n.textContent = KINDEREN[actiefKind].naam);
   }
   function dicht() { scrim.classList.remove('open'); document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); }
-  function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('open'); setTimeout(() => el.classList.remove('open'), 3200); }
+  function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('open'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('open'), Math.max(3200, t.length * 45)); }
   scrim.onclick = dicht;
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
