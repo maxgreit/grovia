@@ -1,5 +1,34 @@
 # Handoff — Grovia Automations
 
+## 2026-12-03 — Max
+
+**Branch:** `handoff-2026-12-03` (op `main` `5beee4c`) · **Commit:** zie git log · **Build:** n.v.t. (`func start` is geen build); tests groen: GS 325, beheerapp 114 (Functions niet gedraaid: alleen docs gewijzigd) · **Status:** MVP draait; mock-ups abonnementen bijgewerkt op test.grovia.nl, project 1 wacht nog op de Subscriptions-licentie
+
+### Wat er deze sessie is gebeurd
+
+- **Besluiten van Grovia (1 en 2 december) vastgelegd** in het addendum bij ADR-025 en verwerkt in de mock-ups: prijs per training (maand speler € 12,75 / keeper € 14,75, bedrag = trainingen in de maand × prijs, startmaand naar rato), jaar € 460 / € 540 (40 × € 11,50 / € 13,50, twaalf maanden vanaf de start, geen verrekening), pauze alleen op aanvraag zonder incasso, testdagen, afdracht per training per club.
+- **Agenda in de mock-ups** (`d01b417`): op de productpagina een schakelaar Tabel/Agenda bij "Wat betaal je per maand?"; in Mijn account een pagina Agenda met maandkalenders per kind en één knop "Zet in je agenda" met de keuze Google, Apple, Outlook of een .ics-download. Gedeelde code in `docs/mockups-abonnementen/agenda.js`.
+- **Testdag in een tweede academiekleur, vandaag als stip, FAQ** (`5beee4c`): "Goed om te weten" op de productpagina is een uitklapbare lijst met negen veelgestelde vragen geworden. Tweede kleur per academie in `academie.js` (`tweede`).
+- **Alles staat op https://test.grovia.nl/mockups/** (geüpload via DirectAdmin; bestandsgroottes op de server gecontroleerd tegen de repo).
+
+### Git wijzigingen
+
+`git diff --stat 87e5d86 HEAD`: 9 bestanden, +419 / −121, alleen `docs/` (DECISIONS, spec domeintabellen, mock-ups). Alles op `main` en gepusht.
+
+### Open items / Next steps
+
+1. **Telling GRO-126** (vandaag, na de run van 07:00): aantallen in de database tegenover de Sheet, dan GRO-126 naar Done.
+2. **Licentie WooCommerce Subscriptions kopen** (Max). Blokkeert GRO-104, project 1 en GRO-127 stap 2. In de GRO-104-spike ook het wisselende maandbedrag (4 of 5 trainingen) met Subscriptions en Mollie-incasso uitzoeken.
+3. **Grovia laten bevestigen wat de mock-ups nu aannemen**: de tweede kleuren (zwart voor Schagen United en SVW'27, donkerblauw voor Kolping), de data van de testdagen (nu de eerste training van maart en juni), de plek bij een training in de agenda, en hoe ouders bericht krijgen als een training op het laatste moment niet doorgaat (mock-up: per mail). Plus de open punten onder "Wat jullie nog kiezen" op elke pagina.
+4. **Berry en Jeffry op intern.grovia.nl** laten aanmelden en de rol beheerder geven; daarna meerwerk accorderen en GRO-129 bouwen.
+5. **Facturen registreren** op de projectpagina en **tickets in Review nalopen** (Max).
+
+### Belangrijke context die niet mag verdwijnen
+
+- **Agenda koppelen is een abonnement op een .ics-link**: de agenda-app bepaalt hoe vaak hij ververst (Google 8 – 24 uur, Apple instelbaar, Outlook enkele uren). Een afgelaste training op het laatste moment komt dus niet op tijd door; daarvoor blijft een bericht nodig. Bouwen kost een paar uur zodra de lessen in de database staan (GRO-121), waarschijnlijk meerwerk. De link moet buiten de login bereikbaar zijn: per ouder een geheime, intrekbare link, bij voorkeur zonder kindernamen in de titel.
+- **Eén klik is niet haalbaar**: altijd klik + bevestigen in de agenda-app. Google Agenda op Android kan zelf geen abonnement toevoegen; dat gaat via Google Agenda in de browser.
+- **Mock-ups uploaden naar test.grovia.nl**: via DirectAdmin (web0102.zxcs.nl:2222, Max logt zelf in), `POST /CMD_FILE_MANAGER` met `action=edit`, pad `/domains/grovia.nl/public_html/test/mockups`. De map staat achter een wachtwoord (401), dus controleren op bestandsgrootte via `CMD_API_FILE_MANAGER?json=yes`.
+
 ## 2026-12-02 — Max
 
 **Branch:** `afsluiting-2026-12-02` (op `main` `960cda0` + deploy-fix) · **Commit:** zie git log · **Build:** n.v.t. (`func start` is geen build); tests groen: Functions 154, GS 325, beheerapp 114 · **Status:** MVP draait; project 1 wacht op de Subscriptions-licentie, project 2 deels live op intern.grovia.nl
@@ -124,32 +153,3 @@ Alleen docs: `docs/HANDOFF.md`, `docs/DECISIONS.md` (aanvulling ADR-017), `docs/
 - **De speler/keeper-keuze staat alleen op de orderregel** (meta-sleutel "Speler of keeper"), niet in de Deelnemers-sheet. De kolom `rol` in Deelnemers wordt nog steeds uit de categorie afgeleid (bijv. "Keeperstraining"). Gaan evenementen ooit wél door de keten, dan moet `Deelnemers.gs` deze ordermeta gaan lezen.
 - **Geen PHP op deze Mac**: `php -l` kan niet; PHP-wijzigingen in het child-theme zijn alleen nagelezen en daarna live door Max getest.
 - **Labels in het donkere thema**: losse `<label>`-elementen erven een grijze, doorschijnende stijl. Zet bij nieuwe velden expliciet `color:#fff;opacity:1`.
-
-## 2026-09-30 — Max
-
-**Branch:** `main` · **Commit:** `757110d` (2 commits deze sessie, gepusht — `main` staat gelijk aan `origin/main`) · **Build:** 🟢 `venv/bin/pytest tests/ -q` 144 passed, 0 failed; `node --test tests/gs/*.test.js` 293 passed, 0 failed · **Status:** MVP — Ixly-reminder-bug gevonden en verholpen, SVW-uitrol wacht alleen nog op de testorder
-
-### Wat er deze sessie is gebeurd
-
-- **SVW bevestigd live**: Max heeft `grovia-automations.php` geplakt in de Thema bestand editor en het Config-tabblad D:E aangevuld (`svw27-academie → SVW`). Alleen de testorder staat nog open (zie TODO).
-- **Ixly-reminder-bug gevonden en opgelost (ADR-018).** Lev Klaver kreeg op 26-9 een automatische reminder met "Ixly staat nog open" terwijl Ixly's eigen `completed_at` al 24-9 was. Met `superpowers:systematic-debugging` live in de Sheet uitgezocht: geen batch-verhongering (~26 open rijen, ruim onder `ixly_batch_per_run`=50) — de dagelijkse check zag de rij dus wel, maar kreeg een verouderd antwoord van Ixly of miste een deelopvraging; de exacte oorzaak is niet met zekerheid vast te stellen (Application Insights-logs te kortlevend). Vangnet gebouwd: `grovia-herinnering` doet nu vlak vóór een "ixly"-reminder zelf een verse statuscheck (`ixly_api.haal_taken_details`) i.p.v. te vertrouwen op de mogelijk verouderde `ixly_af` uit de Sheet. `bepaal_afronding` en de per-taak-opvraging zijn verplaatst van `ixly-status` naar `grovia_shared/ixly_api.py`, zodat beide Functions exact dezelfde afrondingsdefinitie gebruiken (`ixly-status` behoudt dunne aliassen, bestaande tests ongewijzigd).
-- **Geverifieerd dat het geen breder probleem is:** Max heeft "Grovia → Alles nu verversen" gedraaid (`magMailen=false`, dus geen mails) — 0 van de 26 open Ixly-rijen bleek bij een verse check alsnog afgerond. Het Lev Klaver-geval lijkt dus eenmalig, geen sluimerend probleem bij andere kinderen.
-- **Git-pushprobleem gevonden en opgelost** (zie context hieronder) — niet code-gerelateerd, maar blokkeerde het pushen van bovenstaande fix.
-
-### Git wijzigingen
-
-`git diff --stat HEAD~2 HEAD`: 7 bestanden, 323 toevoegingen / 109 verwijderingen — `grovia-herinnering/__init__.py`, `grovia_shared/ixly_api.py`, `ixly-status/__init__.py`, `tests/test_grovia_herinnering.py` (+9 tests), `tests/test_ixly_api.py` (nieuw testblok), `docs/DECISIONS.md` (ADR-018), `docs/TODO.md`.
-
-### Open items / Next steps
-
-1. **Testorder SVW plaatsen** op een proeftrainingsproduct en de hele keten verifiëren (WhatsApp met juiste groepslink, geen Ixly-mail, welkomstmail, correcte rij in Deelnemers/Financieel/Dashboard) — zie TODO.
-2. **Controleren of de Ixly-reminder-fix live staat** — `757110d` is gepusht, `.github/workflows/deploy.yml` rolt 'm automatisch uit; check de eerstvolgende workflow-run of de Azure-portal.
-3. Overige items ongewijzigd — zie `## Next Up` in `docs/TODO.md` (bericht Berry/Jeffry, freddie-rood-rij, maatvelden `functions.php` live zetten). Vier doc-signals deze sessie toegevoegd (nu 6 onverwerkt totaal) — overweeg `/dag-afsluiting`.
-4. **(Optioneel, niet urgent)** Uitzoeken waarom de `GreitMax`-SSH-sleutel bij GitHub nu als `maxfinnit` authenticeert i.p.v. `maxgreit` — de working fix (`id_rsa` via host-alias `github-maxgreit`) is voldoende voor nu, maar de onderliggende account/sleutel-koppeling bij GitHub is nooit rechtgezet.
-
-### Belangrijke context die niet mag verdwijnen
-
-- **"Alles nu verversen" (menu Grovia) is veilig voor ad-hoc verificatie**: draait `dagelijkseRun(false)` — ververst Ixly-status/dashboard/financieel, stuurt gegarandeerd geen mail (Stap 4 wordt expliciet overgeslagen bij `magMailen=false`). Handig vervolgens voor elke "is dit structureel of eenmalig"-vraag zonder risico.
-- **Een laagresolutie-screenshot of dichtgeklapt menu is geen bewijs** — het "Grovia"-custom-menu laadde niet in de browserpane na een gid-wissel (custom menu's komen van `onOpen`, dat niet altijd opnieuw vuurt); Max moest het zelf in zijn eigen scherm aanklikken. Reken bij een custom Sheets-menu niet op zichtbaarheid in de pane, vraag het de developer te doen.
-- **In Google Sheets: het "+"-icoon in de tabbladbalk maakt direct een nieuw leeg tabblad aan, zonder bevestiging.** Per ongeluk gebeurd deze sessie tijdens het zoeken naar het Log-tabblad; meteen weer verwijderd (rechtsklik tabblad → Verwijderen). Gebruik het lijst-icoon (☰) naast de tabbladen om te wisselen, nooit "+".
-- **Git-SSH-account-mismatch:** `git@github.com` (en de bestaande `GreitMax`-alias, die naar `id_ed25519_greit` wijst) authenticeert momenteel als GitHub-gebruiker `maxfinnit`, niet `maxgreit` — `git@github.com:maxgreit/grovia.git` gaf daardoor "Permission denied to maxfinnit" bij pushen, ondanks dat dezelfde remote/sleutel eerder deze week wél werkte. Getest met `ssh -T git@github.com` per sleutel: `~/.ssh/id_rsa` (het ongelabelde algemene sleutelpaar) bleek als enige nog als `maxgreit` te authenticeren. Fix: nieuwe host-alias `github-maxgreit` in `~/.ssh/config` (`IdentityFile ~/.ssh/id_rsa`), remote `origin` van dit repo omgezet naar `git@github-maxgreit:maxgreit/grovia.git`. Alleen dit repo's remote is aangepast; andere lokale repo's/aliassen zijn ongemoeid. De root cause (waarom de GreitMax-sleutel nu als maxfinnit resolvet) is niet gevonden — vermoedelijk is de sleutel bij GitHub aan het verkeerde account gekoppeld.

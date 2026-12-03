@@ -8,11 +8,12 @@
 - **Licentie WooCommerce Subscriptions kopen** `(Max)` — blokkeert GRO-104, project 1 en GRO-127 stap 2 (abonnement, betaling, verrekening).
 - **Berry en Jeffry op intern.grovia.nl** `(Max)` — laten aanmelden, daarna `beheerapp/scripts/gebruiker-azure.sh <email> "<naam>" beheerder`. Dan accorderen zij het meerwerk (testomgeving 5,25 u, academies en tarieven 4 u) en kan GRO-129 starten.
 - **Telling GRO-126 na de dagelijkse run van 3 december** — aantallen in de database tegenover de Sheet; daarna GRO-126 naar Done.
+- **Aannames in de mock-ups laten bevestigen door Grovia** `(lokaal)` — tweede academiekleuren (zwart Schagen United en SVW'27, donkerblauw Kolping), data testdagen, plek bij een training in de agenda, bericht bij een afgelaste training op het laatste moment (mock-up: mail), en de punten onder "Wat jullie nog kiezen" op test.grovia.nl/mockups.
 - **Facturen tot nu toe registreren op de projectpagina** `(Max)`.
 - **Tickets in Review nalopen** `(Max)` — GRO-118, 126, 127, 128, 130.
 - **Azure-kosten `grovia-beheer` controleren** `(Max)` — verwacht € 12 à 14 per maand.
 
-- **Voorstel abonnementen afronden met Grovia** `(lokaal)` — deck: https://claude.ai/artifact/KRU3vzceSKEePA5LL8mSXo (ADR-023). Max: (1) Berry melden dat project 2 nu max 39 uur is (akkoord was 24) en het deck delen; (2) de keuzes uiterlijk 4 december ophalen (prijs, looptijd, startdatum, pauze, Ixly voor SVW, instapkosten, datum C3, voorwaarden, SEPA in Mollie); (3) het losse scope-artifact QRarfJHZvYtmELAFXZFjvJ bijwerken of weggooien, het is achterhaald.
+- **Voorstel abonnementen afronden met Grovia** `(lokaal)` — deck: https://claude.ai/artifact/KRU3vzceSKEePA5LL8mSXo (ADR-023). Max: (1) Berry melden dat project 2 nu max 39 uur is (akkoord was 24) en het deck delen; (2) de resterende keuzes ophalen (prijs, jaarabonnement, pauze en afdracht zijn op 1 en 2 december besloten, zie ADR-025; nog open: startdatum, Ixly voor SVW, instapkosten, datum C3, voorwaarden, SEPA in Mollie); (3) het losse scope-artifact QRarfJHZvYtmELAFXZFjvJ bijwerken of weggooien, het is achterhaald.
 - **Toegang regelen voor project 1 en 2** `(lokaal)` — staging-kopie van grovia.nl (WP-admin, SFTP, database), Vimexx-paneel (cron, WAF-uitzondering, back-up), licentie WooCommerce Subscriptions via het Woo-account van Grovia, Mollie-test-API-sleutel en dashboard; voor project 2 rechten op het Azure-abonnement van Grovia en DNS voor een subdomein. Ook de Vimexx-verzendlimiet uitzoeken: de Subscriptions-mails gaan via hetzelfde account.
 
 - **🔴 Terugkerende kinderen krijgen bij C2/C3 een betaalverzoek** `(lokaal)` — gemeld door Berry 2026-10-22, oorzaak en fix in ADR-020 (seizoencode van de tags kantelt nu op 1 mei i.p.v. 1 augustus, plugin v1.8, `tests/php/test_seizoen_code.php`). **Nog te doen:** (1) Max: `grovia-automations.php` v1.8 in de plugin-editor plakken; (2) eenmalige reparatie: de 28 contacten met alleen een `Assessment2526_X`-guard de tag `Assessment2627_X` geven (aanpak nog kiezen: via de FunnelKit-API in de browser of tijdelijk in de router); (3) Berry laten weten dat de 2 ouders die het al kregen de mail kunnen negeren.
@@ -68,6 +69,8 @@
 
 ## Done
 
+- [x] Besluiten Grovia (prijs per training, jaarabonnement, pauze op aanvraag, testdagen, afdracht) vastgelegd in ADR-025 en verwerkt in de mock-ups (2026-12-03, Max)
+- [x] Mock-ups: agenda op de productpagina en in Mijn account met "Zet in je agenda", testdag in tweede academiekleur, FAQ; op test.grovia.nl gezet (2026-12-03, Max)
 - [x] Beheerapp live op intern.grovia.nl met login (Entra External ID + MFA), eigen certificaat en warme replica overdag (GRO-116, GRO-118, ADR-024) (2026-12-02, Max)
 - [x] Ixly-data gespiegeld naar de beheerapp, historie geïmporteerd (90 rijen), Ixly-overzicht in voorproef (GRO-126, GRO-128) (2026-12-02, Max)
 - [x] Basistabellen ouder, kind, academie, tarief, periode, les + startdata 2627 (GRO-127 stap 1, ADR-025) (2026-12-02, Max)
