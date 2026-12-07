@@ -71,5 +71,7 @@ Op test: producten #1806–#1811.
 - **Afsluiten op de 1e:** de plugin schuift de eerste verlenging altijd naar de 1e ná de maand die de start-up fee betaalt, dus ook als Subscriptions hem op dezelfde dag zou plannen. Niet op een echte 1e getest; meenemen in de acceptatietest (GRO-105).
 - **Handmatige verlenging:** "Process renewal" door een beheerder rekent de lopende maand. Niet gebruiken om een mislukte incasso te herstellen; dat loopt via de betaalpoging op de bestaande verlengingsorder.
 - **Eerste iDEAL-betaling voor twee abonnementen:** pas te testen als Mollie SEPA heeft geactiveerd (GRO-131).
+- **Naam wijzigen:** een nieuwe naam in "Kinderen" komt niet op lopende abonnementen (de regel houdt de oude `Naam kind`); de id blijft wel gelijk. GRO-111 toont de kindpagina via de id.
+- **Dubbel abonnement:** hetzelfde kind kan niet twee keer in de winkelwagen, en een gekozen kind met een lopend abonnement op hetzelfde product wordt geweigerd.
 - **Mijn account-opmaak van het thema:** de paginatitel loopt door het menu en het accountmenu is een kale lijst, op alle pagina's van Mijn account. Valt onder GRO-111.
 - **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
