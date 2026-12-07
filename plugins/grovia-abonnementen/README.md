@@ -43,3 +43,7 @@ Op test: producten #1806–#1811.
 - Een start na de laatste training van de maand geeft een start-up fee van € 0. Of Mollie dan nog een mandaat aanmaakt, is niet getest (GRO-131).
 - Mijn account en de herinneringsmail tonen het basisbedrag; dat wordt "€ 12,75 per training" in GRO-111.
 - Bij een zomermaand (juli) wordt de verlenging € 0.
+- **Vakanties:** de startwaarde kent alleen juli als stop. Kerst- en schoolvakanties tellen mee tot ze in `GROVIA_ABO_UITVAL` staan of GRO-132 de lessen levert. Vóór livegang invullen.
+- **Afsluiten op de 1e:** niet getest of Subscriptions de eerste verlenging dan op dezelfde dag plant (dan zou die maand twee keer betaald worden). Testen in de acceptatietest (GRO-105).
+- **Handmatige verlenging:** "Process renewal" door een beheerder rekent de lopende maand. Niet gebruiken om een mislukte incasso te herstellen; dat loopt via de betaalpoging op de bestaande verlengingsorder.
+- **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
