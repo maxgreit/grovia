@@ -28,6 +28,8 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 **Gevolgen:** Accept manual renewals en Early renewal moeten uit staan. Mijn account en mails tonen het basisbedrag tot GRO-111. Zolang GRO-132 er niet is, betekent een wijziging van trainingsdag of uitval een nieuwe upload van de plugin. Een maand zonder trainingen geeft een verlenging van € 0. Inrichting in `plugins/grovia-abonnementen/README.md`.
 
+**Aanvulling (2026-12-07, besluit Max):** heeft de lopende maand geen trainingen meer, dan betaalt de start-up fee de eerstvolgende maand met trainingen. De eerste verlenging valt altijd op de 1e ná de maand die de start-up fee betaalt (filter `wcs_recurring_cart_next_payment_date`, vangnet bij `woocommerce_checkout_subscription_created`); dat voorkomt ook een dubbele betaling bij afsluiten op de 1e.
+
 ## ADR-026: Projectpagina in de beheerapp — uren, meerwerk en facturen zichtbaar voor Grovia
 **Datum:** 2026-12-02
 **Status:** Geaccepteerd

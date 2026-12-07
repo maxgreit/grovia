@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -105,9 +105,14 @@ add_filter(
 	2
 );
 
+/** Wat de start-up fee van dit abonnement vandaag betaalt: [ 'maand' => 'Y-m', 'aantal' => n ]. */
+function grovia_abo_startup_vandaag( array $abo ): array {
+	return grovia_abo_startup( grovia_abo_lessen(), $abo['academie'], wp_date( 'Y-m-d' ) );
+}
+
 /*
- * Start-up fee: de resterende trainingen van de lopende maand (vanaf vandaag) × prijs. Met de instelling
- * "Charge on the next billing date" is dit de eerste betaling; de eerste verlenging volgt op de 1e.
+ * Start-up fee: de resterende trainingen van de lopende maand (vanaf vandaag) × prijs; is er deze maand niets meer,
+ * dan de trainingen van de volgende maand. Met "Charge on the next billing date" is dit de eerste betaling.
  */
 add_filter(
 	'woocommerce_subscriptions_product_sign_up_fee',
@@ -116,10 +121,46 @@ add_filter(
 		if ( null === $abo ) {
 			return $fee;
 		}
-		$vandaag = wp_date( 'Y-m-d' );
-		$aantal  = grovia_abo_trainingen( grovia_abo_lessen(), $abo['academie'], substr( $vandaag, 0, 7 ), $vandaag );
-		return grovia_abo_bedrag( $aantal, $abo['prijs_cent'] );
+		return grovia_abo_bedrag( grovia_abo_startup_vandaag( $abo )['aantal'], $abo['prijs_cent'] );
 	},
 	10,
 	2
+);
+
+/*
+ * Eerste verlenging pas na de maand die de start-up fee al betaalt: bij een start-up fee voor de volgende maand, en
+ * bij afsluiten op de 1e (dan dekt de start-up fee de hele maand). Zonder dit zou die maand twee keer betaald worden.
+ * In de winkelwagen (toont "First renewal" goed en geeft de datum door aan het abonnement) ...
+ */
+add_filter(
+	'wcs_recurring_cart_next_payment_date',
+	function ( $datum, $recurring_cart, $product ) {
+		$abo = grovia_abo_product( $product );
+		if ( null === $abo || ! is_string( $datum ) ) {
+			return $datum;
+		}
+		return grovia_abo_volgende_betaling( $datum, grovia_abo_startup_vandaag( $abo )['maand'] ) ?? $datum;
+	},
+	20,
+	3
+);
+
+/* ... en als vangnet op het abonnement zelf, direct na het aanmaken bij het afrekenen. */
+add_action(
+	'woocommerce_checkout_subscription_created',
+	function ( $subscription ) {
+		foreach ( $subscription->get_items() as $item ) {
+			$abo = grovia_abo_product( $item->get_product() );
+			if ( null === $abo ) {
+				continue;
+			}
+			$gedekt = grovia_abo_startup_vandaag( $abo )['maand'];
+			$nieuw  = grovia_abo_volgende_betaling( (string) $subscription->get_date( 'next_payment' ), $gedekt );
+			if ( null !== $nieuw ) {
+				$subscription->update_dates( array( 'next_payment' => $nieuw ) );
+				$subscription->add_order_note( sprintf( 'Grovia: start-up fee dekt %s, eerste verlenging verschoven naar %s.', $gedekt, substr( $nieuw, 0, 10 ) ) );
+			}
+			return;
+		}
+	}
 );
