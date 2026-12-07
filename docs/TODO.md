@@ -6,6 +6,7 @@
 ## Next Up
 
 - **Berry en Jeffry op intern.grovia.nl** `(Max)` — laten aanmelden, daarna `beheerapp/scripts/gebruiker-azure.sh <email> "<naam>" beheerder`. Dan accorderen zij het meerwerk (testomgeving 5,25 u, academies en tarieven 4 u) en kan GRO-129 starten.
+- **Vakanties 2026-2027 per academie opvragen bij Grovia** `(Max)` — de plugin `grovia-abonnementen` telt nu elke trainingsdag behalve juli; kerst- en schoolvakanties tellen mee tot ze in `GROVIA_ABO_UITVAL` staan (of GRO-132 de lessen uit de beheerapp levert). Nodig vóór livegang (GRO-106).
 - **Aannames in de mock-ups laten bevestigen door Grovia** `(lokaal)` — tweede academiekleuren (zwart Schagen United en SVW'27, donkerblauw Kolping), data testdagen, plek bij een training in de agenda, bericht bij een afgelaste training op het laatste moment (mock-up: mail), en de punten onder "Wat jullie nog kiezen" op test.grovia.nl/mockups.
 - **Facturen tot nu toe registreren op de projectpagina** `(Max)`.
 - **Tickets in Review nalopen** `(Max)` — GRO-118, 127, 128, 130.

@@ -39,3 +39,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Commit:** branch `GRO-107`
 **Voorgestelde plek:** ARCHITECTURE, componentenoverzicht (WordPress-plugins) en de infrastructuurregel van test.grovia.nl; verwijs naar ADR-027.
 
+## 2026-12-07 — GRO-108 — ARCHITECTURE.md
+
+**Wat:** Kind per abonnement op de productpagina, per regel een eigen abonnement (`woocommerce_subscriptions_recurring_cart_key`), abonnementen apart afrekenen; nieuwe filter `grovia_checkout_vraagt_kind` in het child-theme; `functions.php` en de plugin moeten samen live.
+**Code:** `plugins/grovia-abonnementen/kind.php`, `plugins/grovia-abonnementen/grovia-abonnementen.php`, `plugins/hello-elementor-child/functions.php`
+**Commit:** branch `GRO-108`
+**Voorgestelde plek:** ARCHITECTURE, WordPress-plugins en child-theme; verwijs naar ADR-028.
+

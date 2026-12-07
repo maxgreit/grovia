@@ -7,12 +7,14 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 | Bestand | Inhoud |
 |---|---|
 | `rooster.php` | Puur rekendeel (geen WordPress): lessen genereren, trainingen per maand tellen, product herkennen, bedragen. Getest in `tests/php/test_abonnementen_rooster.php`. |
-| `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`) en de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`). |
+| `kind.php` | Puur rekendeel voor het kind per abonnement (GRO-108): kindgegevens controleren, apart afrekenen, sleutel voor het splitsen. Getest in `tests/php/test_abonnementen_kind.php`. |
+| `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
 
 ```bash
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_rooster.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_kind.php
 ```
 
 ## Lesdata en tarieven
@@ -38,12 +40,22 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 
 Op test: producten #1806–#1811.
 
+## Per kind een abonnement (GRO-108)
+
+- **Kind per regel:** op de productpagina van een abonnement staan "Naam kind" en "Geboortedatum kind" (naast Vereniging en Team). Ze komen als `Naam kind` en `Geboortedatum kind` op de orderregel én op de regel van het abonnement.
+- **Splitsen:** elke abonnementsregel krijgt een eigen terugkerende winkelwagen (`woocommerce_subscriptions_recurring_cart_key`), dus een eigen abonnement, verlenging en incasso. Aantal is altijd 1 (`woocommerce_is_sold_individually`); een tweede kind is een tweede regel.
+- **Apart afrekenen:** een abonnement en een ander product (cyclus, proeftraining, evenement) kunnen niet samen in de winkelwagen.
+- **Checkout:** het blok "Gegevens van het kind / de deelnemer" (child-theme `functions.php`) verdwijnt als de winkelwagen abonnementen bevat, via de filter `grovia_checkout_vraagt_kind`. **`functions.php` moet dus samen met de plugin live.**
+- **Bestaande keten:** bij precies één kind zet de plugin `Naam kind` en `Geboortedatum kind` ook op de bestelling, zoals nu. Bij twee of meer kinderen staan ze alleen per regel; de keten (Sheet, Ixly, WhatsApp) leest die nog niet (GRO-113).
+- Op test aangetoond (2026-12-07): bestelling #1819 met twee kinderen gaf abonnementen #1820 en #1821, elk met een eigen kind; een verlenging van #1820 (#1822, 5 × € 12,75) liet #1821 ongemoeid.
+
 ## Bekende grenzen
 
-- Een start na de laatste training van de maand geeft een start-up fee van € 0. Of Mollie dan nog een mandaat aanmaakt, is niet getest (GRO-131).
+- **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.
 - Mijn account en de herinneringsmail tonen het basisbedrag; dat wordt "€ 12,75 per training" in GRO-111.
 - Bij een zomermaand (juli) wordt de verlenging € 0.
 - **Vakanties:** de startwaarde kent alleen juli als stop. Kerst- en schoolvakanties tellen mee tot ze in `GROVIA_ABO_UITVAL` staan of GRO-132 de lessen levert. Vóór livegang invullen.
-- **Afsluiten op de 1e:** niet getest of Subscriptions de eerste verlenging dan op dezelfde dag plant (dan zou die maand twee keer betaald worden). Testen in de acceptatietest (GRO-105).
+- **Afsluiten op de 1e:** de plugin schuift de eerste verlenging altijd naar de 1e ná de maand die de start-up fee betaalt, dus ook als Subscriptions hem op dezelfde dag zou plannen. Niet op een echte 1e getest; meenemen in de acceptatietest (GRO-105).
 - **Handmatige verlenging:** "Process renewal" door een beheerder rekent de lopende maand. Niet gebruiken om een mislukte incasso te herstellen; dat loopt via de betaalpoging op de bestaande verlengingsorder.
+- **Eerste iDEAL-betaling voor twee abonnementen:** pas te testen als Mollie SEPA heeft geactiveerd (GRO-131).
 - **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
