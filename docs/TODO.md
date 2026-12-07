@@ -5,7 +5,6 @@
 
 ## Next Up
 
-- **Licentiekoppeling Subscriptions op live controleren** `(Max)` — de plugin (9.4.2) staat live en is actief; nog niet gezien of grovia.nl aan het WooCommerce.com-account met de licentie hangt (WooCommerce → Extensies → Mijn abonnementen). Zo niet: Berry deelt het abonnement met het WooCommerce.com-account van Max (Mijn abonnementen → Delen), daarna koppelen. Zonder koppeling geen updates.
 - **Berry en Jeffry op intern.grovia.nl** `(Max)` — laten aanmelden, daarna `beheerapp/scripts/gebruiker-azure.sh <email> "<naam>" beheerder`. Dan accorderen zij het meerwerk (testomgeving 5,25 u, academies en tarieven 4 u) en kan GRO-129 starten.
 - **Aannames in de mock-ups laten bevestigen door Grovia** `(lokaal)` — tweede academiekleuren (zwart Schagen United en SVW'27, donkerblauw Kolping), data testdagen, plek bij een training in de agenda, bericht bij een afgelaste training op het laatste moment (mock-up: mail), en de punten onder "Wat jullie nog kiezen" op test.grovia.nl/mockups.
 - **Facturen tot nu toe registreren op de projectpagina** `(Max)`.
@@ -68,7 +67,7 @@
 
 ## Done
 
-- [x] WooCommerce Subscriptions gekocht en live geïnstalleerd (9.4.2, actief); via DirectAdmin naar test.grovia.nl gekopieerd (764 bestanden, gelijk aan live) en daar geactiveerd. GRO-104, project 1 en GRO-127 stap 2 zijn niet meer geblokkeerd door de licentie (2026-12-07, Max)
+- [x] WooCommerce Subscriptions gekocht en live geïnstalleerd (9.4.2, actief); via DirectAdmin naar test.grovia.nl gekopieerd (764 bestanden, gelijk aan live) en daar geactiveerd. Live is gekoppeld aan het WooCommerce.com-account van Grovia, dus updates komen binnen; test blijft bewust ongekoppeld. GRO-104, project 1 en GRO-127 stap 2 zijn niet meer geblokkeerd door de licentie (2026-12-07, Max)
 - [x] Telling GRO-126: database en Sheet allebei 90 Ixly-scores (62 API, 28 handmatig); GRO-126 op Done (2026-12-03, Max)
 - [x] Besluiten Grovia (prijs per training, jaarabonnement, pauze op aanvraag, testdagen, afdracht) vastgelegd in ADR-025 en verwerkt in de mock-ups (2026-12-03, Max)
 - [x] Mock-ups: agenda op de productpagina en in Mijn account met "Zet in je agenda", testdag in tweede academiekleur, FAQ; op test.grovia.nl gezet (2026-12-03, Max)
