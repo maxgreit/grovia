@@ -8,8 +8,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const GROVIA_ABO_DAGNAMEN = array( 1 => 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag' );
-
 /**
  * Speler- en keeperproduct van een academie (gepubliceerd).
  *
@@ -56,7 +54,7 @@ function grovia_abo_soort_gegevens( WC_Product $product ): array {
 /** "maandag" voor de academie, uit de eerste les in de lesdata; leeg als er geen lessen zijn. */
 function grovia_abo_trainingsdag( array $lessen, string $academie ): string {
 	$eerste = $lessen[ $academie ][0] ?? null;
-	return $eerste ? GROVIA_ABO_DAGNAMEN[ (int) ( new DateTimeImmutable( $eerste ) )->format( 'N' ) ] : '';
+	return $eerste ? GROVIA_ABO_DAGEN[ (int) ( new DateTimeImmutable( $eerste ) )->format( 'N' ) ] : '';
 }
 
 /* Het keeperproduct heeft geen eigen pagina: door naar de academiepagina met keeper gekozen. */
