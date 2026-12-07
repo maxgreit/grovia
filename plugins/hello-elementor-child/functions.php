@@ -639,6 +639,9 @@ add_filter('woocommerce_checkout_fields', function($fields){
 /* Extra blok onder factuurgegevens voor kind/deelnemer */
 add_action('woocommerce_after_checkout_billing_form', function($checkout){
 
+	// Bij abonnementen staat het kind per regel (plugin grovia-abonnementen, GRO-108).
+	if (!apply_filters('grovia_checkout_vraagt_kind', true)) return;
+
 	echo '<div class="grovia-kind-gegevens" style="margin-top:30px;">';
 	echo '<h3>Gegevens van het kind / de deelnemer</h3>';
 	echo '<p style="margin-bottom:15px;">Vul hieronder de gegevens in van het kind of de persoon die je gaat aanmelden.</p>';
@@ -669,12 +672,14 @@ add_action('woocommerce_checkout_process', function(){
 	$kind_geboortedatum = isset($_POST['grovia_kind_geboortedatum']) ? trim(wp_unslash($_POST['grovia_kind_geboortedatum'])) : '';
 	$billing_phone = isset($_POST['billing_phone']) ? trim(wp_unslash($_POST['billing_phone'])) : '';
 
-	if ($kind_naam === '') {
-		wc_add_notice('Vul de naam van het kind in.', 'error');
-	}
+	if (apply_filters('grovia_checkout_vraagt_kind', true)) {
+		if ($kind_naam === '') {
+			wc_add_notice('Vul de naam van het kind in.', 'error');
+		}
 
-	if ($kind_geboortedatum === '') {
-		wc_add_notice('Vul de geboortedatum van het kind in.', 'error');
+		if ($kind_geboortedatum === '') {
+			wc_add_notice('Vul de geboortedatum van het kind in.', 'error');
+		}
 	}
 
 	if ($billing_phone === '') {

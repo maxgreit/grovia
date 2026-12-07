@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/rooster.php';
+require_once __DIR__ . '/kind.php';
 
 /*
  * Startwaarde zolang de optie grovia_abo_lessen leeg is. GRO-132 vult die optie vanuit de beheerapp (Azure SQL).
@@ -161,6 +162,172 @@ add_action(
 				$subscription->add_order_note( sprintf( 'Grovia: start-up fee dekt %s, eerste verlenging verschoven naar %s.', $gedekt, substr( $nieuw, 0, 10 ) ) );
 			}
 			return;
+		}
+	}
+);
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * GRO-108: per kind een eigen abonnement. Het kind staat per regel (productpagina), niet meer op de checkout;
+ * abonnementen worden apart afgerekend en elke abonnementsregel wordt een eigen abonnement.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+/** Is deze regel in de winkelwagen een abonnement? */
+function grovia_abo_is_regel( array $regel ): bool {
+	return isset( $regel['data'] ) && null !== grovia_abo_product( $regel['data'] );
+}
+
+/** Per regel in de winkelwagen: is het een abonnement. */
+function grovia_abo_winkelwagen(): array {
+	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		return array();
+	}
+	return array_values( array_map( 'grovia_abo_is_regel', WC()->cart->get_cart() ) );
+}
+
+/* Velden voor het kind op de productpagina van een abonnement (na Vereniging en Team). */
+add_action(
+	'woocommerce_before_add_to_cart_button',
+	function () {
+		global $product;
+		if ( ! is_product() || null === grovia_abo_product( $product ) ) {
+			return;
+		}
+		echo '<div class="grovia-formulier-velden grovia-abo-kind">';
+		echo '<div class="grovia-formulier-title">Voor welk kind is dit abonnement?</div>';
+		echo '<p class="form-row form-row-first"><label for="grovia_abo_kind_naam">Naam kind <span class="required">*</span></label>';
+		echo '<input type="text" name="grovia_abo_kind_naam" id="grovia_abo_kind_naam" placeholder="Bijv. Sam de Vries" required /></p>';
+		echo '<p class="form-row form-row-last"><label for="grovia_abo_kind_geboortedatum">Geboortedatum kind <span class="required">*</span></label>';
+		echo '<input type="date" name="grovia_abo_kind_geboortedatum" id="grovia_abo_kind_geboortedatum" required /></p>';
+		echo '</div>';
+	},
+	10
+);
+
+/* Toevoegen: abonnementen apart afrekenen, en bij een abonnement de kindgegevens controleren. */
+add_filter(
+	'woocommerce_add_to_cart_validation',
+	function ( $passed, $product_id ) {
+		$is_abo = null !== grovia_abo_product( wc_get_product( $product_id ) );
+		if ( ! grovia_abo_mag_erbij( $is_abo, grovia_abo_winkelwagen() ) ) {
+			wc_add_notice( 'Een abonnement reken je apart af. Rond eerst de bestelling in je winkelwagen af, of haal die eruit.', 'error' );
+			return false;
+		}
+		if ( $is_abo ) {
+			$fout = grovia_abo_kind_fout(
+				wp_unslash( $_POST['grovia_abo_kind_naam'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification
+				wp_unslash( $_POST['grovia_abo_kind_geboortedatum'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification
+				wp_date( 'Y-m-d' )
+			);
+			if ( null !== $fout ) {
+				wc_add_notice( $fout, 'error' );
+				return false;
+			}
+		}
+		return $passed;
+	},
+	30,
+	2
+);
+
+/* Het kind bewaren bij de regel; twee kinderen geven zo twee regels. */
+add_filter(
+	'woocommerce_add_cart_item_data',
+	function ( $data, $product_id ) {
+		if ( null === grovia_abo_product( wc_get_product( $product_id ) ) || empty( $_POST['grovia_abo_kind_naam'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return $data;
+		}
+		$data['grovia_abo_kind'] = array(
+			'naam'          => sanitize_text_field( wp_unslash( $_POST['grovia_abo_kind_naam'] ) ), // phpcs:ignore WordPress.Security.NonceVerification
+			'geboortedatum' => sanitize_text_field( wp_unslash( $_POST['grovia_abo_kind_geboortedatum'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
+		);
+		return $data;
+	},
+	30,
+	2
+);
+
+/* Het kind tonen in winkelwagen en checkout. */
+add_filter(
+	'woocommerce_get_item_data',
+	function ( $item_data, $regel ) {
+		if ( ! empty( $regel['grovia_abo_kind'] ) ) {
+			$item_data[] = array( 'name' => 'Kind', 'value' => $regel['grovia_abo_kind']['naam'] );
+			$item_data[] = array( 'name' => 'Geboortedatum', 'value' => $regel['grovia_abo_kind']['geboortedatum'] );
+		}
+		return $item_data;
+	},
+	30,
+	2
+);
+
+/* Eén per regel: een tweede kind is een tweede regel. */
+add_filter(
+	'woocommerce_is_sold_individually',
+	function ( $individueel, $product ) {
+		return null !== grovia_abo_product( $product ) ? true : $individueel;
+	},
+	10,
+	2
+);
+
+/* Splitsen: elke abonnementsregel een eigen terugkerende winkelwagen, dus een eigen abonnement en incasso. */
+add_filter(
+	'woocommerce_subscriptions_recurring_cart_key',
+	function ( $sleutel, $regel ) {
+		return is_array( $regel ) && grovia_abo_is_regel( $regel ) && ! empty( $regel['key'] )
+			? grovia_abo_eigen_sleutel( (string) $sleutel, (string) $regel['key'] )
+			: $sleutel;
+	},
+	10,
+	2
+);
+
+/* Het kind op de orderregel en op de regel van het abonnement (Subscriptions gebruikt dezelfde hook). */
+add_action(
+	'woocommerce_checkout_create_order_line_item',
+	function ( $item, $regelsleutel, $regel ) {
+		if ( ! empty( $regel['grovia_abo_kind'] ) ) {
+			$item->add_meta_data( 'Naam kind', $regel['grovia_abo_kind']['naam'], true );
+			$item->add_meta_data( 'Geboortedatum kind', $regel['grovia_abo_kind']['geboortedatum'], true );
+		}
+	},
+	30,
+	3
+);
+
+/* Bij precies één kind ook op de bestelling, zodat de bestaande keten (Sheet, Ixly) werkt zoals nu. */
+add_action(
+	'woocommerce_checkout_create_order',
+	function ( $order ) {
+		$kinderen = array();
+		foreach ( WC()->cart->get_cart() as $regel ) {
+			if ( ! empty( $regel['grovia_abo_kind'] ) ) {
+				$kinderen[] = $regel['grovia_abo_kind'];
+			}
+		}
+		$kind = grovia_abo_kind_voor_bestelling( $kinderen );
+		if ( null !== $kind ) {
+			$order->update_meta_data( 'Naam kind', $kind['naam'] );
+			$order->update_meta_data( 'Geboortedatum kind', $kind['geboortedatum'] );
+		}
+	},
+	20
+);
+
+/* De kindvelden op de checkout (functions.php) zijn niet nodig als de winkelwagen abonnementen bevat. */
+add_filter(
+	'grovia_checkout_vraagt_kind',
+	function ( $vraagt ) {
+		return in_array( true, grovia_abo_winkelwagen(), true ) ? false : $vraagt;
+	}
+);
+
+/* Vangnet: een gemengde winkelwagen (bijv. van voor deze plugin) kan niet afgerekend worden. */
+add_action(
+	'woocommerce_check_cart_items',
+	function () {
+		if ( grovia_abo_gemengd( grovia_abo_winkelwagen() ) ) {
+			wc_add_notice( 'Een abonnement reken je apart af. Haal het abonnement of de andere producten uit je winkelwagen.', 'error' );
 		}
 	}
 );
