@@ -1,0 +1,248 @@
+<?php
+/**
+ * Abonnementspagina van een academie (GRO-133), naar docs/mockups-abonnementen/product.html.
+ *
+ * Speler en keeper zijn twee producten. De pagina toont beide; het bestelformulier rechts is het gewone formulier van
+ * WooCommerce (kindkeuze, vereniging en team, plan) en de keuze speler/keeper zet er in de browser het juiste product in.
+ * Bedragen per soort staan allemaal in de HTML; CSS toont de gekozen soort en periode.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+the_post();
+global $product;
+$product = wc_get_product( get_the_ID() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+$abo     = grovia_abo_product( $product );
+
+do_action( 'grovia_abo_academiepagina' );
+
+$academie  = $abo['academie'];
+$naam      = GROVIA_ABO_ACADEMIE_NAMEN[ $academie ] ?? $academie;
+$producten = grovia_abo_academie_producten( $academie );
+$producten[ $abo['soort'] ] = $producten[ $abo['soort'] ] ?? $product;
+$soorten   = array();
+foreach ( array( 'speler', 'keeper' ) as $s ) {
+	if ( $producten[ $s ] ) {
+		$soorten[ $s ] = grovia_abo_soort_gegevens( $producten[ $s ] );
+	}
+}
+$gekozen = ( isset( $_GET['soort'] ) && 'keeper' === $_GET['soort'] && isset( $soorten['keeper'] ) ) ? 'keeper' : $abo['soort']; // phpcs:ignore WordPress.Security.NonceVerification
+$lessen  = grovia_abo_lessen();
+$vandaag = wp_date( 'Y-m-d' );
+$maanden = grovia_abo_maanden_tabel( $lessen, $academie, substr( $vandaag, 0, 7 ), 6 );
+$dag     = grovia_abo_trainingsdag( $lessen, $academie );
+$e       = 'grovia_abo_euro';
+
+/** Een bedrag per soort; CSS toont alleen dat van de gekozen soort. */
+$per_soort = function ( callable $bedrag ) use ( $soorten ): string {
+	$uit = '';
+	foreach ( $soorten as $s => $g ) {
+		$uit .= '<span data-alleen-soort="' . esc_attr( $s ) . '">' . esc_html( $bedrag( $g, $s ) ) . '</span>';
+	}
+	return $uit;
+};
+
+$faq = array(
+	'Hoe zeg ik het abonnement op?'                          => 'In Mijn account, per maand. Er geldt een opzegtermijn van een maand en je zegt op per de 1e.',
+	'Mijn kind begint halverwege de maand. Wat betaal ik dan?' => 'Een startbedrag voor de trainingen die in die maand nog over zijn. Daarna betaal je elke 1e van de maand voor de trainingen van die maand.',
+	'Wat als een training niet doorgaat?'                    => 'Gaat een training niet door, door de club of het weer, dan krijg je die terug op de eerstvolgende maand met trainingen. Bij een jaarabonnement zit dat al in de lagere prijs.',
+	'Kan ik het abonnement pauzeren?'                        => 'Op aanvraag, bijvoorbeeld bij een langdurige blessure of bijzondere omstandigheden. De academie spreekt de duur met je af. Tijdens een pauze betaal je niets.',
+	'Hoe werkt het jaarabonnement?'                          => 'Je betaalt in één keer voor 40 trainingen, tegen een lagere prijs per training. Het loopt twaalf maanden vanaf de start. Valt er een training uit, dan wordt dat niet verrekend.',
+	'Kan ik overstappen van maand naar jaar?'                => 'Ja, dat kan altijd. Het jaar loopt dan twaalf maanden vanaf de overstap.',
+	'Wat is een testdag?'                                    => 'Twee keer per seizoen is de training een testdag: de trainers meten dan de voortgang. Een testdag kost hetzelfde als een gewone training.',
+	'Ik heb meer dan één kind. Hoe werkt dat?'               => 'Elk kind krijgt een eigen abonnement. In Mijn account zie je ze allemaal bij elkaar.',
+	'Kan ik de trainingen in mijn agenda zetten?'            => 'Ja. In Mijn account, onder Agenda, zet je met één knop alle trainingen in je eigen agenda.',
+);
+
+get_header();
+?>
+<div class="grovia-abo-pagina" data-soort="<?php echo esc_attr( $gekozen ); ?>" data-periode="maand"
+	data-soorten="<?php echo esc_attr( wp_json_encode( array_map( fn( $g ) => array( 'id' => $g['id'], 'plan' => $g['plan'] ), $soorten ) ) ); ?>">
+	<div class="grovia-abo">
+		<div class="band">
+			<div class="kruimel"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / <span><?php echo esc_html( $naam ); ?></span></div>
+			<h1>Abonnement <?php echo esc_html( $naam ); ?></h1>
+			<p>Elke week trainen bij de academie van je eigen club. Je betaalt per maand alleen de trainingen van die maand, en je zegt maandelijks op.</p>
+		</div>
+
+		<?php wc_print_notices(); ?>
+
+		<div class="product">
+			<div class="links">
+				<h2 class="kop">Zo werkt het abonnement</h2>
+				<div class="stappen">
+					<div class="stap"><div class="nr">1</div><b>Kies je kind</b><p>Speler of keeper, en of je per maand of per jaar betaalt.</p></div>
+					<div class="stap"><div class="nr">2</div><b>Eerste betaling via iDEAL</b><p>Daarmee geef je ook toestemming voor de automatische incasso.</p></div>
+					<div class="stap"><div class="nr">3</div><b>Elke 1e van de maand</b><p>Schrijven we de trainingen van die maand af. Geen training, niet betalen.</p></div>
+				</div>
+
+				<h2 class="kop">Wat betaal je per maand?</h2>
+				<p class="sub">
+					<?php if ( $dag ) : ?>
+						De academie traint op <b><?php echo esc_html( $dag ); ?></b>.
+					<?php endif; ?>
+					Het bedrag hangt af van het aantal trainingen in die maand.
+				</p>
+				<div class="schakel ag-schakel" role="group" aria-label="Weergave">
+					<button type="button" class="aan" data-weergave="tabel">Tabel</button><button type="button" data-weergave="agenda">Agenda</button>
+				</div>
+				<table class="maanden" data-blok="tabel">
+					<thead><tr><th>Maand</th><th>Trainingen</th><th><?php echo $per_soort( fn( $g, $s ) => ucfirst( $s ) . ', ' . grovia_abo_prijs_tekst( $g['prijs_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></th></tr></thead>
+					<tbody>
+					<?php foreach ( $maanden as $m ) : ?>
+						<tr>
+							<td><?php echo esc_html( $m['naam'] ); ?><?php echo $m['zomerstop'] ? '<span class="klein">Zomerstop: geen trainingen, geen incasso</span>' : ''; ?></td>
+							<td><?php echo esc_html( $m['aantal'] ); ?>×</td>
+							<td><b><?php echo $per_soort( fn( $g ) => $e( $m['aantal'] * $g['prijs_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></b></td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+				<div data-blok="agenda" hidden>
+					<div class="ag-rooster">
+					<?php foreach ( $maanden as $m ) : ?>
+						<?php $kal = grovia_abo_kalender( $m['maand'], $lessen[ $academie ] ?? array(), $vandaag ); ?>
+						<div class="ag-maand<?php echo $m['zomerstop'] ? ' ag-zomer' : ''; ?>">
+							<div class="ag-titel"><b><?php echo esc_html( $kal['naam'] ); ?></b><span><?php echo esc_html( $m['aantal'] ); ?>× = <b><?php echo $per_soort( fn( $g ) => $e( $m['aantal'] * $g['prijs_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></b></span></div>
+							<div class="ag-raster">
+								<?php foreach ( array( 'ma', 'di', 'wo', 'do', 'vr', 'za', 'zo' ) as $k ) : ?>
+									<span class="ag-kop"><?php echo esc_html( $k ); ?></span>
+								<?php endforeach; ?>
+								<?php foreach ( array_merge( ...$kal['weken'] ) as $v ) : ?>
+									<?php
+									if ( null === $v ) {
+										echo '<span></span>';
+										continue;
+									}
+									$kl = array( 'ag-dag' );
+									if ( $v['training'] ) {
+										$kl[] = 'ag-training';
+										if ( $v['geweest'] ) {
+											$kl[] = 'ag-geweest';
+										}
+									}
+									if ( $v['vandaag'] ) {
+										$kl[] = 'ag-vandaag';
+									}
+									printf( '<span class="%s"%s>%d</span>', esc_attr( implode( ' ', $kl ) ), $v['training'] ? ' title="Training"' : '', (int) $v['dag'] );
+									?>
+								<?php endforeach; ?>
+							</div>
+							<?php if ( $m['zomerstop'] ) : ?>
+								<div class="ag-noot">Zomerstop: geen trainingen, geen incasso</div>
+							<?php endif; ?>
+						</div>
+					<?php endforeach; ?>
+					</div>
+					<div class="ag-legenda"><span><i class="ag-dag ag-training"></i>Training</span><span><i class="ag-dag ag-vandaag"></i>Vandaag</span></div>
+				</div>
+				<p class="klein">Valt een training uit door de club of het weer? Dan krijg je die terug op de eerstvolgende maand met trainingen. Bij een jaarabonnement zit dat al in de lagere prijs.</p>
+				<div class="melding rustig"><div><b>Met een abonnement betaal je minder per training.</b> Kan je kind een keer zelf niet komen, dan is dat voor eigen rekening: daar hebben we in de prijs al rekening mee gehouden.</div></div>
+
+				<h2 class="kop">Veelgestelde vragen</h2>
+				<div class="faq">
+					<?php foreach ( $faq as $vraag => $antwoord ) : ?>
+						<details><summary><?php echo esc_html( $vraag ); ?></summary><p><?php echo esc_html( $antwoord ); ?></p></details>
+					<?php endforeach; ?>
+				</div>
+			</div>
+
+			<aside class="kaart">
+				<h2><?php echo esc_html( $naam ); ?></h2>
+				<div class="vanaf">
+					<span data-alleen-periode="maand"><?php echo $per_soort( fn( $g ) => $e( $g['prijs_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <small>per training</small></span>
+					<span data-alleen-periode="jaar"><?php echo $per_soort( fn( $g ) => $e( $g['jaar_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <small>per jaar (<?php echo $per_soort( fn( $g ) => grovia_abo_prijs_tekst( $g['jaar_prijs_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>)</small></span>
+				</div>
+
+				<?php if ( count( $soorten ) > 1 ) : ?>
+					<div class="stapkop"><h3>Speler of keeper?</h3></div>
+					<div class="pillen" role="group" aria-label="Speler of keeper">
+						<?php foreach ( array( 'speler' => array( 'Speler', 'Training in de groep' ), 'keeper' => array( 'Keeper', 'Met keeperstrainer' ) ) as $s => $t ) : ?>
+							<button type="button" class="pil" data-kies-soort="<?php echo esc_attr( $s ); ?>">
+								<span><b><?php echo esc_html( $t[0] ); ?></b><small><?php echo esc_html( $t[1] ); ?></small></span>
+								<span class="prijs"><span data-alleen-periode="maand"><?php echo esc_html( $e( $soorten[ $s ]['prijs_cent'] ) ); ?></span><span data-alleen-periode="jaar"><?php echo esc_html( $e( $soorten[ $s ]['jaar_prijs_cent'] ) ); ?></span></span>
+							</button>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+
+				<div class="stapkop"><h3>Hoe wil je betalen?</h3></div>
+				<div class="schakel" role="group" aria-label="Hoe wil je betalen">
+					<button type="button" class="aan" data-kies-periode="maand">Per maand</button><button type="button" data-kies-periode="jaar">Per jaar</button>
+				</div>
+
+				<div data-alleen-periode="maand">
+					<div class="samenvatting">
+						<?php foreach ( $soorten as $s => $g ) : ?>
+							<div data-alleen-soort="<?php echo esc_attr( $s ); ?>">
+								<div class="lijn"><span><?php echo esc_html( 'Startbedrag ' . grovia_abo_maand_naam( $g['start_maand'] ) ); ?><span class="klein"><?php echo esc_html( sprintf( '%d %s × %s', $g['start_aantal'], 1 === $g['start_aantal'] ? 'training' : 'trainingen', $e( $g['prijs_cent'] ) ) ); ?></span></span><b><?php echo esc_html( $e( $g['start_cent'] ) ); ?></b></div>
+								<div class="lijn"><span>Daarna elke 1e van de maand<span class="klein"><?php echo esc_html( 'trainingen van die maand × ' . $e( $g['prijs_cent'] ) ); ?></span></span><b><?php echo esc_html( $e( 4 * $g['prijs_cent'] ) . ' of ' . $e( 5 * $g['prijs_cent'] ) ); ?></b></div>
+								<div class="lijn totaal"><span>Nu te betalen</span><b><?php echo esc_html( $e( $g['start_cent'] ) ); ?></b></div>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<div class="bestellen">
+						<?php woocommerce_template_single_add_to_cart(); ?>
+					</div>
+					<p class="klein midden">Je betaalt het eerste bedrag met iDEAL. Daarna incasseren we automatisch.</p>
+				</div>
+
+				<div data-alleen-periode="jaar">
+					<div class="samenvatting">
+						<?php foreach ( $soorten as $s => $g ) : ?>
+							<div class="lijn" data-alleen-soort="<?php echo esc_attr( $s ); ?>"><span>Jaarabonnement<span class="klein"><?php echo esc_html( sprintf( 'twaalf maanden vanaf de start, %d trainingen × %s', GROVIA_ABO_JAAR_TRAININGEN, $e( $g['jaar_prijs_cent'] ) ) ); ?></span></span><b><?php echo esc_html( $e( $g['jaar_cent'] ) ); ?></b></div>
+						<?php endforeach; ?>
+					</div>
+					<div class="melding"><div><b>Het jaarabonnement kun je binnenkort afsluiten.</b> Kies voor nu per maand: overstappen naar een jaarabonnement kan altijd.</div></div>
+				</div>
+			</aside>
+		</div>
+	</div>
+</div>
+<script>
+( function () {
+	var pagina = document.querySelector( '.grovia-abo-pagina' );
+	var soorten = JSON.parse( pagina.dataset.soorten );
+	var formulier = pagina.querySelector( '.bestellen form.cart' );
+
+	function knoppen( attr, waarde ) {
+		pagina.querySelectorAll( '[' + attr + ']' ).forEach( function ( k ) { k.classList.toggle( 'aan', k.getAttribute( attr ) === waarde ); } );
+	}
+
+	// Het formulier bestelt het product van de gekozen soort: add-to-cart en het plan (convert_to_sub_<id>).
+	function zetProduct( soort ) {
+		var nieuw = soorten[ soort ];
+		if ( ! formulier || ! nieuw ) { return; }
+		formulier.querySelectorAll( '[name="add-to-cart"]' ).forEach( function ( v ) { v.value = nieuw.id; } );
+		formulier.querySelectorAll( '[name^="convert_to_sub_"]' ).forEach( function ( v ) {
+			v.name = 'convert_to_sub_' + nieuw.id;
+			if ( v.value && v.value !== '0' && nieuw.plan ) { v.value = nieuw.plan; }
+		} );
+	}
+
+	function kiesSoort( soort ) {
+		pagina.dataset.soort = soort;
+		knoppen( 'data-kies-soort', soort );
+		zetProduct( soort );
+	}
+
+	pagina.querySelectorAll( '[data-kies-soort]' ).forEach( function ( k ) {
+		k.addEventListener( 'click', function () { kiesSoort( k.dataset.kiesSoort ); } );
+	} );
+	pagina.querySelectorAll( '[data-kies-periode]' ).forEach( function ( k ) {
+		k.addEventListener( 'click', function () { pagina.dataset.periode = k.dataset.kiesPeriode; knoppen( 'data-kies-periode', k.dataset.kiesPeriode ); } );
+	} );
+	pagina.querySelectorAll( '[data-weergave]' ).forEach( function ( k ) {
+		k.addEventListener( 'click', function () {
+			knoppen( 'data-weergave', k.dataset.weergave );
+			pagina.querySelectorAll( '[data-blok]' ).forEach( function ( b ) { b.hidden = b.dataset.blok !== k.dataset.weergave; } );
+		} );
+	} );
+
+	kiesSoort( pagina.dataset.soort );
+} )();
+</script>
+<?php
+get_footer();
