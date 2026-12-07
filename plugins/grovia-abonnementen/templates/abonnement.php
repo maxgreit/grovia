@@ -207,6 +207,11 @@ get_header();
 	var soorten = JSON.parse( pagina.dataset.soorten );
 	var formulier = pagina.querySelector( '.bestellen form.cart' );
 
+	// Subscriptions zet de knoptekst in de browser op zijn eigen tekst ("Add to cart"); geef hem die van de server.
+	var knop = formulier && formulier.querySelector( '.single_add_to_cart_button' );
+	var omhulsel = formulier && formulier.querySelector( '.wcsatt-options-wrapper' );
+	if ( knop && omhulsel ) { omhulsel.setAttribute( 'data-sign_up_text', knop.textContent ); }
+
 	function knoppen( attr, waarde ) {
 		pagina.querySelectorAll( '[' + attr + ']' ).forEach( function ( k ) { k.classList.toggle( 'aan', k.getAttribute( attr ) === waarde ); } );
 	}
@@ -218,7 +223,10 @@ get_header();
 		formulier.querySelectorAll( '[name="add-to-cart"]' ).forEach( function ( v ) { v.value = nieuw.id; } );
 		formulier.querySelectorAll( '[name^="convert_to_sub_"]' ).forEach( function ( v ) {
 			v.name = 'convert_to_sub_' + nieuw.id;
-			if ( v.value && v.value !== '0' && nieuw.plan ) { v.value = nieuw.plan; }
+			// Keuzelijst (verborgen) of keuzerondje van het plan; "0" is eenmalig kopen en blijft staan.
+			( 'SELECT' === v.tagName ? Array.prototype.slice.call( v.options ) : [ v ] ).forEach( function ( o ) {
+				if ( o.value && o.value !== '0' && nieuw.plan ) { o.value = nieuw.plan; }
+			} );
 		} );
 	}
 

@@ -88,3 +88,11 @@ add_filter(
 	},
 	99
 );
+
+/* Knoptekst op de abonnementspagina, zoals in de mock-up. */
+add_filter(
+	'woocommerce_product_single_add_to_cart_text',
+	fn( $tekst, $product = null ) => null === grovia_abo_product( $product ) ? $tekst : 'Abonnement afsluiten',
+	20,
+	2
+);

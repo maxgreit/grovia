@@ -162,7 +162,7 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 .grovia-abo-pagina .faq details[open] summary::after { content: "−"; }
 .grovia-abo-pagina .faq details p { margin: -4px 0 14px; color: var(--zacht); font-size: 15px; }
 /* Bestelpaneel */
-.grovia-abo-pagina .kaart { position: sticky; top: 130px; margin-top: 32px; background: #fff; box-shadow: 0 10px 30px rgba(23,26,9,.08); border: 1px solid var(--rand); border-radius: 22px; padding: 22px; }
+.grovia-abo-pagina .kaart { margin-top: 32px; background: #fff; box-shadow: 0 10px 30px rgba(23,26,9,.08); border: 1px solid var(--rand); border-radius: 22px; padding: 22px; }
 .grovia-abo-pagina .kaart h2 { font-size: 22px; }
 .grovia-abo-pagina .kaart .vanaf { font-size: 30px; font-weight: 700; color: var(--inkt); margin: 6px 0 2px; }
 .grovia-abo-pagina .kaart .vanaf small { font-size: 15px; color: var(--zacht); font-weight: 500; }
@@ -172,18 +172,19 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 .grovia-abo-pagina .lijn.totaal { border-top: 1px solid var(--rand-sterk); font-size: 16px; }
 .grovia-abo-pagina .lijn.totaal b { font-size: 18px; }
 .grovia-abo-pagina .midden { text-align: center; margin-top: 10px; }
-/* Het bestelformulier van WooCommerce en het thema, licht gemaakt */
+/* Het bestelformulier van WooCommerce en het thema, licht gemaakt (het thema zet donkere stijlen met !important) */
 .grovia-abo-pagina .bestellen { margin-top: 16px; color: var(--tekst); }
 .grovia-abo-pagina .bestellen form.cart { margin: 0; display: block; }
-.grovia-abo-pagina .bestellen .grovia-formulier-velden { margin: 0 0 12px; }
-.grovia-abo-pagina .bestellen .grovia-formulier-title { color: var(--inkt); font-weight: 600; margin: 8px 0 4px; }
-.grovia-abo-pagina .bestellen label { color: var(--inkt); font-size: 14px; font-weight: 600; }
-.grovia-abo-pagina .bestellen .form-row { float: none; width: 100%; margin: 0 0 10px; padding: 0; }
-.grovia-abo-pagina .bestellen input[type=text], .grovia-abo-pagina .bestellen input[type=date], .grovia-abo-pagina .bestellen select { width: 100%; background: #fff; border: 1px solid var(--rand); border-radius: 14px; color: var(--inkt); padding: 12px 14px; font: inherit; box-sizing: border-box; }
+.grovia-abo-pagina .bestellen .grovia-formulier-velden { margin: 0 0 12px !important; padding: 0 !important; background: none !important; border: 0 !important; }
+.grovia-abo-pagina .bestellen .grovia-formulier-title { color: var(--inkt) !important; font: 600 15px "Figtree", system-ui, sans-serif !important; margin: 16px 0 8px !important; }
+.grovia-abo-pagina .bestellen .form-row label, .grovia-abo-pagina .bestellen label { color: var(--inkt) !important; font-size: 14px !important; font-weight: 600 !important; }
+.grovia-abo-pagina .bestellen .form-row { float: none !important; width: 100% !important; margin: 0 0 10px !important; padding: 0 !important; }
+.grovia-abo-pagina .bestellen input[type=text], .grovia-abo-pagina .bestellen input[type=date], .grovia-abo-pagina .bestellen select { width: 100% !important; background: #fff !important; border: 1px solid var(--rand) !important; border-radius: 14px !important; color: var(--inkt) !important; padding: 12px 14px !important; font: inherit !important; box-sizing: border-box; }
+.grovia-abo-pagina .bestellen input::placeholder { color: var(--zacht) !important; opacity: 1; }
 .grovia-abo-pagina .bestellen .quantity { display: none; }
-.grovia-abo-pagina .bestellen .single_add_to_cart_button { width: 100%; background: var(--oranje); color: #fff; border: 0; border-radius: 16px; padding: 15px 22px; font: 900 16px "Figtree", system-ui, sans-serif; cursor: pointer; }
-.grovia-abo-pagina .bestellen .single_add_to_cart_button:hover { background: var(--oranje-hover); }
-.grovia-abo-pagina .bestellen .wcsatt-options-wrapper, .grovia-abo-pagina .bestellen .wcsatt-options-product-wrapper { color: var(--tekst); }
+.grovia-abo-pagina .bestellen .single_add_to_cart_button { width: 100% !important; background: var(--oranje) !important; color: #fff !important; border: 0 !important; border-radius: 16px !important; padding: 15px 22px !important; font: 900 16px "Figtree", system-ui, sans-serif !important; cursor: pointer; float: none !important; }
+.grovia-abo-pagina .bestellen .single_add_to_cart_button:hover { background: var(--oranje-hover) !important; }
+.grovia-abo-pagina .bestellen .required { color: #B23A12 !important; }
 /* Gekozen soort en periode */
 .grovia-abo-pagina[data-soort=speler] [data-alleen-soort=keeper],
 .grovia-abo-pagina[data-soort=keeper] [data-alleen-soort=speler],
@@ -194,7 +195,7 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 	.grovia-abo-pagina .band { padding: 24px 16px 28px; }
 	.grovia-abo-pagina .band h1 { font-size: 30px; }
 	.grovia-abo-pagina .product { grid-template-columns: minmax(0, 1fr); padding: 0 16px; gap: 0; }
-	.grovia-abo-pagina .kaart { position: static; order: -1; margin-top: 20px; padding: 18px; }
+	.grovia-abo-pagina .kaart { order: -1; margin-top: 20px; padding: 18px; }
 	.grovia-abo-pagina .stappen { grid-template-columns: 1fr; }
 	.grovia-abo-pagina .ag-rooster { grid-template-columns: repeat(2, 1fr); }
 	.grovia-abo-pagina .woocommerce-notices-wrapper { margin: 16px 16px 0; }
