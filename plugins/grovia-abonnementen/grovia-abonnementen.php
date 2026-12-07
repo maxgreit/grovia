@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.4.1
+ * Version: 0.4.2
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -211,7 +211,16 @@ add_filter(
 		// Alleen bij een toevoeging vanaf het productformulier (of ?add-to-cart=). Subscriptions zet zelf ook producten in
 		// de winkelwagen (een openstaande verlenging betalen, opnieuw afsluiten); die hebben hun kind al.
 		if ( $is_abo && isset( $_REQUEST['add-to-cart'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			$fout = grovia_abo_kind_uit_formulier()['fout'];
+			$invoer = grovia_abo_kind_uit_formulier();
+			$fout   = $invoer['fout'];
+			if ( null === $fout ) {
+				$in_wagen = array_values( array_filter( array_column( WC()->cart ? WC()->cart->get_cart() : array(), 'grovia_abo_kind' ) ) );
+				if ( grovia_abo_kind_dubbel( $in_wagen, $invoer['kind'] ) ) {
+					$fout = 'Er staat al een abonnement voor dit kind in je winkelwagen.';
+				} elseif ( ! empty( $invoer['kind']['id'] ) && grovia_abo_kind_heeft_abonnement( get_current_user_id(), $invoer['kind']['id'], (int) $product_id ) ) {
+					$fout = 'Dit kind heeft al een abonnement op deze training. Kijk bij Mijn account.';
+				}
+			}
 			if ( null !== $fout ) {
 				wc_add_notice( $fout, 'error' );
 				return false;

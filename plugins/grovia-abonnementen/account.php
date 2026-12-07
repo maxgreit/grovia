@@ -107,6 +107,24 @@ function grovia_abo_kind_ids_met_abonnement( int $user_id ): array {
 	return array_values( array_unique( $ids ) );
 }
 
+/** Heeft dit kind al een lopend abonnement op dit product? */
+function grovia_abo_kind_heeft_abonnement( int $user_id, string $kind_id, int $product_id ): bool {
+	if ( $user_id <= 0 || '' === $kind_id || ! function_exists( 'wcs_get_users_subscriptions' ) ) {
+		return false;
+	}
+	foreach ( wcs_get_users_subscriptions( $user_id ) as $abonnement ) {
+		if ( ! $abonnement->has_status( array( 'active', 'on-hold', 'pending', 'pending-cancel' ) ) ) {
+			continue;
+		}
+		foreach ( $abonnement->get_items() as $item ) {
+			if ( (string) $item->get_meta( '_grovia_kind_id' ) === $kind_id && (int) $item->get_product_id() === $product_id ) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 /* ---------- Productpagina ---------- */
 
 /** Kies een eigen kind of vul een nieuw kind in. Zonder kinderen (of niet ingelogd) alleen de velden. */
@@ -212,7 +230,9 @@ add_action(
 
 		if ( 'verwijderen' === $actie ) {
 			$nieuw = grovia_abo_kind_verwijderen( $kinderen, $id, grovia_abo_kind_ids_met_abonnement( $user_id ) );
-			if ( null === $nieuw ) {
+			if ( null === grovia_abo_kind_zoek( $kinderen, $id ) ) {
+				wc_add_notice( 'Dit kind hoort niet bij jouw account.', 'error' );
+			} elseif ( null === $nieuw ) {
 				wc_add_notice( 'Dit kind kan niet verwijderd worden. Een kind met een lopend abonnement blijft staan.', 'error' );
 			} else {
 				grovia_abo_kinderen_opslaan( $user_id, $nieuw );
