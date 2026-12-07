@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.3.0
+ * Version: 0.3.1
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -212,10 +212,12 @@ add_filter(
 			wc_add_notice( 'Een abonnement reken je apart af. Rond eerst de bestelling in je winkelwagen af, of haal die eruit.', 'error' );
 			return false;
 		}
-		if ( $is_abo ) {
+		// Alleen bij een toevoeging vanaf het productformulier (of ?add-to-cart=). Subscriptions zet zelf ook producten in
+		// de winkelwagen (een openstaande verlenging betalen, opnieuw afsluiten); die hebben hun kind al.
+		if ( $is_abo && isset( $_REQUEST['add-to-cart'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$fout = grovia_abo_kind_fout(
-				wp_unslash( $_POST['grovia_abo_kind_naam'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification
-				wp_unslash( $_POST['grovia_abo_kind_geboortedatum'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification
+				sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_naam'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
+				sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_geboortedatum'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
 				wp_date( 'Y-m-d' )
 			);
 			if ( null !== $fout ) {
@@ -233,12 +235,12 @@ add_filter(
 add_filter(
 	'woocommerce_add_cart_item_data',
 	function ( $data, $product_id ) {
-		if ( null === grovia_abo_product( wc_get_product( $product_id ) ) || empty( $_POST['grovia_abo_kind_naam'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( null === grovia_abo_product( wc_get_product( $product_id ) ) || empty( $_REQUEST['grovia_abo_kind_naam'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return $data;
 		}
 		$data['grovia_abo_kind'] = array(
-			'naam'          => sanitize_text_field( wp_unslash( $_POST['grovia_abo_kind_naam'] ) ), // phpcs:ignore WordPress.Security.NonceVerification
-			'geboortedatum' => sanitize_text_field( wp_unslash( $_POST['grovia_abo_kind_geboortedatum'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
+			'naam'          => sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_naam'] ) ), // phpcs:ignore WordPress.Security.NonceVerification
+			'geboortedatum' => sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_geboortedatum'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
 		);
 		return $data;
 	},
