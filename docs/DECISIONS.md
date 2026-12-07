@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-027: Maandabonnement per training in een eigen plugin `grovia-abonnementen`
+**Datum:** 2026-12-07
+**Status:** Geaccepteerd
+
+**Context:** Grovia rekent per training (addendum ADR-025): het maandbedrag is het aantal geplande trainingen in die maand × de prijs, in de startmaand de resterende trainingen. WooCommerce Subscriptions rekent een vast bedrag per periode en naar rato op dagen. Spike GRO-104 liet zien dat het bedrag van een verlengingsorder aan te passen is met `wcs_renewal_order_created`. Subscriptions 9.4 werkt met abonnementsplannen op gewone producten. Het aantal trainingen hoort uiteindelijk uit de beheerapp te komen (tabel `les`).
+
+**Beslissing:** Een nieuwe plugin `plugins/grovia-abonnementen` (GRO-107), los van Grovia Automations: (1) een abonnementsproduct herkent de plugin aan de categorie `abonnement` plus een academiecategorie, de soort aan `keeperstraining`; (2) bij elke verlenging zet een filter op `wcs_renewal_order_created` de regel op aantal trainingen in de maand × prijs; het abonnement houdt een basisbedrag van 4 trainingen; (3) de start-up fee is de *sign-up fee* (`woocommerce_subscriptions_product_sign_up_fee`) = resterende trainingen vanaf vandaag × prijs, met *First billing behavior* op *Charge on the next billing date*; (4) de lesdata komen uit de optie `grovia_abo_lessen` met hetzelfde model als de tabel `les` (academie → datums), voorlopig gegenereerd uit een vaste trainingsdag per academie en zomerstop juli; GRO-132 vult de optie vanuit de beheerapp. Geen beheerscherm in WordPress.
+
+**Alternatieven:** *Variabele producten met een variatie per aantal trainingen* — Subscriptions kan niet per maand van variatie wisselen. *Naar rato op dagen (standaard)* — wijkt af van het besluit van Grovia. *Aanroep naar de beheerapp op het moment van verlengen* — maakt de incasso afhankelijk van de beschikbaarheid van de beheerapp; een kopie in WordPress is robuuster (spike GRO-104). *Rooster in een WordPress-beheerscherm* — dubbel beheer naast de beheerapp.
+
+**Gevolgen:** Accept manual renewals en Early renewal moeten uit staan. Mijn account en mails tonen het basisbedrag tot GRO-111. Zolang GRO-132 er niet is, betekent een wijziging van trainingsdag of uitval een nieuwe upload van de plugin. Een maand zonder trainingen geeft een verlenging van € 0. Inrichting in `plugins/grovia-abonnementen/README.md`.
+
 ## ADR-026: Projectpagina in de beheerapp — uren, meerwerk en facturen zichtbaar voor Grovia
 **Datum:** 2026-12-02
 **Status:** Geaccepteerd

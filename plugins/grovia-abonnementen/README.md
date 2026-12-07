@@ -1,0 +1,49 @@
+# Grovia Abonnementen
+
+WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het maandbedrag is het aantal trainingen in die maand × de prijs per training. Wie halverwege de maand start, betaalt een start-up fee voor de resterende trainingen van die maand.
+
+## Bestanden
+
+| Bestand | Inhoud |
+|---|---|
+| `rooster.php` | Puur rekendeel (geen WordPress): lessen genereren, trainingen per maand tellen, product herkennen, bedragen. Getest in `tests/php/test_abonnementen_rooster.php`. |
+| `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`) en de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`). |
+
+Tests draaien (geen PHP op de Mac):
+
+```bash
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_rooster.php
+```
+
+## Lesdata en tarieven
+
+- **Lessen:** optie `grovia_abo_lessen` (academiecode → lijst met datums `Y-m-d`, zelfde model als de tabel `les` in de beheerapp). Leeg → de plugin genereert dertien maanden op de vaste trainingsdag (`GROVIA_ABO_TRAININGSDAGEN`), zonder juli (`GROVIA_ABO_ZOMERSTOP`) en zonder `GROVIA_ABO_UITVAL`.
+- **Tarieven:** optie `grovia_abo_tarieven` (academiecode → soort → centen). Leeg → `GROVIA_ABO_TARIEVEN` (speler 1275, keeper 1475).
+- GRO-132 vult beide opties vanuit de beheerapp (Azure SQL). Tot dan: trainingsdag of uitval wijzigen = de constanten aanpassen en de plugin opnieuw uploaden.
+- Trainingsdagen KA (woensdag) en SVW (zaterdag) zijn voorlopig.
+
+## Inrichten (test gedaan op 2026-12-07; live in GRO-106)
+
+1. Plugin uploaden naar `wp-content/plugins/grovia-abonnementen/` en activeren. Vereist WooCommerce Subscriptions (9.4+).
+2. **WooCommerce → Instellingen → Subscriptions**
+   - *First billing behavior*: **Charge on the next billing date**. De eerste betaling is dan alleen de start-up fee; de eerste verlenging volgt op de 1e.
+   - *Accept manual renewals*: **uit** (anders verschijnen ook betaalmethoden zonder incasso).
+   - *Early renewal*: **uit** (een vroege verlenging zou het bedrag van de verkeerde maand rekenen).
+3. Productcategorie **Abonnement** (slug `abonnement`).
+4. Per academie (KA, SU, SVW) twee eenvoudige, virtuele producten: "Abonnement speler – …" en "Abonnement keeper – …".
+   - Prijs: 4 × prijs per training (speler € 51,00, keeper € 59,00). Dit basisbedrag wordt bij elke verlenging vervangen.
+   - Categorieën: `abonnement`, de academie (`kolping-academie`, `schagen-united`, `svw27-academie`), `voetbaltraining` of `keeperstraining`, `formulier` (Vereniging en Team), `toestemming-vereist` (fysio-toestemming).
+   - Tabblad abonnementsplannen: eigen plan, **maandelijks**, *Align billing* op de **1e van de maand**, en **One-time purchases uit**.
+5. Controleren: de productpagina toont alleen het plan "On the 1st of each month"; in de winkelwagen staat de start-up fee als *Sign-up fee*.
+
+Op test: producten #1806–#1811.
+
+## Bekende grenzen
+
+- Een start na de laatste training van de maand geeft een start-up fee van € 0. Of Mollie dan nog een mandaat aanmaakt, is niet getest (GRO-131).
+- Mijn account en de herinneringsmail tonen het basisbedrag; dat wordt "€ 12,75 per training" in GRO-111.
+- Bij een zomermaand (juli) wordt de verlenging € 0.
+- **Vakanties:** de startwaarde kent alleen juli als stop. Kerst- en schoolvakanties tellen mee tot ze in `GROVIA_ABO_UITVAL` staan of GRO-132 de lessen levert. Vóór livegang invullen.
+- **Afsluiten op de 1e:** niet getest of Subscriptions de eerste verlenging dan op dezelfde dag plant (dan zou die maand twee keer betaald worden). Testen in de acceptatietest (GRO-105).
+- **Handmatige verlenging:** "Process renewal" door een beheerder rekent de lopende maand. Niet gebruiken om een mislukte incasso te herstellen; dat loopt via de betaalpoging op de bestaande verlengingsorder.
+- **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
