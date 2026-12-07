@@ -28,7 +28,14 @@ foreach ( array( 'speler', 'keeper' ) as $s ) {
 		$soorten[ $s ] = grovia_abo_soort_gegevens( $producten[ $s ] );
 	}
 }
-$gekozen = ( isset( $_GET['soort'] ) && 'keeper' === $_GET['soort'] && isset( $soorten['keeper'] ) ) ? 'keeper' : $abo['soort']; // phpcs:ignore WordPress.Security.NonceVerification
+// Gekozen soort: de link (?soort=keeper) of, na een mislukte verzending, het product dat verstuurd was.
+$verstuurd = absint( $_POST['add-to-cart'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+$gekozen   = $abo['soort'];
+if ( isset( $soorten['keeper'] ) && ( 'keeper' === ( $_GET['soort'] ?? '' ) || $verstuurd === $soorten['keeper']['id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+	$gekozen = 'keeper';
+} elseif ( isset( $soorten['speler'] ) && $verstuurd === $soorten['speler']['id'] ) {
+	$gekozen = 'speler';
+}
 $lessen  = grovia_abo_lessen();
 $vandaag = wp_date( 'Y-m-d' );
 $maanden = grovia_abo_maanden_tabel( $lessen, $academie, substr( $vandaag, 0, 7 ), 6 );
@@ -184,7 +191,13 @@ get_header();
 						<?php endforeach; ?>
 					</div>
 					<div class="bestellen">
-						<?php woocommerce_template_single_add_to_cart(); ?>
+						<?php
+						// Het formulier hoort meteen bij de gekozen soort (ook zonder JavaScript); daarna het product van de pagina terug.
+						$pagina_product = $product;
+						$product        = $producten[ $gekozen ]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+						woocommerce_template_single_add_to_cart();
+						$product = $pagina_product; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+						?>
 					</div>
 					<p class="klein midden">Je betaalt het eerste bedrag met iDEAL. Daarna incasseren we automatisch.</p>
 				</div>

@@ -101,6 +101,8 @@ Op test: producten #1806–#1811.
 - **Twee abonnementen voor één kind** (bijv. speler en keeper): Mijn account toont er één. Uitbreiden als Grovia dat wil.
 - **Herinneringsmail:** de prijstekst loopt via dezelfde filter als Mijn account; de mail zelf is op test niet bekeken (mail staat uit).
 - **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
-- **Abonnementspagina zonder JavaScript:** het formulier bestelt dan altijd het product van de pagina (speler), ook als de link `?soort=keeper` had. De keuzeknoppen werken alleen met JavaScript.
+- **Abonnementspagina zonder JavaScript:** de link `?soort=keeper` bestelt dan de keeper (het formulier wordt op de server voor de gekozen soort getekend); alleen de keuzeknoppen werken niet.
+- **"€ 51,00 of € 63,75" per maand** in het bestelpaneel gaat uit van 4 of 5 trainingen; maanden met vakantie of zomerstop zijn lager (de tabel toont de echte bedragen).
+- **Jaarprijs** staat vast in `GROVIA_ABO_JAARTARIEVEN`, niet in de optie `grovia_abo_tarieven`.
 - **Trainingstijd:** de pagina noemt de trainingsdag (uit de lesdata), niet de tijd; die staat niet in de lesdata. Komt mee met GRO-132.
 - **Startdatum kiezen** ("zo snel mogelijk" of "per de 1e") uit de mock-up zit er nog niet in: GRO-134.
