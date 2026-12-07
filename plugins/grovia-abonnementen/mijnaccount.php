@@ -340,6 +340,16 @@ add_action(
 	5
 );
 
+/* "Nu te betalen" hangt af van vandaag: productpagina's van abonnementen niet in de paginacache (LiteSpeed). */
+add_action(
+	'template_redirect',
+	function () {
+		if ( function_exists( 'is_product' ) && is_product() && null !== grovia_abo_product( wc_get_product( get_queried_object_id() ) ) ) {
+			do_action( 'litespeed_control_set_nocache', 'grovia-abonnementen: bedrag hangt af van de dag' );
+		}
+	}
+);
+
 /* Mijn account (Abonnementen) en de mails van Subscriptions, zoals de herinnering vóór een verlenging. */
 add_filter(
 	'woocommerce_get_formatted_subscription_total',

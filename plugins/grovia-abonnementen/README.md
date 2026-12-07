@@ -86,5 +86,7 @@ Op test: producten #1806–#1811.
 - **Naam wijzigen:** een nieuwe naam in "Kinderen" komt niet op lopende abonnementen (de regel houdt de oude `Naam kind`); de id blijft wel gelijk. GRO-111 toont de kindpagina via de id.
 - **Dubbel abonnement:** hetzelfde kind kan niet twee keer in de winkelwagen, en een gekozen kind met een lopend abonnement op hetzelfde product wordt geweigerd.
 - **Paginatitel Mijn account:** de WordPress-pagina heet op test "My account"; op live controleren en zo nodig "Mijn account" noemen.
+- **Paginacache:** productpagina's van abonnementen worden niet door LiteSpeed gecachet ("Nu te betalen" hangt af van de dag). Op test stuurt LiteSpeed geen cache-headers; op live controleren met `curl -I` (geen `x-litespeed-cache: hit`).
+- **Twee abonnementen voor één kind** (bijv. speler en keeper): Mijn account toont er één. Uitbreiden als Grovia dat wil.
 - **Herinneringsmail:** de prijstekst loopt via dezelfde filter als Mijn account; de mail zelf is op test niet bekeken (mail staat uit).
 - **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
