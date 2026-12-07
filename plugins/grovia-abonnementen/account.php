@@ -308,6 +308,17 @@ add_action(
 		$bewerk   = grovia_abo_invoer( 'bewerk' );
 
 		echo '<div class="grovia-abo">';
+		$kind_id = grovia_abo_invoer( 'kind' );
+		if ( '' !== $kind_id ) {
+			$kind = grovia_abo_kind_zoek( $kinderen, $kind_id ); // eigenaarscontrole: alleen eigen kinderen
+			if ( null === $kind ) {
+				echo '<div class="melding"><div>Dit kind hoort niet bij jouw account.</div></div></div>';
+				return;
+			}
+			grovia_abo_kindpagina_tonen( $kind );
+			echo '</div>';
+			return;
+		}
 		if ( isset( $_GET['nieuw'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			grovia_abo_kindformulier( null );
 			echo '</div>';
@@ -331,25 +342,7 @@ add_action(
 		}
 		echo '<div class="rij rij-3">';
 		foreach ( $kinderen as $kind ) {
-			$heeft_abo = in_array( $kind['id'], $met_abo, true );
-			echo '<div class="vlak kindkaart">';
-			printf(
-				'<div class="kindkop"><span class="avatar">%s</span><span><b>%s</b><span class="klein">%s %s</span></span></div>',
-				esc_html( mb_strtoupper( mb_substr( $kind['naam'], 0, 1 ) ) ),
-				esc_html( $kind['naam'] ),
-				esc_html( $kind['vereniging'] ),
-				esc_html( $kind['team'] )
-			);
-			echo '<div>' . ( $heeft_abo ? '<span class="badge goed">Abonnement</span>' : '<span class="badge">Geen abonnement</span>' ) . '</div>';
-			echo '<span class="sub">Geboren ' . esc_html( grovia_abo_datum_nl( $kind['geboortedatum'] ) ) . '</span>';
-			echo '<div class="acties"><a class="knop klein licht" href="' . esc_url( add_query_arg( 'bewerk', $kind['id'], wc_get_account_endpoint_url( 'kinderen' ) ) ) . '">Wijzigen</a>';
-			if ( ! $heeft_abo ) {
-				echo '<form method="post" onsubmit="return confirm(\'Dit kind verwijderen?\')">';
-				wp_nonce_field( GROVIA_ABO_NONCE, 'grovia_kind_nonce' );
-				echo '<input type="hidden" name="grovia_kind_actie" value="verwijderen"><input type="hidden" name="grovia_kind_id" value="' . esc_attr( $kind['id'] ) . '">';
-				echo '<button type="submit" class="knop klein gevaar">Verwijderen</button></form>';
-			}
-			echo '</div></div>';
+			grovia_abo_kindkaart( grovia_abo_kind_gegevens( $user_id, $kind ), true, in_array( $kind['id'], $met_abo, true ) );
 		}
 		echo '</div>';
 		echo '<div class="acties"><a class="knop klein" href="' . esc_url( add_query_arg( 'nieuw', 1, wc_get_account_endpoint_url( 'kinderen' ) ) ) . '">+ Kind toevoegen</a></div>';
@@ -362,7 +355,7 @@ add_action(
 	'wp_enqueue_scripts',
 	function () {
 		if ( ( function_exists( 'is_account_page' ) && is_account_page() ) || ( function_exists( 'is_product' ) && is_product() ) ) {
-			wp_enqueue_style( 'grovia-abonnementen', plugins_url( 'assets/grovia-abonnementen.css', __FILE__ ), array(), '0.4.1' );
+			wp_enqueue_style( 'grovia-abonnementen', plugins_url( 'assets/grovia-abonnementen.css', __FILE__ ), array(), '0.5.0' );
 		}
 	}
 );
