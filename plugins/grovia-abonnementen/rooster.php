@@ -96,11 +96,11 @@ function grovia_abo_startup( array $lessen, string $academie, string $vandaag ):
  * De eerste verlenging hoort op de 1e van de maand ná de maand die de start-up fee al betaalt. Valt de geplande
  * volgende betaling daarvoor (of in die maand), dan de nieuwe datum met dezelfde tijd; anders null.
  *
- * @param string $volgende     Geplande volgende betaling, 'Y-m-d H:i:s' (GMT), of '' als er geen is.
+ * @param string $volgende     Geplande volgende betaling, 'Y-m-d H:i:s' (GMT); '' of '0' als er geen is.
  * @param string $gedekte_maand Y-m die de start-up fee betaalt.
  */
 function grovia_abo_volgende_betaling( string $volgende, string $gedekte_maand ): ?string {
-	if ( '' === $volgende || substr( $volgende, 0, 7 ) > $gedekte_maand ) {
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}/', $volgende ) || substr( $volgende, 0, 7 ) > $gedekte_maand ) {
 		return null;
 	}
 	$eerste = ( new DateTimeImmutable( $gedekte_maand . '-01' ) )->modify( '+1 month' )->format( 'Y-m-d' );

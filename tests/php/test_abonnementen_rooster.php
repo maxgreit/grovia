@@ -73,6 +73,7 @@ gelijk( '2027-02-01 03:00:00', grovia_abo_volgende_betaling( '2027-01-01 03:00:0
 gelijk( '2027-03-01 03:00:00', grovia_abo_volgende_betaling( '2027-02-01 03:00:00', '2027-02' ), 'afsluiten op de 1e: geen tweede betaling voor dezelfde maand' );
 gelijk( '2027-09-01 03:00:00', grovia_abo_volgende_betaling( '2027-07-01 03:00:00', '2027-08' ), 'start-up fee augustus: eerste verlenging 1 september' );
 gelijk( null, grovia_abo_volgende_betaling( '', '2027-01' ), 'geen volgende betaling: niets aanpassen' );
+gelijk( null, grovia_abo_volgende_betaling( '0', '2027-01' ), 'Subscriptions geeft 0 zonder volgende betaling: niets aanpassen' );
 
 echo $fouten ? "\n{$fouten} fout(en)\n" : "\nalles groen\n";
 exit( $fouten ? 1 : 0 );
