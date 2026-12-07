@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-028: Per kind een eigen abonnement; kind per regel en abonnementen apart afrekenen
+**Datum:** 2026-12-07
+**Status:** Geaccepteerd
+
+**Context:** Scope 1.3: elk kind een eigen abonnement en incasso, ook bij twee kinderen in één bestelling, zodat het ene kind kan pauzeren of stoppen terwijl het andere doorloopt. Subscriptions groepeert regels met hetzelfde schema in één abonnement. De kindgegevens stonden tot nu toe één keer per bestelling op de checkout (child-theme `functions.php`), dus er was niets om per kind op te splitsen. Kindprofielen (GRO-109) komen later.
+
+**Beslissing (GRO-108, besluiten Max 7 december):** (1) bij abonnementen vraagt de productpagina naam en geboortedatum van het kind; die gaan als `Naam kind` en `Geboortedatum kind` op de orderregel en de abonnementsregel; (2) de plugin `grovia-abonnementen` maakt per abonnementsregel een eigen terugkerende winkelwagen (filter `woocommerce_subscriptions_recurring_cart_key`), dus een eigen abonnement; aantal per regel is 1; (3) abonnementen worden apart afgerekend, niet samen met andere producten; (4) het kindblok op de checkout vervalt bij abonnementen via de filter `grovia_checkout_vraagt_kind` in `functions.php`; (5) bij precies één kind blijft het ook op de bestelling staan voor de bestaande keten.
+
+**Alternatieven:** *Na het afrekenen splitsen (abonnement kopiëren per regel)* — dubbele administratie en kans op een verkeerd gekoppeld mandaat. *Kind op de checkout per regel* — het formulier groeit mee met het aantal regels en sluit slecht aan op GRO-109 (kiezen per regel). *Gemengde winkelwagen toestaan* — dan gelden twee manieren van kindgegevens in één bestelling en raakt de bestaande keten in de war.
+
+**Gevolgen:** `functions.php` en de plugin moeten samen live. Bij twee of meer kinderen leest de keten (Sheet, Ixly, WhatsApp) de kinderen nog niet per regel (GRO-113). Of Mollie één eerste iDEAL-betaling voor meerdere abonnementen goed afhandelt, test GRO-131. GRO-109 vervangt het intikken door kiezen uit een profiel, per regel.
+
 ## ADR-027: Maandabonnement per training in een eigen plugin `grovia-abonnementen`
 **Datum:** 2026-12-07
 **Status:** Geaccepteerd
