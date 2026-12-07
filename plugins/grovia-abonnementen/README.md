@@ -8,6 +8,9 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 |---|---|
 | `rooster.php` | Puur rekendeel (geen WordPress): lessen genereren, trainingen per maand tellen, product herkennen, bedragen. Getest in `tests/php/test_abonnementen_rooster.php`. |
 | `kind.php` | Puur rekendeel voor het kind per abonnement (GRO-108): kindgegevens controleren, apart afrekenen, sleutel voor het splitsen. Getest in `tests/php/test_abonnementen_kind.php`. |
+| `profielen.php` | Puur rekendeel voor de kindprofielen (GRO-109): toevoegen (zonder dubbelen), zoeken, wijzigen, verwijderen; zoeken in de eigen lijst is de eigenaarscontrole. Getest in `tests/php/test_abonnementen_profielen.php`. |
+| `account.php` | Profielen in WordPress: opslag (user meta `grovia_kinderen`), kind kiezen op de productpagina, profiel bijwerken bij het afrekenen, pagina "Kinderen" in Mijn account. |
+| `assets/grovia-abonnementen.css` | Stijl van de pagina "Kinderen" (uit de mock-up), alleen binnen `.grovia-abo`. |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -15,6 +18,7 @@ Tests draaien (geen PHP op de Mac):
 ```bash
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_rooster.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_kind.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_profielen.php
 ```
 
 ## Lesdata en tarieven
@@ -49,6 +53,15 @@ Op test: producten #1806–#1811.
 - **Bestaande keten:** bij precies één kind zet de plugin `Naam kind` en `Geboortedatum kind` ook op de bestelling, zoals nu. Bij twee of meer kinderen staan ze alleen per regel; de keten (Sheet, Ixly, WhatsApp) leest die nog niet (GRO-113).
 - Op test aangetoond (2026-12-07): bestelling #1819 met twee kinderen gaf abonnementen #1820 en #1821, elk met een eigen kind; een verlenging van #1820 (#1822, 5 × € 12,75) liet #1821 ongemoeid.
 
+## Kindprofielen (GRO-109)
+
+- **Opslag:** per ouder in user meta `grovia_kinderen`: `[ id (uuid), naam, geboortedatum (Y-m-d), vereniging, team ]`. De id staat ook als `_grovia_kind_id` op de orderregel en de abonnementsregel. Later wordt de tabel `kind` in de beheerapp de bron en WordPress een kopie (GRO-117).
+- **Account verplicht:** Subscriptions maakt bij een abonnement zelf een account aan bij het afrekenen (instelling *Allow customers to create an account during checkout for subscriptions*, stond al aan; wachtwoord en gebruikersnaam worden gegenereerd). Gasten kunnen andere producten afrekenen zoals voorheen.
+- **Productpagina:** ingelogd met kinderen: keuzelijst "Kind" met de eigen kinderen en "+ Nieuw kind"; vereniging en team worden uit het profiel ingevuld. Anders: naam en geboortedatum invullen.
+- **Bij het afrekenen:** een nieuw kind komt in het profiel (ook bij een net aangemaakt account); een gekozen kind krijgt de vereniging en het team van deze bestelling. Zelfde naam en geboortedatum = hetzelfde kind, geen dubbel profiel.
+- **Mijn account → Kinderen** (`/my-account/kinderen/`): kaarten per kind, toevoegen, wijzigen, verwijderen (niet bij een lopend abonnement). Alles met nonce; een id van een andere ouder wordt nooit gevonden.
+- Op test aangetoond (2026-12-07) met twee testouders en een gast: zie de overdracht van GRO-109.
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.
@@ -58,4 +71,5 @@ Op test: producten #1806–#1811.
 - **Afsluiten op de 1e:** de plugin schuift de eerste verlenging altijd naar de 1e ná de maand die de start-up fee betaalt, dus ook als Subscriptions hem op dezelfde dag zou plannen. Niet op een echte 1e getest; meenemen in de acceptatietest (GRO-105).
 - **Handmatige verlenging:** "Process renewal" door een beheerder rekent de lopende maand. Niet gebruiken om een mislukte incasso te herstellen; dat loopt via de betaalpoging op de bestaande verlengingsorder.
 - **Eerste iDEAL-betaling voor twee abonnementen:** pas te testen als Mollie SEPA heeft geactiveerd (GRO-131).
+- **Mijn account-opmaak van het thema:** de paginatitel loopt door het menu en het accountmenu is een kale lijst, op alle pagina's van Mijn account. Valt onder GRO-111.
 - **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
