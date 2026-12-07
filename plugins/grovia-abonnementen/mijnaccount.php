@@ -141,7 +141,9 @@ function grovia_abo_overzicht_tonen(): void {
 		echo '<span class="sub">' . esc_html( ucfirst( grovia_abo_datum_lang( $incasso['datum'] ) ) ) . ', verwacht</span>';
 		echo '<div style="margin-top:12px">';
 		foreach ( $incasso['regels'] as $r ) {
-			printf( '<div class="lijn"><span>%s · %s</span><b>%s</b></div>', esc_html( $r['naam'] ), esc_html( $r['verwacht']['tekst'] ), esc_html( grovia_abo_euro( $r['verwacht']['cent'] ) ) );
+			$v      = $r['verwacht'];
+			$uitleg = $v['aantal'] ? sprintf( '%d %s × %s', $v['aantal'], 1 === $v['aantal'] ? 'training' : 'trainingen', grovia_abo_euro( intdiv( $v['cent'], $v['aantal'] ) ) ) : $v['tekst'];
+			printf( '<div class="lijn"><span>%s · %s</span><b>%s</b></div>', esc_html( $r['naam'] ), esc_html( $uitleg ), esc_html( grovia_abo_euro( $v['cent'] ) ) );
 		}
 		echo '</div><p class="klein" style="margin-top:8px">Het bedrag volgt het aantal trainingen in de maand. Valt een training uit, dan kan het nog lager worden.</p>';
 	} else {
@@ -190,6 +192,22 @@ add_filter(
 );
 
 /* ---------- Kindpagina ---------- */
+
+/**
+ * Bedrag van een bestelling voor één kind: de regels met dit kind (een start-up-bestelling kan meerdere kinderen
+ * bevatten). Zonder regels met een kind-id (oudere bestellingen) het totaal van de bestelling.
+ */
+function grovia_abo_order_cent_voor_kind( $order, string $kind_id ): int {
+	$cent     = 0;
+	$gevonden = false;
+	foreach ( $order->get_items() as $item ) {
+		if ( (string) $item->get_meta( '_grovia_kind_id' ) === $kind_id ) {
+			$cent    += (int) round( ( (float) $item->get_total() + (float) $item->get_total_tax() ) * 100 );
+			$gevonden = true;
+		}
+	}
+	return $gevonden ? $cent : (int) round( (float) $order->get_total() * 100 );
+}
 
 function grovia_abo_kindpagina_tonen( array $kind ): void {
 	$user_id = get_current_user_id();
@@ -242,7 +260,8 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 
 	// Trainingen van deze maand.
 	$maand      = wp_date( 'Y-m' );
-	$trainingen = grovia_abo_trainingen_lijst( grovia_abo_lessen(), $info['academie'], $maand, wp_date( 'Y-m-d' ) );
+	$sinds      = $sub->get_time( 'start' ) ? wp_date( 'Y-m-d', $sub->get_time( 'start' ) ) : '';
+	$trainingen = array_values( array_filter( grovia_abo_trainingen_lijst( grovia_abo_lessen(), $info['academie'], $maand, wp_date( 'Y-m-d' ) ), fn( $t ) => $t['datum'] >= $sinds ) );
 	echo '<div class="vlak" style="margin-top:12px"><h2>Trainingen in ' . esc_html( grovia_abo_maand_naam( $maand ) ) . '</h2>';
 	if ( $trainingen ) {
 		echo '<div class="trainingen">';
@@ -264,7 +283,7 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 	}
 	foreach ( $orders as $order ) {
 		$is_start = (int) $order->get_id() === (int) $sub->get_parent_id();
-		$cent     = (int) round( (float) $order->get_total() * 100 );
+		$cent     = grovia_abo_order_cent_voor_kind( $order, $kind['id'] );
 		$omschr   = $is_start ? 'startbedrag' : grovia_abo_maand_naam( $order->get_date_created()->date_i18n( 'Y-m' ) );
 		if ( $info['prijs_cent'] > 0 && $cent > 0 ) {
 			$n       = (int) round( $cent / $info['prijs_cent'] );
@@ -300,6 +319,27 @@ add_filter(
 	2
 );
 
+/* Op de productpagina toont het thema geen prijs: daarom een eigen regel met de prijs en wat je nu betaalt. */
+add_action(
+	'woocommerce_before_add_to_cart_button',
+	function () {
+		global $product;
+		$abo = is_product() ? grovia_abo_product( $product ) : null;
+		if ( null === $abo ) {
+			return;
+		}
+		$start = grovia_abo_startup_vandaag( $abo );
+		printf(
+			'<div class="grovia-abo-prijs"><b>%s</b><span>Nu te betalen: %s voor %s (%s).</span></div>',
+			esc_html( grovia_abo_prijs_per_maand_tekst( $abo['prijs_cent'] ) ),
+			esc_html( grovia_abo_euro( $start['aantal'] * $abo['prijs_cent'] ) ),
+			esc_html( sprintf( '%d %s', $start['aantal'], 1 === $start['aantal'] ? 'training' : 'trainingen' ) ),
+			esc_html( grovia_abo_maand_naam( $start['maand'] ) )
+		);
+	},
+	5
+);
+
 /* Mijn account (Abonnementen) en de mails van Subscriptions, zoals de herinnering vóór een verlenging. */
 add_filter(
 	'woocommerce_get_formatted_subscription_total',
@@ -322,6 +362,33 @@ add_filter(
 			}
 		}
 		return $html;
+	},
+	20,
+	2
+);
+
+/* Subtotaal en totaal in de terugkerende winkelwagen lopen via wcs_cart_price_string(): markeer de details ... */
+add_filter(
+	'woocommerce_cart_subscription_string_details',
+	function ( $details, $cart ) {
+		foreach ( is_object( $cart ) ? $cart->get_cart() : array() as $regel ) {
+			$abo = isset( $regel['data'] ) ? grovia_abo_product( $regel['data'] ) : null;
+			if ( null !== $abo ) {
+				$details['grovia_prijs_cent'] = $abo['prijs_cent'];
+				break;
+			}
+		}
+		return $details;
+	},
+	20,
+	2
+);
+
+/* ... en maak er de prijs per training van. */
+add_filter(
+	'woocommerce_subscription_price_string',
+	function ( $tekst, $details ) {
+		return isset( $details['grovia_prijs_cent'] ) ? esc_html( grovia_abo_prijs_per_maand_tekst( (int) $details['grovia_prijs_cent'] ) ) : $tekst;
 	},
 	20,
 	2

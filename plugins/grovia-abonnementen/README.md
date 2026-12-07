@@ -11,6 +11,9 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 | `profielen.php` | Puur rekendeel voor de kindprofielen (GRO-109): toevoegen (zonder dubbelen), zoeken, wijzigen, verwijderen; zoeken in de eigen lijst is de eigenaarscontrole. Getest in `tests/php/test_abonnementen_profielen.php`. |
 | `account.php` | Profielen in WordPress: opslag (user meta `grovia_kinderen`), kind kiezen op de productpagina, profiel bijwerken bij het afrekenen, pagina "Kinderen" in Mijn account. |
 | `assets/grovia-abonnementen.css` | Stijl van de pagina "Kinderen" (uit de mock-up), alleen binnen `.grovia-abo`. |
+| `overzicht.php` | Puur rekendeel voor Mijn account (GRO-111): bedragen, verwachte incasso, status, datums, trainingen van een maand. Getest in `tests/php/test_abonnementen_overzicht.php`. |
+| `mijnaccount.php` | Overzicht (vervangt het dashboard), kindpagina, prijs per training op productpagina, winkelwagen, Mijn account en mails, menu. |
+| `templates/dashboard.php` | Vervangt `myaccount/dashboard.php` van WooCommerce. |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -19,6 +22,7 @@ Tests draaien (geen PHP op de Mac):
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_rooster.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_kind.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_profielen.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_overzicht.php
 ```
 
 ## Lesdata en tarieven
@@ -62,6 +66,14 @@ Op test: producten #1806–#1811.
 - **Mijn account → Kinderen** (`/my-account/kinderen/`): kaarten per kind, toevoegen, wijzigen, verwijderen (niet bij een lopend abonnement). Alles met nonce; een id van een andere ouder wordt nooit gevonden.
 - Op test aangetoond (2026-12-07) met twee testouders en een gast: zie de overdracht van GRO-109.
 
+## Mijn account (GRO-111)
+
+- **Overzicht** (`/my-account/`, vervangt het dashboard van WooCommerce): blok "Volgende incasso" met de vroegste incassodatum, het verwachte totaal en per kind "n trainingen × prijs"; "Goed om te weten" (wacht op betaling, in de wacht, kind zonder abonnement); een kaart per kind.
+- **Kindpagina** (`/my-account/kinderen/?kind=<id>`): abonnement (academie, soort, prijs per training, sinds, volgende incasso, verwacht bedrag), profiel, trainingen van deze maand vanaf de start, betalingen (startbedrag en verlengingen, alleen het deel van dit kind). Alleen eigen kinderen.
+- **Prijs per training:** "€ 12,75 per training, elke 1e van de maand" op de productpagina (eigen regel met "Nu te betalen"), in subtotaal en totaal van de terugkerende winkelwagen, bij Abonnementen in Mijn account en in de mails van Subscriptions (`woocommerce_get_formatted_subscription_total`).
+- **Menu:** "Dashboard" heet "Overzicht", "Subscriptions" heet "Abonnementen" (blijft voor het betalen van een mislukte incasso), "Downloads" is weg.
+- **Opmaak:** alleen op de pagina's van Mijn account: ruimte onder de kop van het thema, witte titel, menu als zijbalk (op mobiel knoppen), inhoud op een licht vlak. De rest van de site is niet aangeraakt.
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.
@@ -73,5 +85,6 @@ Op test: producten #1806–#1811.
 - **Eerste iDEAL-betaling voor twee abonnementen:** pas te testen als Mollie SEPA heeft geactiveerd (GRO-131).
 - **Naam wijzigen:** een nieuwe naam in "Kinderen" komt niet op lopende abonnementen (de regel houdt de oude `Naam kind`); de id blijft wel gelijk. GRO-111 toont de kindpagina via de id.
 - **Dubbel abonnement:** hetzelfde kind kan niet twee keer in de winkelwagen, en een gekozen kind met een lopend abonnement op hetzelfde product wordt geweigerd.
-- **Mijn account-opmaak van het thema:** de paginatitel loopt door het menu en het accountmenu is een kale lijst, op alle pagina's van Mijn account. Valt onder GRO-111.
+- **Paginatitel Mijn account:** de WordPress-pagina heet op test "My account"; op live controleren en zo nodig "Mijn account" noemen.
+- **Herinneringsmail:** de prijstekst loopt via dezelfde filter als Mijn account; de mail zelf is op test niet bekeken (mail staat uit).
 - **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).

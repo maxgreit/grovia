@@ -60,3 +60,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Commit:** branch `GRO-109`
 **Voorgestelde plek:** GLOSSARY.
 
+## 2026-12-07 — GRO-111 — ARCHITECTURE.md
+
+**Wat:** Mijn account: overzicht vervangt `myaccount/dashboard.php` (plugin-template), kindpagina `/my-account/kinderen/?kind=<id>`, prijs per training via filters van Subscriptions (`woocommerce_subscriptions_product_price_string`, `woocommerce_cart_subscription_string_details` + `woocommerce_subscription_price_string`, `woocommerce_get_formatted_subscription_total`), opmaak van Mijn account via plugin-CSS (alleen `body.woocommerce-account`).
+**Code:** `plugins/grovia-abonnementen/overzicht.php`, `mijnaccount.php`, `templates/dashboard.php`, `assets/grovia-abonnementen.css`
+**Commit:** branch `GRO-111`
+**Voorgestelde plek:** ARCHITECTURE, WordPress-plugins (Mijn account); verwijs naar ADR-029 en de README van de plugin.
+
