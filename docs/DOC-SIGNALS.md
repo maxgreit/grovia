@@ -46,3 +46,17 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Commit:** branch `GRO-108`
 **Voorgestelde plek:** ARCHITECTURE, WordPress-plugins en child-theme; verwijs naar ADR-028.
 
+## 2026-12-07 — GRO-109 — ARCHITECTURE.md
+
+**Wat:** Kindprofielen in user meta `grovia_kinderen` (uuid per kind, `_grovia_kind_id` op order- en abonnementsregel), pagina "Kinderen" in Mijn account (`/my-account/kinderen/`), kind kiezen op de productpagina; plugin-assets `assets/grovia-abonnementen.css`.
+**Code:** `plugins/grovia-abonnementen/profielen.php`, `plugins/grovia-abonnementen/account.php`
+**Commit:** branch `GRO-109`
+**Voorgestelde plek:** ARCHITECTURE, WordPress-plugins en datamodel (kind in WordPress tegenover tabel `kind` in de beheerapp); verwijs naar ADR-029.
+
+## 2026-12-07 — GRO-109 — GLOSSARY.md
+
+**Wat:** Nieuwe term "Kindprofiel": vast profiel per kind bij het account van de ouder (naam, geboortedatum, vereniging, team), met een vaste id.
+**Code:** `plugins/grovia-abonnementen/profielen.php`
+**Commit:** branch `GRO-109`
+**Voorgestelde plek:** GLOSSARY.
+

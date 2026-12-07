@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-029: Kindprofielen voorlopig in WordPress (user meta), met vaste id; beheerapp wordt de bron
+**Datum:** 2026-12-07
+**Status:** Geaccepteerd
+
+**Context:** Scope 1.6–1.8: account verplicht voor een abonnement, per kind een vast profiel waaruit de ouder kiest, en een ouder ziet alleen de eigen kinderen. Het kind stond sinds GRO-108 per orderregel, maar werd elke keer opnieuw ingetypt. De beheerapp heeft al een tabel `kind`, maar die is nog niet met WordPress gekoppeld.
+
+**Beslissing (GRO-109, besluiten Max 7 december):** (1) profielen per ouder in user meta `grovia_kinderen` met een uuid per kind; die id gaat als `_grovia_kind_id` op de orderregel en het abonnement; (2) de eigenaarscontrole is het zoeken in de eigen lijst: een id van een andere ouder bestaat niet voor deze ouder, ook niet met een gemanipuleerd verzoek; elke wijziging met nonce; (3) zelfde naam en geboortedatum = hetzelfde kind; (4) account aanmaken bij het afrekenen doet Subscriptions al; (5) de pagina "Kinderen" in Mijn account komt meteen in Grovia-stijl (mock-up), GRO-111 vult die aan met abonnement en betalingen; (6) uiteindelijk wordt de tabel `kind` in de beheerapp de bron en WordPress een kopie (GRO-117).
+
+**Alternatieven:** *Eigen tabel in WordPress* — meer werk en een tweede schema naast Azure SQL, terwijl het profiel klein is. *Meteen de beheerapp als bron* — WordPress zou bij elke productpagina en checkout afhankelijk zijn van de beheerapp, en de koppeling (GRO-117) bestaat nog niet. *Kale pagina nu, opmaak later* — dubbel werk (besluit Max).
+
+**Gevolgen:** Tot GRO-117 staan kinderen op twee plekken (WordPress en, later, de beheerapp); de koppeling moet de uuid's overnemen. Bestaande klanten worden niet overgezet. Bij een gast-checkout kiest Subscriptions zelf gebruikersnaam en wachtwoord (mail met inloglink; mail staat op test uit).
+
 ## ADR-028: Per kind een eigen abonnement; kind per regel en abonnementen apart afrekenen
 **Datum:** 2026-12-07
 **Status:** Geaccepteerd

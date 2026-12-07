@@ -72,3 +72,22 @@ function grovia_abo_eigen_sleutel( string $sleutel, string $regelsleutel ): stri
 function grovia_abo_kind_voor_bestelling( array $kinderen ): ?array {
 	return 1 === count( $kinderen ) ? array_values( $kinderen )[0] : null;
 }
+
+/**
+ * Staat dit kind al in de winkelwagen? Op id, of op naam (hoofdletterongevoelig) en geboortedatum (GRO-109).
+ *
+ * @param array<int,array> $in_winkelwagen Kinderen van de abonnementsregels in de winkelwagen.
+ * @param array            $kind           Het kind dat erbij komt.
+ */
+function grovia_abo_kind_dubbel( array $in_winkelwagen, array $kind ): bool {
+	$naam = mb_strtolower( trim( (string) ( $kind['naam'] ?? '' ) ) );
+	foreach ( $in_winkelwagen as $ander ) {
+		if ( ! empty( $kind['id'] ) && ( $ander['id'] ?? '' ) === $kind['id'] ) {
+			return true;
+		}
+		if ( mb_strtolower( trim( (string) ( $ander['naam'] ?? '' ) ) ) === $naam && ( $ander['geboortedatum'] ?? '' ) === ( $kind['geboortedatum'] ?? '' ) ) {
+			return true;
+		}
+	}
+	return false;
+}

@@ -47,5 +47,13 @@ gelijk( array( 'naam' => 'Sam', 'geboortedatum' => '2015-05-01' ), grovia_abo_ki
 gelijk( null, grovia_abo_kind_voor_bestelling( array( array( 'naam' => 'Sam', 'geboortedatum' => '2015-05-01' ), array( 'naam' => 'Lot', 'geboortedatum' => '2017-03-02' ) ) ), 'twee kinderen: niet op de bestelling (GRO-113)' );
 gelijk( null, grovia_abo_kind_voor_bestelling( array() ), 'geen kind' );
 
+// Hetzelfde kind niet twee keer (GRO-109).
+$in_wagen = array( array( 'id' => 'k-1', 'naam' => 'Sam de Vries', 'geboortedatum' => '2015-05-01' ), array( 'naam' => 'Lot', 'geboortedatum' => '2017-03-02' ) );
+gelijk( true, grovia_abo_kind_dubbel( $in_wagen, array( 'id' => 'k-1', 'naam' => 'Sam de Vries', 'geboortedatum' => '2015-05-01' ) ), 'zelfde id al in de winkelwagen' );
+gelijk( true, grovia_abo_kind_dubbel( $in_wagen, array( 'naam' => ' lot ', 'geboortedatum' => '2017-03-02' ) ), 'zelfde naam en geboortedatum (nieuw kind) al in de winkelwagen' );
+gelijk( true, grovia_abo_kind_dubbel( $in_wagen, array( 'id' => 'k-9', 'naam' => 'SAM DE VRIES', 'geboortedatum' => '2015-05-01' ) ), 'zelfde kind met andere id herkend op naam en geboortedatum' );
+gelijk( false, grovia_abo_kind_dubbel( $in_wagen, array( 'naam' => 'Sam de Vries', 'geboortedatum' => '2016-05-01' ) ), 'zelfde naam, andere geboortedatum: ander kind' );
+gelijk( false, grovia_abo_kind_dubbel( array(), array( 'id' => 'k-1', 'naam' => 'Sam', 'geboortedatum' => '2015-05-01' ) ), 'lege winkelwagen' );
+
 echo $fouten ? "\n{$fouten} fout(en)\n" : "\nalles groen\n";
 exit( $fouten ? 1 : 0 );

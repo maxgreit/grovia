@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.3.1
+ * Version: 0.4.2
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/rooster.php';
 require_once __DIR__ . '/kind.php';
+require_once __DIR__ . '/profielen.php';
+require_once __DIR__ . '/account.php';
 
 /*
  * Startwaarde zolang de optie grovia_abo_lessen leeg is. GRO-132 vult die optie vanuit de beheerapp (Azure SQL).
@@ -184,7 +186,7 @@ function grovia_abo_winkelwagen(): array {
 	return array_values( array_map( 'grovia_abo_is_regel', WC()->cart->get_cart() ) );
 }
 
-/* Velden voor het kind op de productpagina van een abonnement (na Vereniging en Team). */
+/* Op de productpagina van een abonnement: een eigen kind kiezen (ingelogd, GRO-109) of een nieuw kind invullen. */
 add_action(
 	'woocommerce_before_add_to_cart_button',
 	function () {
@@ -192,13 +194,7 @@ add_action(
 		if ( ! is_product() || null === grovia_abo_product( $product ) ) {
 			return;
 		}
-		echo '<div class="grovia-formulier-velden grovia-abo-kind">';
-		echo '<div class="grovia-formulier-title">Voor welk kind is dit abonnement?</div>';
-		echo '<p class="form-row form-row-first"><label for="grovia_abo_kind_naam">Naam kind <span class="required">*</span></label>';
-		echo '<input type="text" name="grovia_abo_kind_naam" id="grovia_abo_kind_naam" placeholder="Bijv. Sam de Vries" required /></p>';
-		echo '<p class="form-row form-row-last"><label for="grovia_abo_kind_geboortedatum">Geboortedatum kind <span class="required">*</span></label>';
-		echo '<input type="date" name="grovia_abo_kind_geboortedatum" id="grovia_abo_kind_geboortedatum" required /></p>';
-		echo '</div>';
+		grovia_abo_kindkeuze_tonen( grovia_abo_kinderen( get_current_user_id() ) );
 	},
 	10
 );
@@ -215,11 +211,16 @@ add_filter(
 		// Alleen bij een toevoeging vanaf het productformulier (of ?add-to-cart=). Subscriptions zet zelf ook producten in
 		// de winkelwagen (een openstaande verlenging betalen, opnieuw afsluiten); die hebben hun kind al.
 		if ( $is_abo && isset( $_REQUEST['add-to-cart'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			$fout = grovia_abo_kind_fout(
-				sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_naam'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
-				sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_geboortedatum'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
-				wp_date( 'Y-m-d' )
-			);
+			$invoer = grovia_abo_kind_uit_formulier();
+			$fout   = $invoer['fout'];
+			if ( null === $fout ) {
+				$in_wagen = array_values( array_filter( array_column( WC()->cart ? WC()->cart->get_cart() : array(), 'grovia_abo_kind' ) ) );
+				if ( grovia_abo_kind_dubbel( $in_wagen, $invoer['kind'] ) ) {
+					$fout = 'Er staat al een abonnement voor dit kind in je winkelwagen.';
+				} elseif ( ! empty( $invoer['kind']['id'] ) && grovia_abo_kind_heeft_abonnement( get_current_user_id(), $invoer['kind']['id'], (int) $product_id ) ) {
+					$fout = 'Dit kind heeft al een abonnement op deze training. Kijk bij Mijn account.';
+				}
+			}
 			if ( null !== $fout ) {
 				wc_add_notice( $fout, 'error' );
 				return false;
@@ -235,13 +236,13 @@ add_filter(
 add_filter(
 	'woocommerce_add_cart_item_data',
 	function ( $data, $product_id ) {
-		if ( null === grovia_abo_product( wc_get_product( $product_id ) ) || empty( $_REQUEST['grovia_abo_kind_naam'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( null === grovia_abo_product( wc_get_product( $product_id ) ) || ! isset( $_REQUEST['add-to-cart'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return $data;
 		}
-		$data['grovia_abo_kind'] = array(
-			'naam'          => sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_naam'] ) ), // phpcs:ignore WordPress.Security.NonceVerification
-			'geboortedatum' => sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_kind_geboortedatum'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification
-		);
+		$kind = grovia_abo_kind_uit_formulier();
+		if ( null === $kind['fout'] ) {
+			$data['grovia_abo_kind'] = $kind['kind'];
+		}
 		return $data;
 	},
 	30,
@@ -291,6 +292,11 @@ add_action(
 		if ( ! empty( $regel['grovia_abo_kind'] ) ) {
 			$item->add_meta_data( 'Naam kind', $regel['grovia_abo_kind']['naam'], true );
 			$item->add_meta_data( 'Geboortedatum kind', $regel['grovia_abo_kind']['geboortedatum'], true );
+			// GRO-109: het kind in het profiel van de (eventueel net aangemaakte) ouder, met een vaste id op de regel.
+			$id = grovia_abo_kind_in_profiel( get_current_user_id(), $regel );
+			if ( '' !== $id ) {
+				$item->add_meta_data( '_grovia_kind_id', $id, true );
+			}
 		}
 	},
 	30,
