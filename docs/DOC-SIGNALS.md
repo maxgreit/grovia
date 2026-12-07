@@ -32,3 +32,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Commit:** afsluitbranch `afsluiting-2026-12-02`
 **Voorgestelde plek:** README, sectie Deploy.
 
+## 2026-12-07 — GRO-107 — ARCHITECTURE.md
+
+**Wat:** Nieuwe WordPress-plugin `grovia-abonnementen` (maandbedrag per training via `wcs_renewal_order_created`, start-up fee als sign-up fee, lesdata in optie `grovia_abo_lessen`); zes abonnementsproducten op test (#1806–#1811); Subscriptions-instellingen First billing = next billing date, manual en early renewal uit.
+**Code:** `plugins/grovia-abonnementen/`, `tests/php/test_abonnementen_rooster.php`
+**Commit:** branch `GRO-107`
+**Voorgestelde plek:** ARCHITECTURE, componentenoverzicht (WordPress-plugins) en de infrastructuurregel van test.grovia.nl; verwijs naar ADR-027.
+
