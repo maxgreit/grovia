@@ -67,6 +67,47 @@ function grovia_abo_trainingen( array $lessen, string $academie, string $maand, 
 }
 
 /**
+ * Wat de start-up fee betaalt: de resterende trainingen van deze maand vanaf vandaag (inclusief), of, als er
+ * deze maand niets meer is, alle trainingen van de eerstvolgende maand met trainingen (besluit Max, 7 december).
+ *
+ * @param array<string,string[]> $lessen   Academiecode => datums.
+ * @param string                 $academie Academiecode.
+ * @param string                 $vandaag  Y-m-d.
+ * @return array{maand:string,aantal:int} De maand die de start-up fee dekt en het aantal trainingen.
+ */
+function grovia_abo_startup( array $lessen, string $academie, string $vandaag ): array {
+	$maand  = substr( $vandaag, 0, 7 );
+	$aantal = grovia_abo_trainingen( $lessen, $academie, $maand, $vandaag );
+	if ( $aantal > 0 ) {
+		return array( 'maand' => $maand, 'aantal' => $aantal );
+	}
+	$volgende = new DateTimeImmutable( $maand . '-01' );
+	for ( $i = 1; $i <= 12; $i++ ) {
+		$kandidaat = $volgende->modify( "+{$i} months" )->format( 'Y-m' );
+		$aantal    = grovia_abo_trainingen( $lessen, $academie, $kandidaat );
+		if ( $aantal > 0 ) {
+			return array( 'maand' => $kandidaat, 'aantal' => $aantal );
+		}
+	}
+	return array( 'maand' => $maand, 'aantal' => 0 );
+}
+
+/**
+ * De eerste verlenging hoort op de 1e van de maand ná de maand die de start-up fee al betaalt. Valt de geplande
+ * volgende betaling daarvoor (of in die maand), dan de nieuwe datum met dezelfde tijd; anders null.
+ *
+ * @param string $volgende     Geplande volgende betaling, 'Y-m-d H:i:s' (GMT), of '' als er geen is.
+ * @param string $gedekte_maand Y-m die de start-up fee betaalt.
+ */
+function grovia_abo_volgende_betaling( string $volgende, string $gedekte_maand ): ?string {
+	if ( '' === $volgende || substr( $volgende, 0, 7 ) > $gedekte_maand ) {
+		return null;
+	}
+	$eerste = ( new DateTimeImmutable( $gedekte_maand . '-01' ) )->modify( '+1 month' )->format( 'Y-m-d' );
+	return $eerste . substr( $volgende, 10 );
+}
+
+/**
  * Academie en soort van een abonnementsproduct, of null als het geen abonnement is.
  *
  * @param string[] $categorie_slugs Slugs van de productcategorieën.

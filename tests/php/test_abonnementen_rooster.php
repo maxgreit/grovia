@@ -60,5 +60,19 @@ gelijk( '63.75', grovia_abo_bedrag( 5, 1275 ), 'vijf trainingen speler' );
 gelijk( '59.00', grovia_abo_bedrag( 4, 1475 ), 'vier trainingen keeper' );
 gelijk( '0.00', grovia_abo_bedrag( 0, 1275 ), 'zomerstop kost niets' );
 
+// Start-up fee: rest van de maand, of de volgende maand met trainingen als er deze maand niets meer is.
+gelijk( array( 'maand' => '2026-12', 'aantal' => 4 ), grovia_abo_startup( $lessen, 'KA', '2026-12-07' ), '7 december KA: 9, 16, 23 en 30 december' );
+gelijk( array( 'maand' => '2027-01', 'aantal' => 4 ), grovia_abo_startup( $lessen, 'SU', '2026-12-31' ), 'na de laatste training: de trainingen van januari' );
+gelijk( array( 'maand' => '2027-08', 'aantal' => 5 ), grovia_abo_startup( $lessen, 'SU', '2027-06-30' ), 'na de laatste training van juni slaat de start-up fee de zomerstop over' );
+gelijk( array( 'maand' => '2027-02', 'aantal' => 4 ), grovia_abo_startup( $lessen, 'SU', '2027-02-01' ), 'afsluiten op maandag 1 februari: de hele maand' );
+gelijk( array( 'maand' => '2026-12', 'aantal' => 0 ), grovia_abo_startup( $lessen, 'XX', '2026-12-07' ), 'onbekende academie: niets' );
+
+// Eerste verlenging na de maand die de start-up fee al betaalt.
+gelijk( null, grovia_abo_volgende_betaling( '2027-01-01 03:00:00', '2026-12' ), 'start-up fee december, verlenging 1 januari: klopt al' );
+gelijk( '2027-02-01 03:00:00', grovia_abo_volgende_betaling( '2027-01-01 03:00:00', '2027-01' ), 'start-up fee januari: eerste verlenging pas 1 februari' );
+gelijk( '2027-03-01 03:00:00', grovia_abo_volgende_betaling( '2027-02-01 03:00:00', '2027-02' ), 'afsluiten op de 1e: geen tweede betaling voor dezelfde maand' );
+gelijk( '2027-09-01 03:00:00', grovia_abo_volgende_betaling( '2027-07-01 03:00:00', '2027-08' ), 'start-up fee augustus: eerste verlenging 1 september' );
+gelijk( null, grovia_abo_volgende_betaling( '', '2027-01' ), 'geen volgende betaling: niets aanpassen' );
+
 echo $fouten ? "\n{$fouten} fout(en)\n" : "\nalles groen\n";
 exit( $fouten ? 1 : 0 );
