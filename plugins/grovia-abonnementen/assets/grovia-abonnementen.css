@@ -1,0 +1,45 @@
+/* Grovia Abonnementen: pagina "Kinderen" in Mijn account en de kindkeuze op de productpagina (GRO-109).
+   Stijl uit de mock-up docs/mockups-abonnementen (grovia.css, account.html), alleen binnen .grovia-abo. */
+.grovia-abo {
+	--olijf: #454B1B;
+	--oranje: #FF5C00;
+	--oranje-hover: #E65200;
+	--inkt: #171A09;
+	--tekst: #2E3120;
+	--zacht: #6B6E5E;
+	--vlak: #FFFFFF;
+	--vlak-2: #EFEEE6;
+	--rand: #E4E3DA;
+	--rand-sterk: #C9C7BA;
+	--r: 16px;
+	font-family: "Figtree", system-ui, sans-serif;
+	color: var(--tekst);
+}
+.grovia-abo h2 { color: var(--inkt); font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.grovia-abo h2.titel { font-size: 26px; margin-bottom: 4px; }
+.grovia-abo .sub { color: var(--zacht); font-size: 14px; margin: 0; }
+.grovia-abo .klein { font-size: 13px; color: var(--zacht); display: block; }
+.grovia-abo .rij { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
+.grovia-abo .rij-3 { grid-template-columns: repeat(3, 1fr); }
+.grovia-abo .vlak { background: var(--vlak); box-shadow: 0 1px 2px rgba(23,26,9,.04); border: 1px solid var(--rand); border-radius: var(--r); padding: 18px 20px; }
+.grovia-abo .vlak h2 { font-size: 18px; margin-bottom: 8px; }
+.grovia-abo .kindkaart { display: flex; flex-direction: column; gap: 10px; }
+.grovia-abo .kindkop { display: flex; align-items: center; gap: 12px; }
+.grovia-abo .avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--olijf); color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 700; flex: none; }
+.grovia-abo .kindkop b { color: var(--inkt); font-size: 17px; display: block; }
+.grovia-abo .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--vlak-2); border: 1px solid var(--rand); color: var(--inkt); white-space: nowrap; }
+.grovia-abo .badge.goed { background: #E8F2DF; border-color: #CFE3BE; color: #3F7D20; }
+.grovia-abo .acties { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+.grovia-abo .acties form { margin: 0; }
+.grovia-abo .knop { background: var(--oranje); color: #fff; border: 0; border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; line-height: 1.3; }
+.grovia-abo .knop:hover { background: var(--oranje-hover); color: #fff; }
+.grovia-abo .knop.licht { background: #fff; border: 1px solid var(--rand-sterk); color: var(--inkt); font-weight: 600; }
+.grovia-abo .knop.licht:hover { border-color: var(--inkt); color: var(--inkt); }
+.grovia-abo .knop.gevaar { background: #fff; border: 1px solid #E8B6A4; color: #B23A12; font-weight: 600; }
+.grovia-abo label.veld { display: block; font-size: 14px; color: var(--inkt); font-weight: 600; margin: 12px 0 6px; }
+.grovia-abo input.veld { width: 100%; background: #fff; border: 1px solid var(--rand); border-radius: 14px; color: var(--inkt); padding: 12px 14px; font: inherit; box-sizing: border-box; }
+.grovia-abo .melding { display: flex; gap: 10px; background: #FFF4EC; border: 1px solid #FFC9A8; border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.grovia-abo-kind select { width: 100%; }
+@media (max-width: 860px) {
+	.grovia-abo .rij, .grovia-abo .rij-3 { grid-template-columns: 1fr; }
+}
