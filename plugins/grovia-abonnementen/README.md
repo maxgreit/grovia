@@ -14,6 +14,9 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 | `overzicht.php` | Puur rekendeel voor Mijn account (GRO-111): bedragen, verwachte incasso, status, datums, trainingen van een maand. Getest in `tests/php/test_abonnementen_overzicht.php`. |
 | `mijnaccount.php` | Overzicht (vervangt het dashboard), kindpagina, prijs per training op productpagina, winkelwagen, Mijn account en mails, menu. |
 | `templates/dashboard.php` | Vervangt `myaccount/dashboard.php` van WooCommerce. |
+| `pagina.php` | Puur rekendeel voor de abonnementspagina (GRO-133): maandtabel, kalender, jaarprijs. Getest in `tests/php/test_abonnementen_pagina.php`. |
+| `academiepagina.php` | Abonnementspagina per academie: speler- en keeperproduct opzoeken, keeperlink doorsturen, eigen sjabloon kiezen. |
+| `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`). |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -23,6 +26,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_kind.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_profielen.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_overzicht.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_pagina.php
 ```
 
 ## Lesdata en tarieven
@@ -74,10 +78,17 @@ Op test: producten #1806–#1811.
 - **Menu:** "Dashboard" heet "Overzicht", "Subscriptions" heet "Abonnementen" (blijft voor het betalen van een mislukte incasso), "Downloads" is weg.
 - **Opmaak:** alleen op de pagina's van Mijn account: ruimte onder de kop van het thema, witte titel, menu als zijbalk (op mobiel knoppen), inhoud op een licht vlak. De rest van de site is niet aangeraakt.
 
+## Abonnementspagina per academie (GRO-133)
+
+- **Eén pagina per academie:** de productpagina van het spelerproduct. De link van het keeperproduct stuurt door naar die pagina met `?soort=keeper`.
+- **Inhoud** (naar de mock-up): titelband, drie stappen, "Wat betaal je per maand?" met tabel of agenda (zes maanden vanaf nu, uit de lesdata), uitleg over uitval, negen veelgestelde vragen, en rechts het bestelpaneel.
+- **Bestelpaneel:** speler of keeper, per maand of per jaar, startbedrag en "Nu te betalen", en daaronder het gewone bestelformulier van WooCommerce (kindkeuze, vereniging en team). Speler/keeper zet in de browser het product en het plan in het formulier (`add-to-cart`, `convert_to_sub_<id>`); de server controleert alles zoals voorheen.
+- **Per jaar:** toont € 460 (speler) of € 540 (keeper), 40 trainingen × € 11,50 / € 13,50, met "kun je binnenkort afsluiten". Er is nog geen jaarproduct; het formulier is dan verborgen.
+- Andere producten houden het sjabloon van het thema.
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.
-- Mijn account en de herinneringsmail tonen het basisbedrag; dat wordt "€ 12,75 per training" in GRO-111.
 - Bij een zomermaand (juli) wordt de verlenging € 0.
 - **Vakanties:** de startwaarde kent alleen juli als stop. Kerst- en schoolvakanties tellen mee tot ze in `GROVIA_ABO_UITVAL` staan of GRO-132 de lessen levert. Vóór livegang invullen.
 - **Afsluiten op de 1e:** de plugin schuift de eerste verlenging altijd naar de 1e ná de maand die de start-up fee betaalt, dus ook als Subscriptions hem op dezelfde dag zou plannen. Niet op een echte 1e getest; meenemen in de acceptatietest (GRO-105).
@@ -90,3 +101,8 @@ Op test: producten #1806–#1811.
 - **Twee abonnementen voor één kind** (bijv. speler en keeper): Mijn account toont er één. Uitbreiden als Grovia dat wil.
 - **Herinneringsmail:** de prijstekst loopt via dezelfde filter als Mijn account; de mail zelf is op test niet bekeken (mail staat uit).
 - **Training van vandaag:** de start-up fee telt de training van vandaag mee, ook als die al geweest is (keuze nog bij Grovia).
+- **Abonnementspagina zonder JavaScript:** de link `?soort=keeper` bestelt dan de keeper (het formulier wordt op de server voor de gekozen soort getekend); alleen de keuzeknoppen werken niet.
+- **"€ 51,00 of € 63,75" per maand** in het bestelpaneel gaat uit van 4 of 5 trainingen; maanden met vakantie of zomerstop zijn lager (de tabel toont de echte bedragen).
+- **Jaarprijs** staat vast in `GROVIA_ABO_JAARTARIEVEN`, niet in de optie `grovia_abo_tarieven`.
+- **Trainingstijd:** de pagina noemt de trainingsdag (uit de lesdata), niet de tijd; die staat niet in de lesdata. Komt mee met GRO-132.
+- **Startdatum kiezen** ("zo snel mogelijk" of "per de 1e") uit de mock-up zit er nog niet in: GRO-134.

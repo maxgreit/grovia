@@ -325,7 +325,7 @@ add_action(
 	function () {
 		global $product;
 		$abo = is_product() ? grovia_abo_product( $product ) : null;
-		if ( null === $abo ) {
+		if ( null === $abo || did_action( 'grovia_abo_academiepagina' ) ) { // de academiepagina toont dit zelf in het paneel
 			return;
 		}
 		$start = grovia_abo_startup_vandaag( $abo );

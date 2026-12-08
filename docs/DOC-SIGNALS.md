@@ -67,3 +67,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Commit:** branch `GRO-111`
 **Voorgestelde plek:** ARCHITECTURE, WordPress-plugins (Mijn account); verwijs naar ADR-029 en de README van de plugin.
 
+
+## 2026-12-07 — GRO-133 — ARCHITECTURE.md
+
+**Wat:** Abonnementspagina per academie: eigen sjabloon voor abonnementsproducten (`template_include`), keeperproduct stuurt door naar de spelerpagina met `?soort=keeper`, één bestelformulier waarin de browser het product en plan wisselt; jaarprijs (40 trainingen) alleen getoond.
+**Code:** `plugins/grovia-abonnementen/pagina.php`, `academiepagina.php`, `templates/abonnement.php`, `assets/grovia-abonnementen.css`
+**Commit:** branch `GRO-133`
+**Voorgestelde plek:** ARCHITECTURE, WordPress-plugins (productpagina's); verwijs naar ADR-025 (prijzen) en de README van de plugin.
