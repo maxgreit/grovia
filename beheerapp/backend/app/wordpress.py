@@ -5,7 +5,7 @@ De plugin `grovia-abonnementen` haalt dit op en bewaart een kopie in de opties `
 en `grovia_abo_tarieven` (ADR-027); de incasso rekent met die kopie, zodat hij niet afhangt van de
 bereikbaarheid van de beheerapp (spike GRO-104). Alleen met de eigen WordPress-sleutel.
 """
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -37,6 +37,15 @@ def maak_wordpress_router() -> APIRouter:
         ):
             lessen.setdefault(les.academie_code, []).append(les.datum.isoformat())
 
+        # Uitgevallen lessen van het afgelopen halfjaar, met reden: de plugin verrekent wat al betaald was.
+        uitgevallen: dict[str, dict[str, str]] = {}
+        for les in s.scalars(
+            select(Les).where(Les.datum >= vandaag - timedelta(days=183), Les.status == "uitgevallen")
+            .order_by(Les.datum)
+        ):
+            reden = les.reden_uitval or "uitgevallen"
+            uitgevallen.setdefault(les.academie_code, {})[les.datum.isoformat()] = reden
+
         tarieven: dict[str, dict[str, int]] = {}
         jaartarieven: dict[str, dict[str, int]] = {}
         for academie in alle:
@@ -51,6 +60,7 @@ def maak_wordpress_router() -> APIRouter:
             "lessen": lessen,
             "tarieven": tarieven,
             "jaartarieven": jaartarieven,
+            "uitgevallen": uitgevallen,
         }
 
     return router

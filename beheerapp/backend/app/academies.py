@@ -207,6 +207,7 @@ def maak_academies_router() -> APIRouter:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "les bestaat niet")
         les.status = "uitgevallen" if invoer.uitgevallen else "gepland"
         les.reden_uitval = invoer.reden if invoer.uitgevallen else None
+        les.lesvrij_id = None
         s.commit()
         return {"id": les.id, "status": les.status, "reden": les.reden_uitval}
 
@@ -266,6 +267,10 @@ def maak_lesvrij_router() -> APIRouter:
         if periode is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "periode bestaat niet")
         code = periode.academie_code
+        # Lessen die door deze periode uitvielen, gaan weer door (GRO-121).
+        for les in s.scalars(select(Les).where(Les.lesvrij_id == periode.id)):
+            les.status, les.reden_uitval, les.lesvrij_id = "gepland", None, None
+        s.flush()
         s.delete(periode)
         s.flush()
         _werk_bij(s, code)
