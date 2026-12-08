@@ -16,6 +16,7 @@ from .beveiliging import vereis_wordpress_sleutel
 from .database import haal_sessie
 from .lessen import werk_lessen_bij
 from .modellen import TARIEFSOORTEN, Academie, Les, Tarief
+from .pauzes import voor_wordpress
 
 
 def maak_wordpress_router() -> APIRouter:
@@ -62,6 +63,7 @@ def maak_wordpress_router() -> APIRouter:
             "tarieven": tarieven,
             "jaartarieven": jaartarieven,
             "uitgevallen": uitgevallen,
+            "pauzes": voor_wordpress(s, vandaag),  # GRO-112
         }
 
     return router
