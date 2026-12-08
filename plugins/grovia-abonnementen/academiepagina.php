@@ -38,7 +38,7 @@ function grovia_abo_plan_id( WC_Product $product ): string {
 function grovia_abo_soort_gegevens( WC_Product $product ): array {
 	$abo   = grovia_abo_product( $product );
 	$start = grovia_abo_startup_vandaag( $abo );
-	$jaarp = GROVIA_ABO_JAARTARIEVEN[ $abo['soort'] ];
+	$jaarp = grovia_abo_jaarprijs( $abo['academie'], $abo['soort'] );
 	return array(
 		'id'              => $product->get_id(),
 		'plan'            => grovia_abo_plan_id( $product ),
