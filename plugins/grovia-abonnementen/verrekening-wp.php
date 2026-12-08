@@ -58,6 +58,7 @@ function grovia_abo_verreken_bij_verlenging( $order, $subscription, array $abo, 
 		$regel->set_total( (string) ( -$bedrag / 100 ) );
 		$order->add_item( $regel );
 		$order->add_order_note( sprintf( 'Grovia: %s, € %s.', grovia_abo_korting_tekst( $korting, $uitgevallen ), number_format( $bedrag / 100, 2, ',', '' ) ) );
+		$order->update_meta_data( '_grovia_korting_datums', $korting ); // terug als deze order geannuleerd wordt
 		$subscription->update_meta_data( '_grovia_verrekend', grovia_abo_verrekend_bij( $verrekend, $korting ) );
 	}
 	$subscription->update_meta_data(
@@ -66,6 +67,26 @@ function grovia_abo_verreken_bij_verlenging( $order, $subscription, array $abo, 
 	);
 	$subscription->save();
 }
+
+/* Wordt een verlengingsorder met korting geannuleerd, dan is de korting niet gebruikt: weer openzetten. */
+add_action(
+	'woocommerce_order_status_cancelled',
+	function ( $order_id ) {
+		$order   = wc_get_order( $order_id );
+		$korting = $order ? $order->get_meta( '_grovia_korting_datums' ) : null;
+		if ( ! is_array( $korting ) || ! $korting || ! function_exists( 'wcs_get_subscriptions_for_renewal_order' ) ) {
+			return;
+		}
+		foreach ( wcs_get_subscriptions_for_renewal_order( $order ) as $subscription ) {
+			$verrekend = $subscription->get_meta( '_grovia_verrekend' );
+			$subscription->update_meta_data( '_grovia_verrekend', array_values( array_diff( is_array( $verrekend ) ? $verrekend : array(), $korting ) ) );
+			$subscription->save();
+			$subscription->add_order_note( sprintf( 'Grovia: verlenging #%d geannuleerd, korting voor %d training(en) staat weer open.', $order->get_id(), count( $korting ) ) );
+		}
+		$order->delete_meta_data( '_grovia_korting_datums' );
+		$order->save();
+	}
+);
 
 /* Startbedrag: vastleggen welke lessen het abonnement bij het afsluiten betaalt (na de verschuiving van de 1e verlenging). */
 add_action(

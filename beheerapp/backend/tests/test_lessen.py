@@ -256,3 +256,10 @@ def test_uitval_met_terugwerkende_kracht(c, monkeypatch):
               json={"uitgevallen": True, "reden": "Onweer"})
     assert r.status_code == 200
     assert _les(c, "KA", "2026-12-16")["status"] == "uitgevallen"
+
+
+def test_lesvrij_les_niet_los_terugzetten(c):
+    _lesvrij(c, van="2026-12-14", tot="2026-12-20", omschrijving="Extra vrije week", academie_code="KA")
+    les = _les(c, "KA", "2026-12-16")
+    r = c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(BEHEERDER), json={"uitgevallen": False})
+    assert r.status_code == 409

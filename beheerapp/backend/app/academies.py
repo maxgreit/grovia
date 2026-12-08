@@ -205,6 +205,12 @@ def maak_academies_router() -> APIRouter:
         les = s.get(Les, les_id)
         if les is None or les.academie_code != code:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "les bestaat niet")
+        if les.lesvrij_id is not None and not invoer.uitgevallen:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "deze training valt uit door een lesvrije periode; "
+                "verwijder of verkort die periode om hem te laten doorgaan",
+            )
         les.status = "uitgevallen" if invoer.uitgevallen else "gepland"
         les.reden_uitval = invoer.reden if invoer.uitgevallen else None
         les.lesvrij_id = None

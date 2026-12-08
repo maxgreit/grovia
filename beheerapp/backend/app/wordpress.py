@@ -37,10 +37,11 @@ def maak_wordpress_router() -> APIRouter:
         ):
             lessen.setdefault(les.academie_code, []).append(les.datum.isoformat())
 
-        # Uitgevallen lessen van het afgelopen halfjaar, met reden: de plugin verrekent wat al betaald was.
+        # Uitgevallen lessen van ruim een jaar terug, met reden: de plugin verrekent wat al betaald was,
+        # ook als de korting maanden doorschuift (pauze, zomerstop).
         uitgevallen: dict[str, dict[str, str]] = {}
         for les in s.scalars(
-            select(Les).where(Les.datum >= vandaag - timedelta(days=183), Les.status == "uitgevallen")
+            select(Les).where(Les.datum >= vandaag - timedelta(days=400), Les.status == "uitgevallen")
             .order_by(Les.datum)
         ):
             reden = les.reden_uitval or "uitgevallen"
