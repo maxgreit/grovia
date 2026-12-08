@@ -11,6 +11,7 @@ import hmac
 import json
 
 from fastapi import Depends, Header, HTTPException, Request, status
+from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -87,15 +88,25 @@ def vereis_rol(minimaal: str):
     return _controleer
 
 
+def _controleer_sleutel(verwacht: SecretStr | None, gekregen: str | None) -> None:
+    if (
+        verwacht is None
+        or not verwacht.get_secret_value()
+        or not gekregen
+        or not hmac.compare_digest(gekregen.encode(), verwacht.get_secret_value().encode())
+    ):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "ongeldige sleutel")
+
+
 def vereis_interne_sleutel(
     request: Request, x_grovia_sleutel: str | None = Header(default=None)
 ) -> None:
     """Voor /api/intern/*: aanroepen van de Azure Functions, met een gedeelde sleutel."""
-    verwacht = request.app.state.instellingen.intern_sleutel
-    if (
-        verwacht is None
-        or not verwacht.get_secret_value()
-        or not x_grovia_sleutel
-        or not hmac.compare_digest(x_grovia_sleutel.encode(), verwacht.get_secret_value().encode())
-    ):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "ongeldige sleutel")
+    _controleer_sleutel(request.app.state.instellingen.intern_sleutel, x_grovia_sleutel)
+
+
+def vereis_wordpress_sleutel(
+    request: Request, x_grovia_sleutel: str | None = Header(default=None)
+) -> None:
+    """Voor /api/intern/wordpress (GRO-132): alleen de eigen WordPress-sleutel, niet die van de Functions."""
+    _controleer_sleutel(request.app.state.instellingen.wordpress_sleutel, x_grovia_sleutel)

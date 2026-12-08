@@ -29,6 +29,10 @@ param image string = ''
 @minLength(32)
 param internSleutel string
 
+@description('Eigen sleutel voor WordPress op /api/intern/wordpress (GRO-132). Leeg = geen WordPress-koppeling.')
+@secure()
+param wordpressSleutel string = ''
+
 @description('Staat de ingebouwde login (Entra External ID) aan? Pas dan vertrouwt de app de login-header (GRO-118).')
 param loginActief bool = false
 
@@ -197,6 +201,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
       registries: [ { server: register.properties.loginServer, identity: identiteit.id } ]
       secrets: concat(
         [ { name: 'grovia-intern-sleutel', value: internSleutel } ],
+        empty(wordpressSleutel) ? [] : [ { name: 'grovia-wordpress-sleutel', value: wordpressSleutel } ],
         loginActief ? [ { name: 'microsoft-provider-authentication-secret', value: loginClientSecret } ] : []
       )
     }
@@ -206,7 +211,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
           name: 'beheerapp'
           image: image
           resources: { cpu: json('0.25'), memory: '0.5Gi' }
-          env: [
+          env: concat([
             { name: 'GROVIA_OMGEVING', value: 'productie' }
             { name: 'GROVIA_SQL_SERVER', value: sqlServer.properties.fullyQualifiedDomainName }
             { name: 'GROVIA_SQL_DATABASE', value: database.name }
@@ -215,7 +220,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
             { name: 'GROVIA_LOGIN_ACTIEF', value: string(loginActief) }
             { name: 'GROVIA_VOORPROEF_GEBRUIKERS', value: voorproefGebruikers }
             { name: 'GROVIA_PROJECTBEHEER', value: projectBeheer }
-          ]
+          ], empty(wordpressSleutel) ? [] : [ { name: 'GROVIA_WORDPRESS_SLEUTEL', secretRef: 'grovia-wordpress-sleutel' } ])
           probes: [
             {
               type: 'Liveness'
