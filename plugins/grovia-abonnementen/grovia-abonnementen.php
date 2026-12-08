@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.7.0
+ * Version: 0.8.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/rooster.php';
 require_once __DIR__ . '/sync.php';
+require_once __DIR__ . '/verrekening.php';
 require_once __DIR__ . '/kind.php';
 require_once __DIR__ . '/profielen.php';
 require_once __DIR__ . '/account.php';
@@ -21,6 +22,7 @@ require_once __DIR__ . '/mijnaccount.php';
 require_once __DIR__ . '/pagina.php';
 require_once __DIR__ . '/academiepagina.php';
 require_once __DIR__ . '/koppeling.php';
+require_once __DIR__ . '/verrekening-wp.php';
 
 /*
  * Startwaarde zolang de optie grovia_abo_lessen leeg is. GRO-132 vult die optie vanuit de beheerapp (Azure SQL).
@@ -108,6 +110,8 @@ add_filter(
 					number_format( (float) $bedrag, 2, ',', '' )
 				)
 			);
+			// Korting voor eerder betaalde trainingen die uitvielen, en deze maand vastleggen (GRO-121).
+			grovia_abo_verreken_bij_verlenging( $order, $subscription, $abo, $maand, $aantal, $lessen );
 			$gewijzigd = true;
 		}
 
