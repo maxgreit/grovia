@@ -201,3 +201,14 @@ button.kal-training:hover { box-shadow: 0 0 0 2px var(--inkt); }
 .kal-paneel-invoer input { flex: 1 1 220px; font: inherit; border: 1px solid var(--lijn); border-radius: 10px; padding: 8px 10px; background: #fff; }
 .knop.gevaar { background: var(--fout); border-color: var(--fout); color: #fff; }
 .kal-nieuw { width: 100%; margin-top: 4px; }
+/* Pauzes (GRO-112) */
+.pauze-lijst { display: grid; gap: 10px; }
+.pauze-kaart { background: var(--kaart); border: 1px solid var(--lijn); border-left: 4px solid #f3b37f; border-radius: 14px; padding: 14px 16px; display: grid; gap: 12px; }
+.pauze-kop { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.pauze-kop b { font-size: 16px; }
+.pauze-kop .badge { margin: 0; }
+.pauze-feiten { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.pauze-feiten > div { background: #f9f8f3; border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; }
+.pauze-feiten span { color: var(--grijs); font-size: 12px; }
+.pauze-feiten small { color: var(--grijs); }
+.sectie .badge { margin: 0 0 0 6px; vertical-align: middle; }

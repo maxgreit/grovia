@@ -17,6 +17,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 | `pagina.php` | Puur rekendeel voor de abonnementspagina (GRO-133): maandtabel, kalender, jaarprijs. Getest in `tests/php/test_abonnementen_pagina.php`. |
 | `academiepagina.php` | Abonnementspagina per academie: speler- en keeperproduct opzoeken, keeperlink doorsturen, eigen sjabloon kiezen. |
 | `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`). |
+| `pauze.php` | Puur rekendeel voor pauze en opzeggen (GRO-112): einddatum pauze, controle aanvraag, trainingen in een pauze, opzegdatum. Getest in `tests/php/test_abonnementen_pauze.php`. |
+| `pauze-wp.php` | Pauze aanvragen (naar de beheerapp, mail naar Grovia), opzeggen en intrekken op de kindpagina; de opzegknop van Subscriptions is weg. |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -110,6 +112,12 @@ Op de academiepagina kiest de ouder "Zo snel mogelijk" of "Per 1 <volgende maand
 
 De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen de aangeboden keuzes), als meta op het product in de regel (`_grovia_start_keuze`, voor startbedrag en eerste incasso per regel) en op de abonnementsregel (`_grovia_start_keuze`, `_grovia_start`). Mijn account toont "Start" (in de toekomst) of "Sinds", en telt trainingen vóór de start niet mee. Zonder JavaScript is de keuze altijd "zo snel mogelijk".
 
+## Pauze en opzeggen (GRO-112)
+
+**Pauze.** Op de kindpagina vraagt de ouder een pauze aan: een reden (langdurige blessure, bijzondere omstandigheden, anders), een begintraining en 1 tot en met 13 weken. De aanvraag gaat naar de beheerapp (`POST /api/intern/wordpress/pauze`, scherm Pauzes) en Grovia krijgt een mail (`GROVIA_PAUZE_MAIL` in `wp-config.php`, anders het beheerdersadres). Grovia keurt goed, eventueel met een andere periode, of wijst af; WordPress neemt het besluit binnen een uur over (optie `grovia_abo_pauzes`). Het abonnement blijft actief. Trainingen in een goedgekeurde pauze tellen niet mee bij de verlenging en het verwachte bedrag; waren ze al betaald (pauze in de lopende maand), dan gaan ze van de volgende incasso af zoals uitval (reden "Pauze"). De ouder ziet de pauze op het overzicht (kaart), de kindpagina (badge "Gepauzeerd" of regel "Pauze", trainingen gemarkeerd) en de status van de aanvraag.
+
+**Opzeggen.** De ouder zegt zelf op met een maand opzegtermijn per de 1e: wie in december opzegt, betaalt januari nog en stopt per 1 februari. Dat wordt de einddatum van het abonnement; Subscriptions laat het dan verlopen. Valt de volgende incasso op of na de einddatum (startmaand al betaald), dan vervalt die. Intrekken kan tot de einddatum; een vervallen incassodatum komt dan terug. De opzeg- en schorsknoppen van Subscriptions zelf staan uit voor abonnementen van deze plugin.
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.
@@ -129,6 +137,9 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 - **"€ 51,00 of € 63,75" per maand** in het bestelpaneel gaat uit van 4 of 5 trainingen; maanden met vakantie of zomerstop zijn lager (de tabel toont de echte bedragen).
 - **Jaarprijs** staat vast in `GROVIA_ABO_JAARTARIEVEN`, niet in de optie `grovia_abo_tarieven`.
 - **Trainingstijd:** de pagina noemt de trainingsdag (uit de lesdata), niet de tijd; die staat niet in de lesdata. Komt mee met GRO-132.
-- **Startdatum kiezen** ("zo snel mogelijk" of "per de 1e") uit de mock-up zit er nog niet in: GRO-134.
 - **Verlenging niet betaald:** de maand telt als gefactureerd zodra de verlengingsorder er is. Valt daarna een les van die maand uit, dan komt er korting, ook als die order nooit betaald wordt (zeldzaam; mislukte incasso's worden opnieuw geprobeerd).
 - **Uitval achteraf:** in de kalender van de beheerapp tot twee maanden terug.
+- **Pauze en uitval tegelijk:** valt een betaalde training zowel in een pauze als uit, dan wordt hij één keer verrekend, met de reden van de uitval.
+- **Pauze afwijzen na goedkeuren** kan niet in de beheerapp; een goedgekeurde pauze aanpassen ook niet (nieuwe aanvraag of handmatig in de database).
+- **Opzeggen tijdens een pauze** kan; de pauze blijft gelden tot de einddatum.
+- **Pauze vlak voor een incasso:** een pauze die minder dan 6 uur voor de verlenging is goedgekeurd, staat mogelijk nog niet in de kopie; de trainingen worden dan gefactureerd en bij de volgende incasso verrekend.

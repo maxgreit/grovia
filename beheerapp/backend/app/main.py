@@ -13,6 +13,7 @@ from .database import maak_engine
 from .instellingen import Instellingen, haal_instellingen
 from .ixly import maak_ixly_overzicht_router, maak_ixly_router
 from .modellen import Gebruiker
+from .pauzes import maak_pauzes_router, maak_wordpress_pauze_router
 from .project import maak_intern_uren_router, maak_project_router
 from .wordpress import maak_wordpress_router
 
@@ -58,6 +59,8 @@ def _api_router() -> APIRouter:
     api.include_router(maak_academies_router())
     api.include_router(maak_lesvrij_router())
     api.include_router(maak_wordpress_router())
+    api.include_router(maak_wordpress_pauze_router())
+    api.include_router(maak_pauzes_router())
     return api
 
 

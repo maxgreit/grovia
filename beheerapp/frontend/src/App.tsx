@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import AcademiesScherm from "./AcademiesScherm";
 import IxlyScherm from "./IxlyScherm";
+import PauzesScherm from "./PauzesScherm";
 import ProjectScherm from "./ProjectScherm";
 
 type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
-type Scherm = "start" | "ixly" | "project" | "academies";
+type Scherm = "start" | "ixly" | "project" | "academies" | "pauzes";
 
 function schermUitAdres(): Scherm {
   const hash = window.location.hash.slice(1);
-  return hash === "ixly" || hash === "project" || hash === "academies" ? hash : "start";
+  return hash === "ixly" || hash === "project" || hash === "academies" || hash === "pauzes" ? hash : "start";
 }
 type Health = { status: string; database: "ok" | "fout" };
 
@@ -21,6 +22,8 @@ const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
   { naam: "Financieel", later: "GRO-122" },
   // Trainingsdag, locatie en tarieven per academie (GRO-129); iedereen ziet, beheerder wijzigt.
   { naam: "Academies", scherm: "academies" },
+  // Pauzeaanvragen van ouders (GRO-112).
+  { naam: "Pauzes", scherm: "pauzes" },
   // Voortgang, uren en facturen van het werk voor Grovia (GRO-130); voor iedereen met een rol.
   { naam: "Project", scherm: "project" },
 ];
@@ -56,7 +59,7 @@ export default function App() {
   const toonScherm: Scherm =
     scherm === "ixly" && ik?.voorproef
       ? "ixly"
-      : (scherm === "project" || scherm === "academies") && ik
+      : (scherm === "project" || scherm === "academies" || scherm === "pauzes") && ik
         ? scherm
         : "start";
 
@@ -107,6 +110,8 @@ export default function App() {
           <ProjectScherm />
         ) : toonScherm === "academies" ? (
           <AcademiesScherm />
+        ) : toonScherm === "pauzes" ? (
+          <PauzesScherm />
         ) : (
           <>
             <div className="kop">

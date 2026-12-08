@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.8.0
+ * Version: 0.9.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/rooster.php';
 require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/verrekening.php';
+require_once __DIR__ . '/pauze.php';
 require_once __DIR__ . '/kind.php';
 require_once __DIR__ . '/profielen.php';
 require_once __DIR__ . '/account.php';
@@ -23,6 +24,7 @@ require_once __DIR__ . '/pagina.php';
 require_once __DIR__ . '/academiepagina.php';
 require_once __DIR__ . '/koppeling.php';
 require_once __DIR__ . '/verrekening-wp.php';
+require_once __DIR__ . '/pauze-wp.php';
 
 /*
  * Startwaarde zolang de optie grovia_abo_lessen leeg is. GRO-132 vult die optie vanuit de beheerapp (Azure SQL).
@@ -86,7 +88,6 @@ add_filter(
 	'wcs_renewal_order_created',
 	function ( $order, $subscription ) {
 		$maand   = wp_date( 'Y-m' );
-		$lessen  = grovia_abo_lessen();
 		$gewijzigd = false;
 
 		foreach ( $order->get_items() as $item ) {
@@ -94,6 +95,8 @@ add_filter(
 			if ( null === $abo ) {
 				continue;
 			}
+			// Trainingen in een goedgekeurde pauze van dit abonnement tellen niet mee (GRO-112).
+			$lessen = grovia_abo_lessen_voor( $subscription, $abo['academie'] );
 			$aantal = grovia_abo_trainingen( $lessen, $abo['academie'], $maand );
 			$bedrag = grovia_abo_bedrag( $aantal, $abo['prijs_cent'] );
 			$item->set_quantity( max( 1, $aantal ) ); // aantal 0 (zomerstop) tonen we als 1 regel van € 0

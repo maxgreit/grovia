@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Het antwoord van /api/intern/wordpress controleren. Klopt er iets niet, dan null: de oude kopie blijft dan staan.
  *
- * @return array{lessen:array,tarieven:array,jaartarieven:array,uitgevallen:array}|null
+ * @return array{lessen:array,tarieven:array,jaartarieven:array,uitgevallen:array,pauzes:array}|null
  */
 function grovia_abo_sync_controleer( $data ): ?array {
 	if ( ! is_array( $data ) || ! isset( $data['lessen'], $data['tarieven'] ) || ! is_array( $data['lessen'] ) || ! is_array( $data['tarieven'] ) ) {
@@ -68,6 +68,28 @@ function grovia_abo_sync_controleer( $data ): ?array {
 			}
 			$uit['uitgevallen'][ $academie ][ $datum ] = substr( $reden, 0, 500 );
 		}
+	}
+	// Pauzes (GRO-112): lijst van {id, woo_abonnement_id, van, tot, status, toelichting}. Mag ontbreken.
+	$uit['pauzes'] = array();
+	foreach ( (array) ( $data['pauzes'] ?? array() ) as $p ) {
+		if ( ! is_array( $p ) || ! is_int( $p['id'] ?? null ) || ! is_int( $p['woo_abonnement_id'] ?? null )
+			|| ! in_array( $p['status'] ?? null, array( 'aangevraagd', 'goedgekeurd', 'afgewezen' ), true ) ) {
+			return null;
+		}
+		foreach ( array( 'van', 'tot' ) as $veld ) {
+			$d = is_string( $p[ $veld ] ?? null ) ? DateTimeImmutable::createFromFormat( '!Y-m-d', $p[ $veld ] ) : false;
+			if ( ! $d || $d->format( 'Y-m-d' ) !== $p[ $veld ] ) {
+				return null;
+			}
+		}
+		$uit['pauzes'][] = array(
+			'id'                => $p['id'],
+			'woo_abonnement_id' => $p['woo_abonnement_id'],
+			'van'               => $p['van'],
+			'tot'               => $p['tot'],
+			'status'            => $p['status'],
+			'toelichting'       => is_string( $p['toelichting'] ?? null ) ? substr( $p['toelichting'], 0, 500 ) : null,
+		);
 	}
 	return $uit;
 }

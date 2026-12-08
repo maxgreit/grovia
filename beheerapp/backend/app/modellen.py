@@ -320,6 +320,42 @@ class LesvrijePeriode(Base):
     omschrijving: Mapped[str] = mapped_column(String(100), nullable=False)
 
 
+PAUZEREDENEN = ("blessure", "omstandigheden", "anders")
+PAUZESTATUSSEN = ("aangevraagd", "goedgekeurd", "afgewezen")
+
+
+class Pauze(Base):
+    """Pauzeaanvraag van een ouder voor een abonnement (GRO-112); Grovia keurt goed of af.
+
+    Het abonnement staat nog in WooCommerce (GRO-120/127): de koppeling is het abonnementnummer daar.
+    """
+
+    __tablename__ = "pauze"
+    __table_args__ = (
+        CheckConstraint("weken BETWEEN 1 AND 13", name="ck_pauze_weken"),
+        CheckConstraint("reden IN ('blessure', 'omstandigheden', 'anders')", name="ck_pauze_reden"),
+        CheckConstraint("status IN ('aangevraagd', 'goedgekeurd', 'afgewezen')", name="ck_pauze_status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    woo_abonnement_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    kind_naam: Mapped[str] = mapped_column(String(200), nullable=False)
+    ouder_email: Mapped[str] = mapped_column(String(254), nullable=False)
+    reden: Mapped[str] = mapped_column(String(20), nullable=False)
+    toelichting: Mapped[str | None] = mapped_column(String(1000))
+    van: Mapped[date] = mapped_column(Date, nullable=False)
+    weken: Mapped[int] = mapped_column(Integer, nullable=False)
+    tot: Mapped[date] = mapped_column(Date, nullable=False)  # t/m
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="aangevraagd")
+    besluit_toelichting: Mapped[str | None] = mapped_column(String(500))
+    aangevraagd_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+    besloten_op: Mapped[datetime | None] = mapped_column(DateTime)
+    besloten_door: Mapped[str | None] = mapped_column(String(254))
+
+
 # --- Project (GRO-130): voortgang, uren, meerwerk en facturen van Max' werk voor Grovia. ---
 
 ONDERDEELSTATUSSEN = ("open", "bezig", "klaar")

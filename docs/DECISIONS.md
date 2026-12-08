@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-032: Pauze als goedgekeurde periode; opzeggen met een maand opzegtermijn
+**Datum:** 2026-12-08
+**Status:** Geaccepteerd (V1–V3 Max, 8 december)
+
+**Context:** Scope 2.5: een ouder moet een abonnement kunnen pauzeren (blessure, omstandigheden) en opzeggen. Subscriptions kent "on-hold" en "cancel", maar on-hold stopt de verlenging zonder einddatum en cancel stopt per de volgende betaaldatum zonder opzegtermijn. Met de prijs per training (ADR-027) is een pauze eenvoudiger te zien als trainingen die niet meetellen.
+
+**Beslissing:** Pauze: de ouder vraagt in Mijn account een periode van 1 tot en met 13 weken aan; Grovia beslist in de beheerapp (tabel `pauze`, migratie 0010, scherm Pauzes) en krijgt een mail. Het abonnement blijft actief; WordPress krijgt de besluiten met de synchronisatie en laat trainingen in een goedgekeurde pauze weg bij de verlenging; al betaalde trainingen worden verrekend als uitval (ADR-031). Opzeggen: de ouder zegt zelf op; einddatum de 1e van de maand na de volgende (een maand opzegtermijn), intrekken kan tot dan. De opzegknop van Subscriptions staat uit.
+
+**Alternatieven:** *Subscriptions on-hold* — stopt ook de incasso na de pauze tot iemand hem handmatig hervat, en kent geen einddatum. *Pauze per hele maand* — Max wil weken (max. 3 maanden). *Opzeggen via Grovia* — Max: dat moet een ouder zelf kunnen.
+
+**Gevolgen:** Een goedgekeurde pauze is niet terug te draaien in de beheerapp. De ouder ziet de pauze overal in Mijn account (Max: "visueel moet de klant wel zien dat er een pauze is").
+
 ## ADR-031: Verrekening bij uitval in de plugin, per abonnement bijgehouden
 **Datum:** 2026-12-08
 **Status:** Geaccepteerd (V1–V3 Max, 8 december)

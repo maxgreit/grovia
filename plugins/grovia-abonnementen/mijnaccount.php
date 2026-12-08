@@ -67,15 +67,33 @@ function grovia_abo_kind_gegevens( int $user_id, array $kind ): array {
 		$ts = $abonnement->get_time( 'next_payment' );
 		if ( $ts ) {
 			$volgende = wp_date( 'Y-m-d', $ts );
-			$verwacht = grovia_abo_verwacht( grovia_abo_lessen(), $info['academie'], substr( $volgende, 0, 7 ), $info['prijs_cent'] );
+			// Trainingen in een goedgekeurde pauze tellen niet mee (GRO-112).
+			$verwacht = grovia_abo_verwacht( grovia_abo_lessen_voor( $abonnement, $info['academie'] ), $info['academie'], substr( $volgende, 0, 7 ), $info['prijs_cent'] );
 		}
+	}
+	// De lopende of eerstvolgende goedgekeurde pauze, zodat de ouder hem overal ziet.
+	$pauze = null;
+	if ( $abonnement && $info ) {
+		$vandaag = wp_date( 'Y-m-d' );
+		foreach ( grovia_abo_pauzes_van( $abonnement ) as $p ) {
+			if ( 'goedgekeurd' === $p['status'] && $p['tot'] >= $vandaag && ( null === $pauze || $p['van'] < $pauze['van'] ) ) {
+				$pauze = $p;
+			}
+		}
+	}
+	$status = grovia_abo_status( $abonnement ? $abonnement->get_status() : '' );
+	if ( $pauze && 'nu' === grovia_abo_pauze_fase( $pauze, wp_date( 'Y-m-d' ) ) && $abonnement->has_status( 'active' ) ) {
+		$status = array( 'Gepauzeerd', 'oranje' );
+	} elseif ( $abonnement && $abonnement->has_status( 'active' ) && $abonnement->get_time( 'end' ) ) {
+		$status = array( 'Opgezegd', 'let' );
 	}
 	return array(
 		'kind'       => $kind,
 		'naam'       => $kind['naam'],
 		'abonnement' => $abonnement,
 		'info'       => $info,
-		'status'     => grovia_abo_status( $abonnement ? $abonnement->get_status() : '' ),
+		'status'     => $status,
+		'pauze'      => $pauze,
 		'volgende'   => $volgende,
 		'verwacht'   => $verwacht,
 	);
@@ -111,6 +129,9 @@ function grovia_abo_kindkaart( array $g, bool $met_acties = false, bool $met_abo
 	);
 	echo '<div>' . grovia_abo_badge( $g['status'] ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '<span class="sub">' . esc_html( grovia_abo_kind_regel( $g ) ) . '</span>';
+	if ( $g['pauze'] ) {
+		echo '<span class="klein pauze-tekst">' . esc_html( grovia_abo_pauze_tekst( $g['pauze'] ) ) . '</span>';
+	}
 	if ( $g['volgende'] ) {
 		echo '<span class="klein">Volgende incasso ' . esc_html( grovia_abo_datum_lang( $g['volgende'] ) ) . ', verwacht ' . esc_html( grovia_abo_euro( $g['verwacht']['cent'] ) ) . '</span>';
 	}
@@ -246,13 +267,15 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 			$regels['Volgende incasso'] = grovia_abo_datum_lang( $g['volgende'] );
 			$regels['Verwacht']         = $g['verwacht']['tekst'];
 		}
-		if ( $sub->has_status( 'pending-cancel' ) && $sub->get_time( 'end' ) ) {
-			$regels['Loopt tot'] = grovia_abo_datum_lang( wp_date( 'Y-m-d', $sub->get_time( 'end' ) ) );
+		if ( $g['pauze'] ) {
+			$regels['Pauze'] = substr( grovia_abo_pauze_tekst( $g['pauze'] ), 6 );
+		}
+		if ( $sub->get_time( 'end' ) ) {
+			$regels['Stopt per'] = grovia_abo_datum_lang( wp_date( 'Y-m-d', $sub->get_time( 'end' ) ) );
 		}
 		foreach ( array_filter( $regels ) as $label => $waarde ) {
 			printf( '<div class="lijn"><span>%s</span><b>%s</b></div>', esc_html( $label ), esc_html( $waarde ) );
 		}
-		echo '<p class="klein" style="margin-top:10px">Pauzeren of opzeggen regel je straks hier (in ontwikkeling).</p>';
 	} else {
 		echo '<p class="sub">' . esc_html( $kind['naam'] ) . ' heeft nog geen abonnement. Kies een academie in het menu Clubs.</p>';
 	}
@@ -270,15 +293,25 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 		return;
 	}
 
-	// Trainingen van deze maand.
+	// Pauze aanvragen en opzeggen (GRO-112).
+	grovia_abo_pauze_en_opzeggen_tonen( $sub, $info );
+
+	// Trainingen van deze maand; trainingen in een goedgekeurde pauze heten "Pauze".
 	$maand      = wp_date( 'Y-m' );
 	$sinds      = grovia_abo_startdatum_van( $sub ); // trainingen vóór de (gekozen) start tellen niet mee
+	$pauzes     = grovia_abo_pauzes_van( $sub );
 	$trainingen = array_values( array_filter( grovia_abo_trainingen_lijst( grovia_abo_lessen(), $info['academie'], $maand, wp_date( 'Y-m-d' ) ), fn( $t ) => $t['datum'] >= $sinds ) );
+	foreach ( $trainingen as &$t ) {
+		if ( grovia_abo_in_pauze( $t['datum'], $pauzes ) ) {
+			$t['status'] = 'Pauze';
+		}
+	}
+	unset( $t );
 	echo '<div class="vlak" style="margin-top:12px"><h2>Trainingen in ' . esc_html( grovia_abo_maand_naam( $maand ) ) . '</h2>';
 	if ( $trainingen ) {
 		echo '<div class="trainingen">';
 		foreach ( $trainingen as $t ) {
-			printf( '<div class="training"><b>%s</b>%s</div>', esc_html( $t['kort'] ), esc_html( $t['status'] ) );
+			printf( '<div class="training%s"><b>%s</b>%s</div>', 'Pauze' === $t['status'] ? ' pauze' : '', esc_html( $t['kort'] ), esc_html( $t['status'] ) );
 		}
 		echo '</div>';
 	} else {
