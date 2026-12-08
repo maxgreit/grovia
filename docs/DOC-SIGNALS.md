@@ -74,3 +74,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `plugins/grovia-abonnementen/pagina.php`, `academiepagina.php`, `templates/abonnement.php`, `assets/grovia-abonnementen.css`
 **Commit:** branch `GRO-133`
 **Voorgestelde plek:** ARCHITECTURE, WordPress-plugins (productpagina's); verwijs naar ADR-025 (prijzen) en de README van de plugin.
+
+## 2026-12-08 — GRO-129 — ARCHITECTURE.md
+
+**Wat:** Beheerapp: scherm en API "Academies" (`/api/academies`), tarief per training per soort en vorm met ingangsdatum (migratie 0007, `tarief.vorm`); alleen beheerder wijzigt.
+**Code:** `beheerapp/backend/app/academies.py`, `beheerapp/backend/migraties/versions/0007_tarief_vorm.py`, `beheerapp/frontend/src/AcademiesScherm.tsx`
+**Commit:** branch `GRO-129`
+**Voorgestelde plek:** ARCHITECTURE, beheerapp (schermen en API); verwijs naar de aanvulling op ADR-025.

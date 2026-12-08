@@ -157,6 +157,7 @@ class IxlyScore(Base):
 # datums als echte datum, een eigen id per tabel; WooCommerce-ID's zijn koppelvelden.
 
 TARIEFSOORTEN = ("speler", "keeper")
+TARIEFVORMEN = ("maand", "jaar", "los")  # abonnementsvorm (addendum ADR-025)
 LESSTATUSSEN = ("gepland", "gegeven", "uitgevallen")
 
 
@@ -235,28 +236,37 @@ class Academie(Base):
 
 
 class Tarief(Base):
-    """Maandbedrag en afdracht per academie en soort, met ingangsdatum (besluit V1)."""
+    """Prijs en afdracht per training, per academie, soort en abonnementsvorm, met ingangsdatum.
+
+    Besluit V1 en het addendum op ADR-025: het tarief is een prijs per training (maand: het aantal
+    trainingen in de maand × de prijs; jaar: 40 × de prijs). De afdracht aan de club is ook per training.
+    """
 
     __tablename__ = "tarief"
     __table_args__ = (
-        UniqueConstraint("academie_code", "soort", "geldig_vanaf", name="uq_tarief_ingang"),
+        UniqueConstraint("academie_code", "soort", "vorm", "geldig_vanaf", name="uq_tarief_ingang"),
         CheckConstraint("soort IN ('speler', 'keeper')", name="ck_tarief_soort"),
+        CheckConstraint("vorm IN ('maand', 'jaar', 'los')", name="ck_tarief_vorm"),
         CheckConstraint("bedrag_cent >= 0 AND afdracht_cent >= 0", name="ck_tarief_bedragen"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
     soort: Mapped[str] = mapped_column(String(10), nullable=False)
-    bedrag_cent: Mapped[int] = mapped_column(Integer, nullable=False)
-    afdracht_cent: Mapped[int] = mapped_column(Integer, nullable=False)
+    vorm: Mapped[str] = mapped_column(String(10), nullable=False, default="maand", server_default="maand")
+    bedrag_cent: Mapped[int] = mapped_column(Integer, nullable=False)  # per training
+    afdracht_cent: Mapped[int] = mapped_column(Integer, nullable=False)  # per training
     geldig_vanaf: Mapped[date] = mapped_column(Date, nullable=False)
 
     @staticmethod
-    def geldig_op(sessie: Session, academie_code: str, soort: str, op: date) -> "Tarief | None":
+    def geldig_op(
+        sessie: Session, academie_code: str, soort: str, op: date, vorm: str = "maand"
+    ) -> "Tarief | None":
         """Het tarief dat op deze datum geldt: het laatste met geldig_vanaf <= op."""
         return sessie.scalar(
             select(Tarief)
-            .where(Tarief.academie_code == academie_code, Tarief.soort == soort, Tarief.geldig_vanaf <= op)
+            .where(Tarief.academie_code == academie_code, Tarief.soort == soort, Tarief.vorm == vorm,
+                   Tarief.geldig_vanaf <= op)
             .order_by(Tarief.geldig_vanaf.desc())
             .limit(1)
         )

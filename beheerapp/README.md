@@ -116,7 +116,7 @@ Ontwerp en besluiten: ADR-025 en `docs/superpowers/specs/2026-12-02-domeintabell
 | `ouder` | `id`; `woo_klant_id` uniek waar gevuld | het betalende account: naam, e-mail, telefoon |
 | `kind` | `id`; FK `ouder_id` | vast profiel: naam, geboortedatum, club, team; `naam_slug` alleen voor de overgang vanuit de Sheet |
 | `academie` | `code` (KA, SU, SVW, MM) | naam, trainingsdag (1–7), tijd, locatie |
-| `tarief` | `id`; uniek (academie, soort, `geldig_vanaf`) | maandbedrag en afdracht in centen, per speler of keeper |
+| `tarief` | `id`; uniek (academie, soort, `vorm`, `geldig_vanaf`) | prijs en afdracht **per training** in centen, per speler of keeper en per vorm (`maand`, `jaar`, `los`; migratie 0007, GRO-129) |
 | `periode` | `id`; `maand` uniek | een kalendermaand van een seizoen; `factureren` nee in de zomerstop |
 | `les` | `id`; uniek (academie, datum) | gepland, gegeven of uitgevallen, met reden |
 
@@ -127,6 +127,20 @@ python -m app.beheer startdata 2627
 ```
 
 In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (staat de Azure CLI op een ander abonnement, zet dan `ABONNEMENT="greit abonnement"` ervoor) (tijdelijke firewallregel en een Entra-token, net als bij gebruikers). Tarieven vult Grovia zelf in zodra de bedragen vastliggen.
+
+## Academies en tarieven (GRO-129)
+
+Scherm **Academies** (menu, voor iedereen met een rol; alleen een `beheerder` wijzigt): links een tegel per academie met het clublogo (`frontend/public/logos/<code>.png`, van grovia.nl), rechts de gekozen academie met trainingsdag, tijd, locatie en actief, de tarieven van vandaag als tabel speler/keeper × vorm, en de geplande en eerdere tarieven. Het tarief dat vandaag geldt (per soort en vorm het laatste dat is ingegaan) staat gemarkeerd. Bedragen in euro's (`12,75`), opgeslagen in centen.
+
+| Endpoint | Wie | Wat |
+|---|---|---|
+| `GET /api/academies` | elke rol | academies met tarieven (`geldt_nu`, `ingegaan`), `vandaag`, `rechten.wijzigen` |
+| `PUT /api/academies/{code}` | beheerder | trainingsdag (1–7 of leeg), tijd (`HH:MM` of leeg), locatie, actief |
+| `GET /api/academies/{code}/tarieven` | elke rol | tarieven van één academie, nieuwste eerst |
+| `POST /api/academies/{code}/tarieven` | beheerder | `soort`, `vorm`, `bedrag`, `afdracht` (euro's), `geldig_vanaf`; dezelfde soort, vorm en datum nog eens geeft 409 |
+| `DELETE /api/academies/{code}/tarieven/{id}` | beheerder | alleen een tarief dat nog niet is ingegaan; anders 409 |
+
+Academies aanmaken of verwijderen gaat via de startdata; zomerstop per academie is GRO-122, lessen GRO-121. "Vandaag" is de datum in Nederland.
 
 ## Projectpagina (GRO-130)
 
