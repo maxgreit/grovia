@@ -492,7 +492,8 @@ function Lessen({ academie: a, wijzigen, vandaag, actie }: { academie: Academie;
   if (fout) return <div className="melding">Kon de kalender niet laden.</div>;
   if (!data) return null;
 
-  const totaal = data.maanden.reduce((som, m) => som + m.aantal, 0);
+  const dezeMaand = vandaag.slice(0, 7);
+  const totaal = data.maanden.filter((m) => m.maand >= dezeMaand).reduce((som, m) => som + m.aantal, 0);
   const lesvrijOp = (iso: string) => data.lesvrij.find((p) => p.van <= iso && iso <= p.tot);
 
   return (
@@ -509,7 +510,7 @@ function Lessen({ academie: a, wijzigen, vandaag, actie }: { academie: Academie;
         <span><i className="kal-dag kal-training" />Training</span>
         <span><i className="kal-dag kal-uit" />Gaat niet door</span>
         <span><i className="kal-dag kal-vrij" />Lesvrij</span>
-        {wijzigen && <span className="stil">Klik op een training om hem te laten vervallen.</span>}
+        {wijzigen && <span className="stil">Klik op een training om hem te laten vervallen, ook achteraf.</span>}
       </div>
 
       <div className="kal-raster">
@@ -700,8 +701,8 @@ function LesPaneel({
         </div>
       )}
       <p className="stil klein">
-        Een training die niet doorgaat, telt niet mee voor de incasso van die maand. Is die maand al betaald, dan volgt
-        de verrekening in GRO-121.
+        Een training die niet doorgaat, telt niet mee voor de incasso van die maand. Is die maand al betaald, dan gaat
+        de training één keer van de volgende incasso af. Ook achteraf vast te leggen.
       </p>
     </form>
   );
