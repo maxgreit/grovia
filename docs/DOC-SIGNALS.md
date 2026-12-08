@@ -81,3 +81,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `beheerapp/backend/app/academies.py`, `beheerapp/backend/migraties/versions/0007_tarief_vorm.py`, `beheerapp/frontend/src/AcademiesScherm.tsx`
 **Commit:** branch `GRO-129`
 **Voorgestelde plek:** ARCHITECTURE, beheerapp (schermen en API); verwijs naar de aanvulling op ADR-025.
+
+## 2026-12-08 — GRO-122 — ARCHITECTURE.md
+
+**Wat:** Lessenkalender in de beheerapp: `les` uit trainingsdag min lesvrije periodes (`lesvrij`, migratie 0008) min zomerstop (`periode.factureren`); API `/api/academies/{code}/lessen` en `/api/lesvrij`; blok in het scherm Academies. Scope 2.7 anders ingevuld (ADR-030).
+**Code:** `beheerapp/backend/app/lessen.py`, `beheerapp/backend/app/academies.py`, `beheerapp/backend/migraties/versions/0008_lesvrij.py`, `beheerapp/frontend/src/AcademiesScherm.tsx`
+**Commit:** branch `GRO-122`
+**Voorgestelde plek:** ARCHITECTURE (beheerapp, datamodel), realisatiepagina scope 2.7; verwijs naar ADR-030.

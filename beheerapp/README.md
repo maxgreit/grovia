@@ -140,7 +140,17 @@ Scherm **Academies** (menu, voor iedereen met een rol; alleen een `beheerder` wi
 | `POST /api/academies/{code}/tarieven` | beheerder | `soort`, `vorm`, `bedrag`, `afdracht` (euro's), `geldig_vanaf`; dezelfde soort, vorm en datum nog eens geeft 409 |
 | `DELETE /api/academies/{code}/tarieven/{id}` | beheerder | alleen een tarief dat nog niet is ingegaan; anders 409 |
 
-Academies aanmaken of verwijderen gaat via de startdata; zomerstop per academie is GRO-122, lessen GRO-121. "Vandaag" is de datum in Nederland.
+Academies aanmaken of verwijderen gaat via de startdata.
+
+**Lessen (GRO-122, ADR-030):** per academie de trainingen in `les`, uit de trainingsdag min de lesvrije periodes (`lesvrij`, per academie of voor alle academies) en min de maanden zonder facturatie (zomerstop in `periode`). Het scherm toont een seizoenskalender: per maand een rooster met trainingen, vervallen lessen en lesvrije dagen; klik op een training om hem met een reden te laten vervallen of terug te zetten. Bijwerken raakt alleen geplande lessen vanaf vandaag en gebeurt vanzelf (opslaan, lesvrije periode, `startdata`, openen).
+
+| Endpoint | Wie | Wat |
+|---|---|---|
+| `GET /api/academies/{code}/lessen` | elke rol | per maand `factureren`, `aantal`, `uitgevallen` en `lessen` (id, datum, status, reden); en de lesvrije periodes die gelden |
+| `PUT /api/academies/{code}/lessen/{id}` | beheerder | `uitgevallen` true met `reden`, of false om terug te draaien; een vervallen les telt niet mee voor de maand (verrekenen van een betaalde maand: GRO-121) |
+| `GET /api/lesvrij` | elke rol | alle lesvrije periodes |
+| `POST /api/lesvrij` | beheerder | `academie_code` (leeg = alle), `van`, `tot` (t/m), `omschrijving` |
+| `DELETE /api/lesvrij/{id}` | beheerder | periode weg, lessen komen terug | "Vandaag" is de datum in Nederland.
 
 ## Projectpagina (GRO-130)
 

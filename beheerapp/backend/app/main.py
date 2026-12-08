@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import sessionmaker
 
-from .academies import maak_academies_router
+from .academies import maak_academies_router, maak_lesvrij_router
 from .beveiliging import heeft_voorproef, huidige_gebruiker, vereis_interne_sleutel
 from .database import maak_engine
 from .instellingen import Instellingen, haal_instellingen
@@ -55,6 +55,7 @@ def _api_router() -> APIRouter:
     api.include_router(maak_project_router())
     api.include_router(maak_intern_uren_router())
     api.include_router(maak_academies_router())
+    api.include_router(maak_lesvrij_router())
     return api
 
 

@@ -13,14 +13,15 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .beveiliging import huidige_gebruiker, vereis_rol
 from .database import haal_sessie
-from .modellen import TARIEFSOORTEN, TARIEFVORMEN, Academie, Gebruiker, Tarief
+from .lessen import lesvrij_voor, maanden, werk_lessen_bij
+from .modellen import TARIEFSOORTEN, TARIEFVORMEN, Academie, Gebruiker, Les, LesvrijePeriode, Tarief
 from .project import Bedrag
 
 _AMSTERDAM = ZoneInfo("Europe/Amsterdam")
@@ -46,6 +47,35 @@ class AcademieIn(BaseModel):
     trainingstijd: Tijd = None
     locatie: Locatie = None
     actief: bool
+
+
+class LesvrijIn(BaseModel):
+    academie_code: Annotated[str | None, BeforeValidator(_leeg_is_none)] = None  # leeg = alle academies
+    van: date
+    tot: date  # tot en met
+    omschrijving: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+    @model_validator(mode="after")
+    def _volgorde(self) -> "LesvrijIn":
+        if self.tot < self.van:
+            raise ValueError("de einddatum ligt voor de begindatum")
+        return self
+
+
+Reden = Annotated[Annotated[str, StringConstraints(max_length=500)] | None, BeforeValidator(_leeg_is_none)]
+
+
+class UitvalIn(BaseModel):
+    """Een les laat niet door (uitgevallen = True, met reden) of toch wel (False)."""
+
+    uitgevallen: bool
+    reden: Reden = None
+
+    @model_validator(mode="after")
+    def _reden_nodig(self) -> "UitvalIn":
+        if self.uitgevallen and not self.reden:
+            raise ValueError("geef een reden op")
+        return self
 
 
 class TariefIn(BaseModel):
@@ -127,6 +157,7 @@ def maak_academies_router() -> APIRouter:
         academie.trainingstijd = invoer.trainingstijd
         academie.locatie = invoer.locatie
         academie.actief = invoer.actief
+        werk_lessen_bij(s, academie, vandaag())  # andere dag of niet meer actief: lessen mee (GRO-122)
         s.commit()
         tarieven = list(s.scalars(select(Tarief).where(Tarief.academie_code == code)))
         return _academie(academie, tarieven, vandaag())
@@ -167,5 +198,78 @@ def maak_academies_router() -> APIRouter:
         s.delete(tarief)
         s.commit()
         return {"verwijderd": tarief_id}
+
+    @router.put("/{code}/lessen/{les_id}", dependencies=beheerder)
+    def uitval(code: str, les_id: int, invoer: UitvalIn, s: Session = Depends(haal_sessie)) -> dict:
+        """Uitval vastleggen of terugdraaien. Verrekenen van een al betaalde maand is GRO-121."""
+        les = s.get(Les, les_id)
+        if les is None or les.academie_code != code:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "les bestaat niet")
+        les.status = "uitgevallen" if invoer.uitgevallen else "gepland"
+        les.reden_uitval = invoer.reden if invoer.uitgevallen else None
+        s.commit()
+        return {"id": les.id, "status": les.status, "reden": les.reden_uitval}
+
+    @router.get("/{code}/lessen")
+    def lessen(code: str, s: Session = Depends(haal_sessie),
+               _gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> dict:
+        # Eerst bijwerken (idempotent): na een uitrol of een nieuw seizoen staan de lessen er dan meteen.
+        werk_lessen_bij(s, _haal(s, code), vandaag())
+        s.commit()
+        return {
+            "maanden": maanden(s, code, vandaag()),
+            "lesvrij": [_lesvrij(p) for p in lesvrij_voor(s, code)],
+        }
+
+    return router
+
+
+def _lesvrij(p: LesvrijePeriode) -> dict:
+    return {"id": p.id, "academie_code": p.academie_code, "van": p.van.isoformat(), "tot": p.tot.isoformat(),
+            "omschrijving": p.omschrijving}
+
+
+def _werk_bij(s: Session, academie_code: str | None) -> None:
+    """Lessen bijwerken van de academie, of van alle academies bij een periode voor iedereen."""
+    if academie_code:
+        werk_lessen_bij(s, _haal(s, academie_code), vandaag())
+    else:
+        for academie in s.scalars(select(Academie)):
+            werk_lessen_bij(s, academie, vandaag())
+
+
+def maak_lesvrij_router() -> APIRouter:
+    """Lesvrije periodes (GRO-122): zomerstop en vakanties, voor één of alle academies."""
+    router = APIRouter(prefix="/lesvrij", tags=["academies"])
+    beheerder = [Depends(vereis_rol("beheerder"))]
+
+    @router.get("")
+    def overzicht(s: Session = Depends(haal_sessie),
+                  _gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> list:
+        return [_lesvrij(p) for p in s.scalars(select(LesvrijePeriode).order_by(LesvrijePeriode.van))]
+
+    @router.post("", dependencies=beheerder, status_code=status.HTTP_201_CREATED)
+    def nieuw(invoer: LesvrijIn, s: Session = Depends(haal_sessie)) -> dict:
+        if invoer.academie_code:
+            _haal(s, invoer.academie_code)
+        periode = LesvrijePeriode(academie_code=invoer.academie_code, van=invoer.van, tot=invoer.tot,
+                                  omschrijving=invoer.omschrijving)
+        s.add(periode)
+        s.flush()
+        _werk_bij(s, invoer.academie_code)
+        s.commit()
+        return {"id": periode.id}
+
+    @router.delete("/{periode_id}", dependencies=beheerder)
+    def verwijder(periode_id: int, s: Session = Depends(haal_sessie)) -> dict:
+        periode = s.get(LesvrijePeriode, periode_id)
+        if periode is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "periode bestaat niet")
+        code = periode.academie_code
+        s.delete(periode)
+        s.flush()
+        _werk_bij(s, code)
+        s.commit()
+        return {"verwijderd": periode_id}
 
     return router

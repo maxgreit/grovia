@@ -82,6 +82,13 @@ def zet_startdata(engine: Engine, seizoen: str) -> dict:
             if maand not in bestaand:
                 sessie.add(Periode(seizoen=seizoen, maand=maand, factureren=maand.month not in ZOMERMAANDEN))
                 nieuw["maanden"] += 1
+        sessie.flush()
+        # Lessen voor de nieuwe maanden (GRO-122), voor academies met een trainingsdag.
+        from .academies import vandaag
+        from .lessen import werk_lessen_bij
+
+        for academie in sessie.scalars(select(Academie)):
+            werk_lessen_bij(sessie, academie, vandaag())
         sessie.commit()
     return nieuw
 

@@ -305,6 +305,19 @@ class Les(Base):
     periode_id: Mapped[int] = mapped_column(ForeignKey("periode.id"), nullable=False, index=True)
 
 
+class LesvrijePeriode(Base):
+    """Geen training, bijv. zomerstop of schoolvakantie (GRO-122). academie_code leeg = alle academies."""
+
+    __tablename__ = "lesvrij"
+    __table_args__ = (CheckConstraint("van <= tot", name="ck_lesvrij_periode"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str | None] = mapped_column(ForeignKey("academie.code"), index=True)
+    van: Mapped[date] = mapped_column(Date, nullable=False)
+    tot: Mapped[date] = mapped_column(Date, nullable=False)  # tot en met
+    omschrijving: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
 # --- Project (GRO-130): voortgang, uren, meerwerk en facturen van Max' werk voor Grovia. ---
 
 ONDERDEELSTATUSSEN = ("open", "bezig", "klaar")
