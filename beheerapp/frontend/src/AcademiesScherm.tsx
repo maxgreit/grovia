@@ -460,18 +460,26 @@ function NieuwTarief({ code, vandaag, actie }: { code: string; vandaag: string; 
   );
 }
 
-// --- Lessen (GRO-122): trainingen per maand en lesvrije periodes -------------------
+// --- Kalender (GRO-122): trainingen, uitval en lesvrije periodes per maand --------
 
-type Maand = { maand: string; aantal: number; uitgevallen: number; datums: string[] };
+type LesItem = { id: number; datum: string; status: "gepland" | "gegeven" | "uitgevallen"; reden: string | null };
+type Maand = { maand: string; factureren: boolean; aantal: number; uitgevallen: number; lessen: LesItem[] };
 type Lesvrij = { id: number; academie_code: string | null; van: string; tot: string; omschrijving: string };
 
-const maandNaam = (ym: string) =>
-  new Date(`${ym}-15T12:00:00`).toLocaleDateString("nl-NL", { month: "short", year: "2-digit" });
+const DAGKOP = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+const maandTitel = (ym: string) => {
+  const t = new Date(`${ym}-15T12:00:00`).toLocaleDateString("nl-NL", { month: "long", year: "numeric" });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 const kort = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+const lang = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const trainingen = (n: number) => `${n} ${n === 1 ? "training" : "trainingen"}`;
 
 function Lessen({ academie: a, wijzigen, vandaag, actie }: { academie: Academie; wijzigen: boolean; vandaag: string; actie: Actie }) {
   const [data, setData] = useState<{ maanden: Maand[]; lesvrij: Lesvrij[] } | null>(null);
   const [fout, setFout] = useState(false);
+  const [gekozen, setGekozen] = useState<LesItem | null>(null);
   useEffect(() => {
     fetch(`/api/academies/${a.code}/lessen`, { credentials: "same-origin" })
       .then(async (r) => {
@@ -481,53 +489,221 @@ function Lessen({ academie: a, wijzigen, vandaag, actie }: { academie: Academie;
       })
       .catch(() => setFout(true));
   }, [a]); // a is na elke wijziging een nieuw object: dan opnieuw laden
-  if (fout) return <div className="melding">Kon de trainingen niet laden.</div>;
+  if (fout) return <div className="melding">Kon de kalender niet laden.</div>;
   if (!data) return null;
+
   const totaal = data.maanden.reduce((som, m) => som + m.aantal, 0);
+  const lesvrijOp = (iso: string) => data.lesvrij.find((p) => p.van <= iso && iso <= p.tot);
 
   return (
     <div className="aca-blok">
-      <h3>Trainingen per maand</h3>
-      <p className="stil klein">
-        {a.trainingsdag && a.actief
-          ? `Vanaf vandaag ${totaal} trainingen tot het einde van het seizoen. De incasso is het aantal × de prijs.`
-          : "Geen trainingen: stel een trainingsdag in en zet de academie op actief."}
-      </p>
-      <div className="aca-maanden">
+      <div className="aca-blokkop">
+        <h3>Kalender</h3>
+        <span className="stil klein">
+          {a.trainingsdag && a.actief
+            ? `${trainingen(totaal)} tot het einde van het seizoen · incasso = aantal × prijs`
+            : "Stel een trainingsdag in en zet de academie op actief."}
+        </span>
+      </div>
+      <div className="kal-legenda">
+        <span><i className="kal-dag kal-training" />Training</span>
+        <span><i className="kal-dag kal-uit" />Gaat niet door</span>
+        <span><i className="kal-dag kal-vrij" />Lesvrij</span>
+        {wijzigen && <span className="stil">Klik op een training om hem te laten vervallen.</span>}
+      </div>
+
+      <div className="kal-raster">
         {data.maanden.map((m) => (
-          <div key={m.maand} className={`aca-maand ${m.aantal ? "" : "leeg"}`} title={m.datums.map(kort).join(", ")}>
-            <span>{maandNaam(m.maand)}</span>
-            <b>{m.aantal}</b>
-            {m.aantal === 0 && <small className="stil">geen training</small>}
-            {m.uitgevallen > 0 && <small>{m.uitgevallen} uitgevallen</small>}
-          </div>
+          <MaandKalender
+            key={m.maand}
+            maand={m}
+            vandaag={vandaag}
+            lesvrijOp={lesvrijOp}
+            gekozen={gekozen?.id ?? null}
+            kies={wijzigen ? setGekozen : undefined}
+          />
         ))}
       </div>
 
-      <h3 className="aca-tussenkop">Lesvrije periodes</h3>
+      {gekozen && (
+        <LesPaneel
+          key={gekozen.id}
+          les={gekozen}
+          sluit={() => setGekozen(null)}
+          bewaar={async (body) => {
+            const melding = await actie(`/api/academies/${a.code}/lessen/${gekozen.id}`, "PUT", body);
+            if (!melding) setGekozen(null);
+          }}
+        />
+      )}
+
+      <div className="aca-blokkop aca-tussenkop">
+        <h3>Lesvrije periodes</h3>
+        {wijzigen && <NieuweLesvrij code={a.code} vandaag={vandaag} actie={actie} />}
+      </div>
       {data.lesvrij.length ? (
-        <ul className="aca-vrij">
-          {data.lesvrij.map((p) => (
-            <li key={p.id}>
-              <span>
-                <b>{p.omschrijving}</b> {kort(p.van)} t/m {kort(p.tot)}
-                <span className={`badge ${p.academie_code ? "" : "wacht"}`}>
-                  {p.academie_code ? "deze academie" : "alle academies"}
-                </span>
-              </span>
-              {wijzigen && p.tot >= vandaag && (
-                <button className="knop klein-knop" onClick={() => actie(`/api/lesvrij/${p.id}`, "DELETE")}>
-                  Verwijderen
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="tabel-houder">
+          <table className="tabel">
+            <thead>
+              <tr>
+                <th>Omschrijving</th>
+                <th>Periode</th>
+                <th>Geldt voor</th>
+                {wijzigen && <th />}
+              </tr>
+            </thead>
+            <tbody>
+              {data.lesvrij.map((p) => (
+                <tr key={p.id}>
+                  <td className="sterk">{p.omschrijving}</td>
+                  <td>{kort(p.van)} t/m {kort(p.tot)}</td>
+                  <td>{p.academie_code ? a.naam : "Alle academies"}</td>
+                  {wijzigen && (
+                    <td className="getal">
+                      {p.tot >= vandaag && (
+                        <button className="knop klein-knop" onClick={() => actie(`/api/lesvrij/${p.id}`, "DELETE")}>
+                          Verwijderen
+                        </button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="stil klein">Nog geen lesvrije periodes.</p>
       )}
-      {wijzigen && <NieuweLesvrij code={a.code} vandaag={vandaag} actie={actie} />}
     </div>
+  );
+}
+
+function MaandKalender({
+  maand: m,
+  vandaag,
+  lesvrijOp,
+  gekozen,
+  kies,
+}: {
+  maand: Maand;
+  vandaag: string;
+  lesvrijOp: (iso: string) => Lesvrij | undefined;
+  gekozen: number | null;
+  kies?: (les: LesItem) => void;
+}) {
+  const [jaar, mnd] = m.maand.split("-").map(Number);
+  const eerste = (new Date(jaar, mnd - 1, 1).getDay() + 6) % 7; // maandag = 0
+  const dagen = new Date(jaar, mnd, 0).getDate();
+  const perDatum = new Map(m.lessen.map((l) => [l.datum, l]));
+
+  return (
+    <div className={`kal-maand ${m.factureren ? "" : "zomer"}`}>
+      <div className="kal-titel">
+        <b>{maandTitel(m.maand)}</b>
+        <span>
+          {!m.factureren ? "zomerstop" : trainingen(m.aantal)}
+          {m.uitgevallen > 0 && <em> · {m.uitgevallen} vervallen</em>}
+        </span>
+      </div>
+      <div className="kal-rooster">
+        {DAGKOP.map((d) => (
+          <span key={d} className="kal-kop">{d}</span>
+        ))}
+        {Array.from({ length: eerste }, (_, i) => (
+          <span key={`l${i}`} />
+        ))}
+        {Array.from({ length: dagen }, (_, i) => {
+          const iso = `${m.maand}-${String(i + 1).padStart(2, "0")}`;
+          const les = perDatum.get(iso);
+          const vrij = lesvrijOp(iso);
+          const kl = ["kal-dag"];
+          if (les) kl.push(les.status === "uitgevallen" ? "kal-uit" : "kal-training");
+          else if (vrij) kl.push("kal-vrij");
+          if (iso < vandaag) kl.push("kal-geweest");
+          if (iso === vandaag) kl.push("kal-vandaag");
+          if (les && les.id === gekozen) kl.push("kal-gekozen");
+          const titel = les
+            ? les.status === "uitgevallen"
+              ? `Gaat niet door: ${les.reden ?? ""}`
+              : "Training"
+            : vrij
+              ? vrij.omschrijving
+              : undefined;
+          return les && kies ? (
+            <button key={iso} type="button" className={kl.join(" ")} title={titel} onClick={() => kies(les)}>
+              {i + 1}
+            </button>
+          ) : (
+            <span key={iso} className={kl.join(" ")} title={titel}>
+              {i + 1}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function LesPaneel({
+  les,
+  sluit,
+  bewaar,
+}: {
+  les: LesItem;
+  sluit: () => void;
+  bewaar: (body: { uitgevallen: boolean; reden?: string }) => Promise<void>;
+}) {
+  const [reden, setReden] = useState("");
+  const vervallen = les.status === "uitgevallen";
+  const ref = React.useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, []);
+  return (
+    <form
+      ref={ref}
+      className={`kal-paneel ${vervallen ? "uit" : ""}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        bewaar(vervallen ? { uitgevallen: false } : { uitgevallen: true, reden });
+      }}
+    >
+      <div className="kal-paneel-kop">
+        <div>
+          <b>{lang(les.datum).replace(/^./, (c) => c.toUpperCase())}</b>
+          <span className="stil">
+            {vervallen ? `Gaat niet door: ${les.reden ?? ""}` : "Training gaat door"}
+          </span>
+        </div>
+        <button type="button" className="knop klein-knop" onClick={sluit} aria-label="Sluiten">
+          Sluiten
+        </button>
+      </div>
+      {vervallen ? (
+        <div className="aca-acties">
+          <button className="knop goed">Training gaat toch door</button>
+        </div>
+      ) : (
+        <div className="kal-paneel-invoer">
+          <input
+            required
+            maxLength={500}
+            placeholder="Reden, bijv. veld afgekeurd"
+            value={reden}
+            onChange={(e) => setReden(e.target.value)}
+            aria-label="Reden"
+            autoFocus
+            onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest" })}
+          />
+          <button className="knop gevaar">Training laat niet doorgaan</button>
+        </div>
+      )}
+      <p className="stil klein">
+        Een training die niet doorgaat, telt niet mee voor de incasso van die maand. Is die maand al betaald, dan volgt
+        de verrekening in GRO-121.
+      </p>
+    </form>
   );
 }
 
@@ -540,11 +716,9 @@ function NieuweLesvrij({ code, vandaag, actie }: { code: string; vandaag: string
 
   if (!open)
     return (
-      <div className="aca-acties">
-        <button className="knop" onClick={() => setOpen(true)}>
-          Lesvrije periode toevoegen
-        </button>
-      </div>
+      <button className="knop" onClick={() => setOpen(true)}>
+        Lesvrije periode toevoegen
+      </button>
     );
 
   const toevoegen = async (e: FormEvent) => {
@@ -557,7 +731,7 @@ function NieuweLesvrij({ code, vandaag, actie }: { code: string; vandaag: string
   };
 
   return (
-    <form className="aca-nieuw" onSubmit={toevoegen}>
+    <form className="aca-nieuw kal-nieuw" onSubmit={toevoegen}>
       <div className="aca-velden">
         <label className="breed">
           Omschrijving
