@@ -70,6 +70,17 @@ $met_uitval['uitgevallen'] = array( 'KA' => array( '16-12-2026' => 'x' ) );
 gelijk( null, grovia_abo_sync_controleer( $met_uitval ), 'uitgevallen met ongeldige datum: weigeren' );
 gelijk( array(), grovia_abo_sync_controleer( $goed )['uitgevallen'], 'uitgevallen mag ontbreken' );
 
+// Pauzes (GRO-112).
+gelijk( array(), grovia_abo_sync_controleer( $goed )['pauzes'], 'pauzes mogen ontbreken' );
+$met_pauze           = $goed;
+$pauze               = array( 'id' => 3, 'woo_abonnement_id' => 1835, 'van' => '2026-12-21', 'tot' => '2027-01-17', 'status' => 'goedgekeurd', 'toelichting' => null );
+$met_pauze['pauzes'] = array( $pauze );
+gelijk( array( $pauze ), grovia_abo_sync_controleer( $met_pauze )['pauzes'], 'pauze overgenomen' );
+$met_pauze['pauzes'] = array( array( 'status' => 'onbekend' ) + $pauze );
+gelijk( null, grovia_abo_sync_controleer( $met_pauze ), 'pauze met onbekende status: weigeren' );
+$met_pauze['pauzes'] = array( array( 'tot' => '17-01-2027' ) + $pauze );
+gelijk( null, grovia_abo_sync_controleer( $met_pauze ), 'pauze met ongeldige datum: weigeren' );
+
 // Seizoen loopt bijna af.
 gelijk( array( 'KA' ), grovia_abo_lessen_tot_kort( array( 'KA' => array( '2027-07-01' ), 'SU' => array( '2027-09-06' ) ), '2027-08-01' ), 'laatste les voor de grens' );
 gelijk( array(), grovia_abo_lessen_tot_kort( array( 'KA' => array( '2027-09-01' ) ), '2027-08-01' ), 'genoeg lessen' );

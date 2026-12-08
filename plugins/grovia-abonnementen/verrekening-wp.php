@@ -18,6 +18,18 @@ function grovia_abo_uitgevallen( string $academie ): array {
 	return is_array( $optie ) && isset( $optie[ $academie ] ) && is_array( $optie[ $academie ] ) ? $optie[ $academie ] : array();
 }
 
+/**
+ * Uitval voor één abonnement: de uitgevallen lessen van de academie plus de betaalde trainingen die in een (later)
+ * goedgekeurde pauze vallen, met reden "Pauze" (GRO-112). Uitval gaat voor.
+ */
+function grovia_abo_uitval_voor( $subscription, string $academie, array $gefactureerd ): array {
+	$betaald = array();
+	foreach ( $gefactureerd as $datums ) {
+		$betaald = array_merge( $betaald, (array) $datums );
+	}
+	return grovia_abo_uitgevallen( $academie ) + grovia_abo_pauze_als_uitval( $betaald, grovia_abo_pauzes_van( $subscription ) );
+}
+
 /** Gefactureerde datums van een maand op het abonnement vastleggen. */
 function grovia_abo_leg_gefactureerd_vast( $subscription, string $maand, array $datums ): void {
 	$huidig = $subscription->get_meta( '_grovia_gefactureerd' );
@@ -28,10 +40,11 @@ function grovia_abo_leg_gefactureerd_vast( $subscription, string $maand, array $
 /** Nog openstaand tegoed (datums) van een abonnement, voor de lijst. */
 function grovia_abo_open_tegoed( $subscription, string $academie ): array {
 	$gefactureerd = $subscription->get_meta( '_grovia_gefactureerd' );
+	$gefactureerd = is_array( $gefactureerd ) ? $gefactureerd : array();
 	$verrekend    = $subscription->get_meta( '_grovia_verrekend' );
 	return grovia_abo_te_verrekenen(
-		is_array( $gefactureerd ) ? $gefactureerd : array(),
-		grovia_abo_uitgevallen( $academie ),
+		$gefactureerd,
+		grovia_abo_uitval_voor( $subscription, $academie, $gefactureerd ),
 		is_array( $verrekend ) ? $verrekend : array(),
 		'9999-12'
 	);
@@ -42,11 +55,11 @@ function grovia_abo_open_tegoed( $subscription, string $academie ): array {
  * Wordt aangeroepen vanuit de verlenging in grovia-abonnementen.php (per abonnementsregel).
  */
 function grovia_abo_verreken_bij_verlenging( $order, $subscription, array $abo, string $maand, int $aantal, array $lessen ): void {
-	$uitgevallen  = grovia_abo_uitgevallen( $abo['academie'] );
 	$gefactureerd = $subscription->get_meta( '_grovia_gefactureerd' );
 	$verrekend    = $subscription->get_meta( '_grovia_verrekend' );
 	$gefactureerd = is_array( $gefactureerd ) ? $gefactureerd : array();
 	$verrekend    = is_array( $verrekend ) ? $verrekend : array();
+	$uitgevallen  = grovia_abo_uitval_voor( $subscription, $abo['academie'], $gefactureerd );
 
 	$korting = grovia_abo_korting_deze_maand( grovia_abo_te_verrekenen( $gefactureerd, $uitgevallen, $verrekend, $maand ), $aantal );
 	if ( $korting ) {
@@ -143,7 +156,7 @@ function grovia_abo_tegoed_pagina(): void {
 				esc_html( (string) $item->get_meta( 'Naam kind' ) ),
 				esc_html( GROVIA_ABO_ACADEMIE_NAMEN[ $abo['academie'] ] ?? $abo['academie'] ),
 				esc_html( wcs_get_subscription_status_name( $abonnement->get_status() ) ),
-				esc_html( grovia_abo_korting_tekst( $open, grovia_abo_uitgevallen( $abo['academie'] ) ) ),
+				esc_html( grovia_abo_korting_tekst( $open, grovia_abo_uitval_voor( $abonnement, $abo['academie'], (array) $abonnement->get_meta( '_grovia_gefactureerd' ) ) ) ),
 				esc_html( grovia_abo_euro( count( $open ) * $abo['prijs_cent'] ) )
 			);
 		}

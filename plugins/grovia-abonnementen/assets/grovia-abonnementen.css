@@ -65,6 +65,18 @@
 .grovia-abo .training { background: #fff; border: 1px solid var(--rand); border-radius: 12px; padding: 10px; font-size: 13px; }
 .grovia-abo .training b { color: var(--inkt); display: block; font-size: 15px; }
 
+/* Pauze en opzeggen (GRO-112). */
+.grovia-abo .training.pauze { background: #FFF4EC; border-color: #FFC9A8; color: #A63B00; }
+.grovia-abo .pauze-tekst { color: #A63B00; font-weight: 600; }
+.grovia-abo .pauze-regel { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rand); }
+.grovia-abo .pauze-regel:first-of-type { border-top: 0; }
+.grovia-abo .pauze-regel > span { display: flex; flex-direction: column; gap: 2px; }
+.grovia-abo .pauze-regel b { color: var(--inkt); }
+.grovia-abo .grovia-uitklap { border-top: 1px solid var(--rand); padding-top: 10px; margin-top: 10px; }
+.grovia-abo .grovia-uitklap summary { cursor: pointer; font-weight: 600; color: var(--inkt); padding: 4px 0; }
+.grovia-abo select.veld, .grovia-abo textarea.veld { width: 100%; background: #fff; border: 1px solid var(--rand); border-radius: 14px; color: var(--inkt); padding: 12px 14px; font: inherit; box-sizing: border-box; }
+@media (max-width: 600px) { .grovia-abo .trainingen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* Omlijsting van Mijn account (alleen op de accountpagina's; de rest van de site blijft zoals hij is). De kop van het
    thema ligt over de pagina, de titel was donker op donker en het menu een opsomming. */
 body.woocommerce-account main#content { padding-top: 130px; }

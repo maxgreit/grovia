@@ -109,3 +109,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `plugins/grovia-abonnementen/rooster.php` (startopties), `grovia-abonnementen.php`, `academiepagina.php`, `templates/abonnement.php`, `mijnaccount.php`
 **Commit:** branch `GRO-134`
 **Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, afrekenen); aanvulling op ADR-027 (startbedrag bij een latere start).
+
+## 2026-12-08 — GRO-112 — ARCHITECTURE.md
+
+**Wat:** Pauze en opzeggen: tabel `pauze` (migratie 0010), `POST /api/intern/wordpress/pauze` (WordPress-sleutel), `GET/PUT /api/pauzes`, scherm Pauzes; `pauzes` in `/api/intern/wordpress` en optie `grovia_abo_pauzes`; verlenging en verrekening zonder pauzetrainingen; opzeggen met een maand opzegtermijn (einddatum Subscriptions), intrekken; `GROVIA_PAUZE_MAIL` in `wp-config.php`. ADR-032.
+**Code:** `beheerapp/backend/app/pauzes.py`, `beheerapp/frontend/src/PauzesScherm.tsx`, `plugins/grovia-abonnementen/pauze.php`, `pauze-wp.php`, `sync.php`, `verrekening-wp.php`, `mijnaccount.php`
+**Commit:** branch `GRO-112`
+**Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, beheerapp-schermen en interne API); realisatiepagina scope 2.5.
