@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.6.0
+ * Version: 0.7.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/rooster.php';
+require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/kind.php';
 require_once __DIR__ . '/profielen.php';
 require_once __DIR__ . '/account.php';
@@ -19,6 +20,7 @@ require_once __DIR__ . '/overzicht.php';
 require_once __DIR__ . '/mijnaccount.php';
 require_once __DIR__ . '/pagina.php';
 require_once __DIR__ . '/academiepagina.php';
+require_once __DIR__ . '/koppeling.php';
 
 /*
  * Startwaarde zolang de optie grovia_abo_lessen leeg is. GRO-132 vult die optie vanuit de beheerapp (Azure SQL).
@@ -37,19 +39,26 @@ const GROVIA_ABO_TARIEVEN       = array(     // centen per training (ADR-025)
 	'SVW' => array( 'speler' => 1275, 'keeper' => 1475 ),
 );
 
-/** Lesdata: de optie als die gevuld is, anders de startwaarde voor dertien maanden vanaf de lopende maand. */
+/**
+ * Lesdata: de kopie uit de beheerapp (GRO-132), per academie aangevuld met de startwaarde voor dertien maanden vanaf
+ * de lopende maand. Zo blijft een academie die (nog) niet in de beheerapp staat gewoon werken.
+ */
 function grovia_abo_lessen(): array {
-	$optie = get_option( 'grovia_abo_lessen' );
-	if ( is_array( $optie ) && $optie ) {
-		return $optie;
-	}
-	return grovia_abo_genereer_lessen( GROVIA_ABO_TRAININGSDAGEN, GROVIA_ABO_ZOMERSTOP, GROVIA_ABO_UITVAL, wp_date( 'Y-m-d' ), 13 );
+	$standaard = grovia_abo_genereer_lessen( GROVIA_ABO_TRAININGSDAGEN, GROVIA_ABO_ZOMERSTOP, GROVIA_ABO_UITVAL, wp_date( 'Y-m-d' ), 13 );
+	$optie     = get_option( 'grovia_abo_lessen' );
+	return is_array( $optie ) ? grovia_abo_aanvullen( $optie, $standaard, false ) : $standaard;
 }
 
-/** Tarieven: de optie als die gevuld is, anders de startwaarde. */
+/** Tarieven per training (maandabonnement): de kopie uit de beheerapp, per academie en soort aangevuld met de startwaarde. */
 function grovia_abo_tarieven(): array {
 	$optie = get_option( 'grovia_abo_tarieven' );
-	return is_array( $optie ) && $optie ? $optie : GROVIA_ABO_TARIEVEN;
+	return is_array( $optie ) ? grovia_abo_aanvullen( $optie, GROVIA_ABO_TARIEVEN, true ) : GROVIA_ABO_TARIEVEN;
+}
+
+/** Jaarprijs per training (centen): uit de beheerapp, anders de vaste waarde uit ADR-025. */
+function grovia_abo_jaarprijs( string $academie, string $soort ): int {
+	$optie = get_option( 'grovia_abo_jaartarieven' );
+	return (int) ( is_array( $optie ) && isset( $optie[ $academie ][ $soort ] ) ? $optie[ $academie ][ $soort ] : GROVIA_ABO_JAARTARIEVEN[ $soort ] );
 }
 
 /** Academie, soort en prijs van een product, of null als het geen abonnementsproduct is. */

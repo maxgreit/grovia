@@ -27,6 +27,8 @@ class Instellingen(BaseSettings):
 
     # Sleutel voor machine-naar-machine-aanroepen op /api/intern/*.
     intern_sleutel: SecretStr | None = None
+    # Eigen sleutel voor WordPress (GRO-132): geldt alleen voor /api/intern/wordpress.
+    wordpress_sleutel: SecretStr | None = None
 
     # Staat de ingebouwde login van Container Apps aan? Alleen dan telt de header
     # X-MS-CLIENT-PRINCIPAL; anders kan iedereen hem zelf meesturen.

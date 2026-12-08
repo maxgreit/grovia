@@ -88,3 +88,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `beheerapp/backend/app/lessen.py`, `beheerapp/backend/app/academies.py`, `beheerapp/backend/migraties/versions/0008_lesvrij.py`, `beheerapp/frontend/src/AcademiesScherm.tsx`
 **Commit:** branch `GRO-122`
 **Voorgestelde plek:** ARCHITECTURE (beheerapp, datamodel), realisatiepagina scope 2.7; verwijs naar ADR-030.
+
+## 2026-12-08 — GRO-132 — ARCHITECTURE.md
+
+**Wat:** Koppeling beheerapp → WordPress: `GET /api/intern/wordpress` (eigen sleutel `GROVIA_WORDPRESS_SLEUTEL`), plugin haalt elk uur en voor een verlenging een kopie op (opties `grovia_abo_lessen`, `grovia_abo_tarieven`, `grovia_abo_jaartarieven`), startwaarde als vangnet; Bicep-parameter `wordpressSleutel`; `wp-config.php` met `GROVIA_BEHEER_URL` en `GROVIA_BEHEER_SLEUTEL`.
+**Code:** `beheerapp/backend/app/wordpress.py`, `plugins/grovia-abonnementen/sync.php`, `plugins/grovia-abonnementen/koppeling.php`, `beheerapp/infra/main.bicep`
+**Commit:** branch `GRO-132`
+**Voorgestelde plek:** ARCHITECTURE (integraties, secrets), aanvulling op ADR-027 (de optie wordt nu gevuld) en ADR-030.
