@@ -75,7 +75,7 @@ def _lesvrij(c, **velden):
 
 def test_trainingen_per_maand_vanaf_vandaag(c):
     maanden = _maanden(c, "KA")
-    assert list(maanden)[:3] == ["2026-12", "2027-01", "2027-02"]
+    assert list(maanden)[2:5] == ["2026-12", "2027-01", "2027-02"]  # na twee maanden terug
     assert list(maanden)[-1] == "2027-07"  # tot het einde van het seizoen
     assert maanden["2026-12"] == 4  # 9, 16, 23, 30 december
     assert maanden["2027-03"] == 5  # woensdagen in maart 2027
@@ -214,3 +214,52 @@ def test_maand_zegt_of_hij_gefactureerd_wordt(c):
     maanden = {m["maand"]: m for m in c.get("/api/academies/KA/lessen", headers=_h(LEZER)).json()["maanden"]}
     assert maanden["2027-07"]["factureren"] is False
     assert maanden["2027-03"]["factureren"] is True
+
+
+# --- terugwerkende kracht (GRO-121) -----------------------------------------------
+
+
+def test_kalender_toont_ook_twee_maanden_terug(c):
+    maanden = list(_maanden(c, "KA"))
+    assert maanden[:3] == ["2026-10", "2026-11", "2026-12"]
+
+
+def test_lesvrij_in_een_betaalde_maand_wordt_uitval(c):
+    """Lopende maand is al gefactureerd: lessen daarin vallen uit (en worden verrekend), niet verwijderd."""
+    r = _lesvrij(c, van="2026-12-14", tot="2026-12-20", omschrijving="Extra vrije week", academie_code="KA")
+    les = _les(c, "KA", "2026-12-16")
+    assert (les["status"], les["reden"]) == ("uitgevallen", "Lesvrij: Extra vrije week")
+    # In een maand die nog niet gefactureerd is, verdwijnt de les gewoon.
+    c.post("/api/lesvrij", headers=_h(BEHEERDER), json={"academie_code": "KA", "van": "2027-03-01",
+                                                         "tot": "2027-03-07", "omschrijving": "Later"})
+    with pytest.raises(AssertionError):
+        _les(c, "KA", "2027-03-03")
+    # Periode weg: de les van 16 december gaat weer door.
+    c.delete(f"/api/lesvrij/{r.json()['id']}", headers=_h(BEHEERDER))
+    assert _les(c, "KA", "2026-12-16")["status"] == "gepland"
+
+
+def test_lesvrij_met_terugwerkende_kracht(c, engine, monkeypatch):
+    """Een les die al geweest is (vorige maand), wordt bij een lesvrije periode achteraf ook uitgevallen."""
+    monkeypatch.setattr(academies, "vandaag", lambda: date(2027, 1, 20))
+    c.put("/api/academies/KA", headers=_h(BEHEERDER),
+          json={"trainingsdag": 3, "trainingstijd": "18:00", "locatie": None, "actief": True})
+    _lesvrij(c, van="2026-12-09", tot="2026-12-09", omschrijving="Veld dicht", academie_code="KA")
+    les = _les(c, "KA", "2026-12-09")
+    assert (les["status"], les["reden"]) == ("uitgevallen", "Lesvrij: Veld dicht")
+
+
+def test_uitval_met_terugwerkende_kracht(c, monkeypatch):
+    monkeypatch.setattr(academies, "vandaag", lambda: date(2027, 1, 20))
+    les = _les(c, "KA", "2026-12-16")  # vorige maand, al geweest
+    r = c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(BEHEERDER),
+              json={"uitgevallen": True, "reden": "Onweer"})
+    assert r.status_code == 200
+    assert _les(c, "KA", "2026-12-16")["status"] == "uitgevallen"
+
+
+def test_lesvrij_les_niet_los_terugzetten(c):
+    _lesvrij(c, van="2026-12-14", tot="2026-12-20", omschrijving="Extra vrije week", academie_code="KA")
+    les = _les(c, "KA", "2026-12-16")
+    r = c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(BEHEERDER), json={"uitgevallen": False})
+    assert r.status_code == 409

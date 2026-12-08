@@ -95,3 +95,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `beheerapp/backend/app/wordpress.py`, `plugins/grovia-abonnementen/sync.php`, `plugins/grovia-abonnementen/koppeling.php`, `beheerapp/infra/main.bicep`
 **Commit:** branch `GRO-132`
 **Voorgestelde plek:** ARCHITECTURE (integraties, secrets), aanvulling op ADR-027 (de optie wordt nu gevuld) en ADR-030.
+
+## 2026-12-08 — GRO-121 — ARCHITECTURE.md
+
+**Wat:** Verrekening bij uitval in de plugin (meta `_grovia_gefactureerd`, `_grovia_verrekend`, `_grovia_korting_datums`; pagina "Tegoed uit uitval"), uitgevallen lessen in `/api/intern/wordpress`, `les.lesvrij_id` (migratie 0009), kalender twee maanden terug. ADR-031.
+**Code:** `plugins/grovia-abonnementen/verrekening.php`, `verrekening-wp.php`, `beheerapp/backend/app/lessen.py`, `beheerapp/backend/app/wordpress.py`
+**Commit:** branch `GRO-121`
+**Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, beheerapp-koppeling); realisatiepagina scope 2.6.

@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-031: Verrekening bij uitval in de plugin, per abonnement bijgehouden
+**Datum:** 2026-12-08
+**Status:** Geaccepteerd (V1–V3 Max, 8 december)
+
+**Context:** Scope 2.6: valt een les uit door de club of het weer, dan krijgt de ouder die één keer terug op de eerstvolgende incasso, ook na de zomer. Met de prijs per training (ADR-027) telt uitval vóór de incasso al niet mee; het gaat om uitval in een maand die al betaald is. De beheerapp kent de abonnementen nog niet (GRO-120/127).
+
+**Beslissing:** De plugin houdt per abonnement bij welke lesdatums gefactureerd zijn (`_grovia_gefactureerd`) en welke al verrekend zijn (`_grovia_verrekend`). Bij een verlenging gaan de gefactureerde datums die inmiddels uitgevallen zijn (uit de kopie van de beheerapp, met reden) als negatieve regel van de order, hoogstens zoveel als de maand trainingen heeft; de rest schuift door. Een lesvrije periode in een al gefactureerde maand zet de lessen op uitgevallen (`les.lesvrij_id`, migratie 0009) zodat ze ook verrekend worden, ook achteraf. Zonder volgende incasso: geen vergoeding, wel op de lijst "Tegoed uit uitval".
+
+**Alternatieven:** *Verrekening in de beheerapp* — die kent de abonnementen en betalingen nog niet. *Korting op basis van tijdstip van uitval* — vraagt een tijdstempel per les en per incasso; vastleggen wat gefactureerd is, is eenvoudiger en robuust bij het opnieuw opbouwen van een order.
+
+**Gevolgen:** Een geannuleerde verlengingsorder geeft zijn korting terug. Een les die door een lesvrije periode uitvalt, kan niet los worden teruggezet (eerst de periode aanpassen).
+
 ## ADR-030: Lessenkalender in de beheerapp; zomerstop en vakantie als lesvrije periode
 **Datum:** 2026-12-08
 **Status:** Geaccepteerd (agent, GRO-122; zomerstopmaanden te bevestigen)

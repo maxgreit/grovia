@@ -303,6 +303,8 @@ class Les(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="gepland")
     reden_uitval: Mapped[str | None] = mapped_column(String(500))
     periode_id: Mapped[int] = mapped_column(ForeignKey("periode.id"), nullable=False, index=True)
+    # Uitgevallen door een lesvrije periode in een al gefactureerde maand (GRO-121); weg met de periode.
+    lesvrij_id: Mapped[int | None] = mapped_column(ForeignKey("lesvrij.id"), index=True)
 
 
 class LesvrijePeriode(Base):

@@ -81,3 +81,14 @@ def test_tarieven_van_vandaag_per_soort_en_vorm(c):
     assert data["jaartarieven"]["KA"] == {"speler": 1150}
     assert "SU" not in data["tarieven"]  # nog geen tarief: WordPress houdt daar zijn startwaarde
     assert data["gemaakt_op"].startswith("20")
+
+
+def test_uitgevallen_lessen_met_reden(c):
+    h = principal_header(BEHEERDER)
+    les = next(les for m in c.get("/api/academies/KA/lessen", headers=h).json()["maanden"]
+               for les in m["lessen"] if les["datum"] == "2026-12-16")
+    c.put(f"/api/academies/KA/lessen/{les['id']}", headers=h,
+          json={"uitgevallen": True, "reden": "Veld afgekeurd"})
+    data = _haal(c).json()
+    assert data["uitgevallen"]["KA"] == {"2026-12-16": "Veld afgekeurd"}
+    assert "2026-12-16" not in data["lessen"]["KA"]

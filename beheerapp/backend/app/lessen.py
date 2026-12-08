@@ -39,13 +39,34 @@ def lesvrij_voor(sessie: Session, academie_code: str) -> list[LesvrijePeriode]:
     ))
 
 
+def _lesvrij_als_uitval(
+    sessie: Session, academie: Academie, vrij: list[LesvrijePeriode], vandaag: date
+) -> None:
+    """Lessen in een al gefactureerde maand (t/m de lopende) die in een lesvrije periode vallen, vallen uit in
+    plaats van te verdwijnen, ook met terugwerkende kracht: zo worden ze verrekend (GRO-121)."""
+    if not vrij:
+        return
+    volgende = _maand_einde(vandaag) + timedelta(days=1)
+    for les in sessie.scalars(
+        select(Les).where(
+            Les.academie_code == academie.code, Les.datum < volgende, Les.status != "uitgevallen"
+        )
+    ):
+        periode = next((p for p in vrij if p.van <= les.datum <= p.tot), None)
+        if periode is not None:
+            les.status, les.lesvrij_id = "uitgevallen", periode.id
+            les.reden_uitval = f"Lesvrij: {periode.omschrijving}"[:500]
+
+
 def werk_lessen_bij(sessie: Session, academie: Academie, vandaag: date) -> dict:
     """Zet de geplande lessen vanaf vandaag gelijk aan trainingsdag en lesvrije periodes. Idempotent."""
     eerste = vandaag.replace(day=1)
     periodes = {p.maand: p for p in sessie.scalars(select(Periode).where(Periode.maand >= eerste))}
+    perioden_vrij = lesvrij_voor(sessie, academie.code)
+    _lesvrij_als_uitval(sessie, academie, perioden_vrij, vandaag)
     gewenst: set[date] = set()
     if periodes and academie.actief and academie.trainingsdag:
-        vrij = [(p.van, p.tot) for p in lesvrij_voor(sessie, academie.code)]
+        vrij = [(p.van, p.tot) for p in perioden_vrij]
         tot = _maand_einde(max(periodes))
         datums = lesdatums(academie.trainingsdag, vandaag, tot, vrij)
         # Een maand die niet gefactureerd wordt (zomerstop in `periode`), heeft ook geen trainingen.
@@ -67,12 +88,13 @@ def werk_lessen_bij(sessie: Session, academie: Academie, vandaag: date) -> dict:
 
 
 def maanden(sessie: Session, academie_code: str, vandaag: date) -> list[dict]:
-    """Per maand vanaf de lopende maand t/m het laatste seizoen: trainingen en uitgevallen trainingen."""
-    periodes = list(sessie.scalars(
-        select(Periode).where(Periode.maand >= vandaag.replace(day=1)).order_by(Periode.maand)
-    ))
-    # De hele maand telt (ook de lopende): de incasso van een maand is het aantal trainingen in die maand.
-    eerste = vandaag.replace(day=1)
+    """Per maand van twee maanden terug t/m het laatste seizoen: trainingen en uitgevallen trainingen.
+
+    De afgelopen maanden staan erin zodat uitval met terugwerkende kracht vastgelegd kan worden (GRO-121).
+    """
+    eerste = (vandaag.replace(day=1) - timedelta(days=1)).replace(day=1)
+    eerste = (eerste - timedelta(days=1)).replace(day=1)
+    periodes = list(sessie.scalars(select(Periode).where(Periode.maand >= eerste).order_by(Periode.maand)))
     lessen = list(sessie.scalars(select(Les).where(Les.academie_code == academie_code, Les.datum >= eerste)))
     uit = []
     for p in periodes:

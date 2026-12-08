@@ -95,6 +95,15 @@ De plugin haalt de lessen (die doorgaan: zonder lesvrije periodes, zomerstop en 
 - **Wanneer:** elk uur (WP-cron), en vlak voor een verlenging als de kopie ouder is dan 6 uur (hoogstens één poging per 15 minuten). Knop "Nu synchroniseren" in WooCommerce → Instellingen → Abonnementen, met de stand.
 - **Vangnet:** een leeg of onvolledig antwoord wordt geweigerd; de laatste goede kopie blijft staan. Een academie zonder lessen of tarief in de beheerapp krijgt de startwaarde uit de plugin. Melding in wp-admin als de kopie ouder is dan 2 dagen of als de lessen van een academie binnen 60 dagen aflopen (volgend seizoen: `python -m app.beheer startdata 2728` in de beheerapp).
 
+## Verrekening bij uitval (GRO-121)
+
+Valt een training uit (in de beheerapp: "Training laat niet doorgaan" of een lesvrije periode), dan:
+
+- **vóór de incasso van zijn maand:** telt hij gewoon niet mee (de kopie bevat alleen lessen die doorgaan);
+- **na de incasso:** gaat hij één keer van de eerstvolgende incasso met trainingen af, als regel "Korting: 1 training uitgevallen (wo 16 dec: Veld afgekeurd)". Nooit meer korting dan de trainingen van die maand; de rest schuift door (bijv. over de zomerstop heen). Ook met terugwerkende kracht.
+
+Op het abonnement: `_grovia_gefactureerd` (maand → lesdatums, bij startbedrag en elke verlenging) en `_grovia_verrekend` (datums met korting). Op de verlengingsorder: `_grovia_korting_datums`; wordt die order geannuleerd, dan staat de korting weer open. Abonnementen zonder volgende incasso (opgezegd, verlopen, gepauzeerd) met open tegoed staan onder WooCommerce → **Tegoed uit uitval**; dat tegoed wordt niet vergoed (besluit 8 december), een gepauzeerd abonnement krijgt het bij de volgende incasso.
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.
@@ -115,3 +124,5 @@ De plugin haalt de lessen (die doorgaan: zonder lesvrije periodes, zomerstop en 
 - **Jaarprijs** staat vast in `GROVIA_ABO_JAARTARIEVEN`, niet in de optie `grovia_abo_tarieven`.
 - **Trainingstijd:** de pagina noemt de trainingsdag (uit de lesdata), niet de tijd; die staat niet in de lesdata. Komt mee met GRO-132.
 - **Startdatum kiezen** ("zo snel mogelijk" of "per de 1e") uit de mock-up zit er nog niet in: GRO-134.
+- **Verlenging niet betaald:** de maand telt als gefactureerd zodra de verlengingsorder er is. Valt daarna een les van die maand uit, dan komt er korting, ook als die order nooit betaald wordt (zeldzaam; mislukte incasso's worden opnieuw geprobeerd).
+- **Uitval achteraf:** in de kalender van de beheerapp tot twee maanden terug.

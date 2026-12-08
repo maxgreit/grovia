@@ -58,6 +58,7 @@ function grovia_abo_synchroniseer(): ?string {
 	update_option( 'grovia_abo_lessen', $kopie['lessen'], false );
 	update_option( 'grovia_abo_tarieven', $kopie['tarieven'], false );
 	update_option( 'grovia_abo_jaartarieven', $kopie['jaartarieven'], false );
+	update_option( 'grovia_abo_uitgevallen', $kopie['uitgevallen'], false );
 	$status['gelukt'] = $status['poging'];
 	$status['fout']   = null;
 	update_option( 'grovia_abo_sync', $status, false );

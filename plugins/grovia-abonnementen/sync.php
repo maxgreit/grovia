@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Het antwoord van /api/intern/wordpress controleren. Klopt er iets niet, dan null: de oude kopie blijft dan staan.
  *
- * @return array{lessen:array,tarieven:array,jaartarieven:array}|null
+ * @return array{lessen:array,tarieven:array,jaartarieven:array,uitgevallen:array}|null
  */
 function grovia_abo_sync_controleer( $data ): ?array {
 	if ( ! is_array( $data ) || ! isset( $data['lessen'], $data['tarieven'] ) || ! is_array( $data['lessen'] ) || ! is_array( $data['tarieven'] ) ) {
@@ -53,6 +53,20 @@ function grovia_abo_sync_controleer( $data ): ?array {
 				}
 				$uit[ $sleutel ][ $academie ][ $soort ] = $cent;
 			}
+		}
+	}
+	// Uitgevallen lessen met reden (GRO-121): academie => datum => reden. Mag ontbreken.
+	$uit['uitgevallen'] = array();
+	foreach ( (array) ( $data['uitgevallen'] ?? array() ) as $academie => $per_datum ) {
+		if ( ! is_string( $academie ) || ! preg_match( $code, $academie ) || ! is_array( $per_datum ) ) {
+			return null;
+		}
+		foreach ( $per_datum as $datum => $reden ) {
+			$d = is_string( $datum ) ? DateTimeImmutable::createFromFormat( '!Y-m-d', $datum ) : false;
+			if ( ! $d || $d->format( 'Y-m-d' ) !== $datum || ! is_string( $reden ) ) {
+				return null;
+			}
+			$uit['uitgevallen'][ $academie ][ $datum ] = substr( $reden, 0, 500 );
 		}
 	}
 	return $uit;
