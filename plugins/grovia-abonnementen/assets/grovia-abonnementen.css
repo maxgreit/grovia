@@ -44,7 +44,53 @@
 .grovia-abo input.veld { width: 100%; background: #fff; border: 1px solid var(--rand); border-radius: 14px; color: var(--inkt); padding: 12px 14px; font: inherit; box-sizing: border-box; }
 .grovia-abo .melding { display: flex; gap: 10px; background: #FFF4EC; border: 1px solid #FFC9A8; border-radius: 14px; padding: 12px 14px; font-size: 14px; }
 .grovia-abo-kind select { width: 100%; }
+.grovia-abo-prijs { display: grid; gap: 4px; margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: rgba(255,92,0,.12); border: 1px solid rgba(255,92,0,.4); color: #fff; font-family: "Figtree", system-ui, sans-serif; }
+.grovia-abo-prijs b { font-size: 18px; }
+.grovia-abo-prijs span { font-size: 14px; opacity: .85; }
+.grovia-abo a { color: inherit; }
+.grovia-abo .kindkop { text-decoration: none; }
+.grovia-abo .kruimel { font-size: 13px; color: var(--zacht); margin-bottom: 10px; }
+.grovia-abo .kruimel a { color: var(--zacht); }
+.grovia-abo .lijn { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--rand); font-size: 14px; }
+.grovia-abo .lijn:first-of-type { border-top: 0; }
+.grovia-abo .lijn b { color: var(--inkt); font-weight: 600; text-align: right; white-space: nowrap; }
+.grovia-abo .kopregel { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 4px; }
+.grovia-abo .incasso { background: linear-gradient(135deg, rgba(255,92,0,.16), rgba(255,92,0,.04)); border-color: rgba(255,92,0,.35); }
+.grovia-abo .groot { font-size: 34px; font-weight: 700; color: var(--inkt); line-height: 1.1; margin: 6px 0; }
+.grovia-abo .badge.let { background: #FCEFD9; border-color: #F0D3A6; color: #9A5B00; }
+.grovia-abo .badge.oranje { background: #FFE6D6; border-color: #FFC9A8; color: #A63B00; }
+.grovia-abo .melding.rustig { background: var(--vlak); border-color: var(--rand); }
+.grovia-abo .melding a { color: #B84300; }
+.grovia-abo .trainingen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.grovia-abo .training { background: #fff; border: 1px solid var(--rand); border-radius: 12px; padding: 10px; font-size: 13px; }
+.grovia-abo .training b { color: var(--inkt); display: block; font-size: 15px; }
+
+/* Omlijsting van Mijn account (alleen op de accountpagina's; de rest van de site blijft zoals hij is). De kop van het
+   thema ligt over de pagina, de titel was donker op donker en het menu een opsomming. */
+body.woocommerce-account main#content { padding-top: 130px; }
+body.woocommerce-account .page-header .entry-title { color: #fff; font-family: "Figtree", system-ui, sans-serif; font-weight: 600; font-size: 34px; margin: 0 0 18px; }
+body.woocommerce-account .woocommerce { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
+body.woocommerce-account .woocommerce::before, body.woocommerce-account .woocommerce::after { display: none; } /* clearfix van WooCommerce telt anders mee in het raster */
+body.woocommerce-account .woocommerce > .woocommerce-MyAccount-navigation { grid-column: 1; }
+body.woocommerce-account .woocommerce > .woocommerce-MyAccount-content { grid-column: 2; }
+body.woocommerce-account .woocommerce-MyAccount-navigation { float: none; width: auto; font-family: "Figtree", system-ui, sans-serif; }
+body.woocommerce-account .woocommerce-MyAccount-navigation ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; position: sticky; top: 16px; }
+body.woocommerce-account .woocommerce-MyAccount-navigation li { margin: 0; }
+body.woocommerce-account .woocommerce-MyAccount-navigation a { display: block; padding: 11px 14px; border-radius: 12px; color: rgba(255,255,255,.75); text-decoration: none; font-weight: 600; }
+body.woocommerce-account .woocommerce-MyAccount-navigation a:hover { background: rgba(255,255,255,.08); color: #fff; }
+body.woocommerce-account .woocommerce-MyAccount-navigation li.is-active a { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 3px 0 0 #FF5C00; }
+body.woocommerce-account .woocommerce-MyAccount-content { float: none; width: auto; min-width: 0; background: #F5F4EE; color: #2E3120; border-radius: 20px; padding: 24px; font-family: "Figtree", system-ui, sans-serif; }
+body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background: none; padding: 0; border-radius: 0; }
 @media (max-width: 860px) {
 	.grovia-abo { padding: 16px; }
 	.grovia-abo .rij, .grovia-abo .rij-3 { grid-template-columns: 1fr; }
+	.grovia-abo .trainingen { grid-template-columns: repeat(2, 1fr); }
+	.grovia-abo .groot { font-size: 28px; }
+	body.woocommerce-account main#content { padding-top: 120px; }
+	body.woocommerce-account .woocommerce { grid-template-columns: minmax(0, 1fr); }
+	body.woocommerce-account .woocommerce > .woocommerce-MyAccount-navigation, body.woocommerce-account .woocommerce > .woocommerce-MyAccount-content { grid-column: 1; }
+	body.woocommerce-account .woocommerce-MyAccount-navigation ul { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+	body.woocommerce-account .woocommerce-MyAccount-navigation a { padding: 8px 12px; border: 1px solid rgba(255,255,255,.2); font-size: 14px; }
+	body.woocommerce-account .woocommerce-MyAccount-navigation li.is-active a { box-shadow: none; border-color: #FF5C00; }
+	body.woocommerce-account .woocommerce-MyAccount-content { padding: 16px; }
 }
