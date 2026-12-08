@@ -139,7 +139,7 @@ function grovia_abo_tegoed_pagina(): void {
 				'<tr><td><a href="%s">#%d</a></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
 				esc_url( $abonnement->get_edit_order_url() ),
 				(int) $abonnement->get_id(),
-				esc_html( (string) $item->get_meta( 'Kind' ) ),
+				esc_html( (string) $item->get_meta( 'Naam kind' ) ),
 				esc_html( GROVIA_ABO_ACADEMIE_NAMEN[ $abo['academie'] ] ?? $abo['academie'] ),
 				esc_html( wcs_get_subscription_status_name( $abonnement->get_status() ) ),
 				esc_html( grovia_abo_korting_tekst( $open, grovia_abo_uitgevallen( $abo['academie'] ) ) ),
