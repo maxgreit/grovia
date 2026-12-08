@@ -46,3 +46,21 @@ def test_schema_klopt_met_modellen(url):
         verschillen = compare_metadata(MigrationContext.configure(verbinding), Base.metadata)
     assert verschillen == []
     command.downgrade(_config(url), "base")
+
+
+def test_downgrade_0007_met_maand_en_jaar_op_dezelfde_datum(url):
+    """Terugdraaien mag niet vastlopen op de oude unieke sleutel (alleen maandtarieven blijven)."""
+    from sqlalchemy import text
+
+    config = _config(url)
+    command.upgrade(config, "head")
+    with create_engine(url).begin() as v:
+        v.execute(text("INSERT INTO academie (code, naam, actief) VALUES ('KA', 'Kolping', 1)"))
+        for vorm in ("maand", "jaar"):
+            v.execute(text("INSERT INTO tarief (academie_code, soort, vorm, bedrag_cent, afdracht_cent, "
+                           "geldig_vanaf) VALUES ('KA', 'speler', :vorm, 1275, 150, '2026-12-01')"),
+                      {"vorm": vorm})
+    command.downgrade(config, "0006")
+    with create_engine(url).connect() as v:
+        assert v.execute(text("SELECT COUNT(*) FROM tarief")).scalar() == 1
+    command.downgrade(config, "base")

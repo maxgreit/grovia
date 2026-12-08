@@ -22,6 +22,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Vóór 0007 bestond alleen het maandtarief; jaar- en losse tarieven passen niet in de oude sleutel.
+    op.execute("DELETE FROM tarief WHERE vorm <> 'maand'")
     with op.batch_alter_table("tarief") as tabel:
         tabel.drop_constraint("ck_tarief_vorm", type_="check")
         tabel.drop_constraint("uq_tarief_ingang", type_="unique")

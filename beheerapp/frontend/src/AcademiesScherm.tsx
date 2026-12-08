@@ -35,6 +35,11 @@ const VORMEN: Record<Tarief["vorm"], string> = {
 };
 const EURO = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" });
 const euro = (cent: number) => EURO.format(cent / 100);
+const morgen = (iso: string) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
 const datum = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" });
 
@@ -255,7 +260,8 @@ function NieuwTarief({ code, vandaag, actie }: { code: string; vandaag: string; 
   const [vorm, setVorm] = useState<Tarief["vorm"]>("maand");
   const [bedrag, setBedrag] = useState("");
   const [afdracht, setAfdracht] = useState("");
-  const [vanaf, setVanaf] = useState(vandaag);
+  // Standaard morgen: een tarief dat vandaag ingaat is meteen definitief (niet meer te verwijderen).
+  const [vanaf, setVanaf] = useState(() => morgen(vandaag));
 
   const toevoegen = async (e: FormEvent) => {
     e.preventDefault();

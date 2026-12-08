@@ -51,8 +51,9 @@ class AcademieIn(BaseModel):
 class TariefIn(BaseModel):
     soort: Literal["speler", "keeper"]
     vorm: Literal["maand", "jaar", "los"] = "maand"
-    bedrag: Bedrag  # euro's per training, opgeslagen in centen
-    afdracht: Bedrag  # euro's per training aan de club
+    # Euro's per training, opgeslagen in centen; hoogstens € 1.000 (houdt het ook ruim binnen INT).
+    bedrag: Annotated[Bedrag, Field(le=100_000)]
+    afdracht: Annotated[Bedrag, Field(le=100_000)]
     geldig_vanaf: date
 
 

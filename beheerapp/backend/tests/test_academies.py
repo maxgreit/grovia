@@ -140,3 +140,23 @@ def test_ingegaan_tarief_niet_verwijderen_toekomstig_wel(c):
 def test_tarief_van_andere_academie_niet_verwijderen(c):
     tid = _tarief(c, code="KA", geldig_vanaf="2027-01-01").json()["id"]
     assert c.delete(f"/api/academies/SU/tarieven/{tid}", headers=_h(BEHEERDER)).status_code == 404
+
+
+def test_te_groot_bedrag_geweigerd(c):
+    assert _tarief(c, bedrag="1000,01").status_code == 422
+    assert _tarief(c, bedrag="1000,00").status_code == 201
+
+
+def test_geldig_op_per_vorm(engine):
+    zet_startdata(engine, "2627")
+    with Session(engine) as s:
+        s.add_all([
+            Tarief(academie_code="KA", soort="speler", vorm="maand", bedrag_cent=1275, afdracht_cent=150,
+                   geldig_vanaf=date(2026, 9, 1)),
+            Tarief(academie_code="KA", soort="speler", vorm="jaar", bedrag_cent=1150, afdracht_cent=150,
+                   geldig_vanaf=date(2026, 9, 1)),
+        ])
+        s.commit()
+        assert Tarief.geldig_op(s, "KA", "speler", VANDAAG).bedrag_cent == 1275
+        assert Tarief.geldig_op(s, "KA", "speler", VANDAAG, vorm="jaar").bedrag_cent == 1150
+        assert Tarief.geldig_op(s, "KA", "speler", VANDAAG, vorm="los") is None
