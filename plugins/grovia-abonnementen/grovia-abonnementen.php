@@ -369,6 +369,12 @@ add_action(
 	3
 );
 
+/* Interne velden niet tonen in het beheerscherm van orders en abonnementen. */
+add_filter(
+	'woocommerce_hidden_order_itemmeta',
+	fn( $verborgen ) => array_merge( (array) $verborgen, array( '_grovia_kind_id', '_grovia_start_keuze', '_grovia_start' ) )
+);
+
 /* Bij precies één kind ook op de bestelling, zodat de bestaande keten (Sheet, Ixly) werkt zoals nu. */
 add_action(
 	'woocommerce_checkout_create_order',
