@@ -79,8 +79,13 @@ def maanden(sessie: Session, academie_code: str, vandaag: date) -> list[dict]:
         in_maand = sorted((les for les in lessen if les.periode_id == p.id), key=lambda les: les.datum)
         uit.append({
             "maand": p.maand.strftime("%Y-%m"),
+            "factureren": p.factureren,
             "aantal": sum(les.status != "uitgevallen" for les in in_maand),
             "uitgevallen": sum(les.status == "uitgevallen" for les in in_maand),
-            "datums": [les.datum.isoformat() for les in in_maand if les.status != "uitgevallen"],
+            "lessen": [
+                {"id": les.id, "datum": les.datum.isoformat(), "status": les.status,
+                 "reden": les.reden_uitval}
+                for les in in_maand
+            ],
         })
     return uit

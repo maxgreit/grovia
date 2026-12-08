@@ -159,3 +159,58 @@ def test_lesvrij_met_lege_academie_is_alle_academies(c):
     assert _lesvrij(c, academie_code="").status_code == 201
     assert c.get("/api/lesvrij", headers=_h(LEZER)).json()[0]["academie_code"] is None
     assert _maanden(c, "SU")["2026-12"] == 1
+
+
+# --- uitval (een les laat niet door) ---------------------------------------------
+
+
+def _les(c, code, datum):
+    data = c.get(f"/api/academies/{code}/lessen", headers=_h(LEZER)).json()
+    for m in data["maanden"]:
+        for les in m["lessen"]:
+            if les["datum"] == datum:
+                return les
+    raise AssertionError(f"geen les op {datum}")
+
+
+def test_les_laten_vervallen_met_reden(c):
+    les = _les(c, "KA", "2027-02-03")
+    r = c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(BEHEERDER),
+              json={"uitgevallen": True, "reden": "Veld afgekeurd"})
+    assert r.status_code == 200, r.text
+    assert _les(c, "KA", "2027-02-03")["status"] == "uitgevallen"
+    assert _les(c, "KA", "2027-02-03")["reden"] == "Veld afgekeurd"
+    feb = next(m for m in c.get("/api/academies/KA/lessen", headers=_h(LEZER)).json()["maanden"]
+               if m["maand"] == "2027-02")
+    assert (feb["aantal"], feb["uitgevallen"]) == (3, 1)
+
+
+def test_uitval_terugdraaien(c):
+    les = _les(c, "KA", "2027-02-03")
+    c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(BEHEERDER),
+          json={"uitgevallen": True, "reden": "x"})
+    r = c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(BEHEERDER), json={"uitgevallen": False})
+    assert r.status_code == 200
+    assert _les(c, "KA", "2027-02-03")["status"] == "gepland"
+    assert _les(c, "KA", "2027-02-03")["reden"] is None
+
+
+def test_uitval_vraagt_een_reden(c):
+    les = _les(c, "KA", "2027-02-03")
+    for reden in (None, "  "):
+        r = c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(BEHEERDER),
+                  json={"uitgevallen": True, "reden": reden})
+        assert r.status_code == 422
+
+
+def test_uitval_rechten_en_andere_academie(c):
+    les = _les(c, "KA", "2027-02-03")
+    body = {"uitgevallen": True, "reden": "x"}
+    assert c.put(f"/api/academies/KA/lessen/{les['id']}", headers=_h(LEZER), json=body).status_code == 403
+    assert c.put(f"/api/academies/SU/lessen/{les['id']}", headers=_h(BEHEERDER), json=body).status_code == 404
+
+
+def test_maand_zegt_of_hij_gefactureerd_wordt(c):
+    maanden = {m["maand"]: m for m in c.get("/api/academies/KA/lessen", headers=_h(LEZER)).json()["maanden"]}
+    assert maanden["2027-07"]["factureren"] is False
+    assert maanden["2027-03"]["factureren"] is True

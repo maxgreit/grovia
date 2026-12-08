@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from .beveiliging import huidige_gebruiker, vereis_rol
 from .database import haal_sessie
 from .lessen import lesvrij_voor, maanden, werk_lessen_bij
-from .modellen import TARIEFSOORTEN, TARIEFVORMEN, Academie, Gebruiker, LesvrijePeriode, Tarief
+from .modellen import TARIEFSOORTEN, TARIEFVORMEN, Academie, Gebruiker, Les, LesvrijePeriode, Tarief
 from .project import Bedrag
 
 _AMSTERDAM = ZoneInfo("Europe/Amsterdam")
@@ -59,6 +59,22 @@ class LesvrijIn(BaseModel):
     def _volgorde(self) -> "LesvrijIn":
         if self.tot < self.van:
             raise ValueError("de einddatum ligt voor de begindatum")
+        return self
+
+
+Reden = Annotated[Annotated[str, StringConstraints(max_length=500)] | None, BeforeValidator(_leeg_is_none)]
+
+
+class UitvalIn(BaseModel):
+    """Een les laat niet door (uitgevallen = True, met reden) of toch wel (False)."""
+
+    uitgevallen: bool
+    reden: Reden = None
+
+    @model_validator(mode="after")
+    def _reden_nodig(self) -> "UitvalIn":
+        if self.uitgevallen and not self.reden:
+            raise ValueError("geef een reden op")
         return self
 
 
@@ -182,6 +198,17 @@ def maak_academies_router() -> APIRouter:
         s.delete(tarief)
         s.commit()
         return {"verwijderd": tarief_id}
+
+    @router.put("/{code}/lessen/{les_id}", dependencies=beheerder)
+    def uitval(code: str, les_id: int, invoer: UitvalIn, s: Session = Depends(haal_sessie)) -> dict:
+        """Uitval vastleggen of terugdraaien. Verrekenen van een al betaalde maand is GRO-121."""
+        les = s.get(Les, les_id)
+        if les is None or les.academie_code != code:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "les bestaat niet")
+        les.status = "uitgevallen" if invoer.uitgevallen else "gepland"
+        les.reden_uitval = invoer.reden if invoer.uitgevallen else None
+        s.commit()
+        return {"id": les.id, "status": les.status, "reden": les.reden_uitval}
 
     @router.get("/{code}/lessen")
     def lessen(code: str, s: Session = Depends(haal_sessie),
