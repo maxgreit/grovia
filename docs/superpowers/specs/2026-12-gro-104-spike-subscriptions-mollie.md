@@ -86,3 +86,31 @@ add_filter( 'wcs_renewal_order_created', function ( $renewal_order, $subscriptio
 - Abonnement #1803 en orders #1804 en #1805: geannuleerd. Geen geplande acties meer.
 - De mu-plugin is verwijderd.
 - Op live en in het Mollie-liveprofiel is niets gewijzigd. In het Mollie-dashboard is alleen de weergave op *Testmodus* gezet.
+
+## Herhaaltest
+
+**Datum:** 2026-12-08 · **Ticket:** GRO-131 · **Omgeving:** test.grovia.nl, Mollie-testmodus van org Grovia (profiel `pfl_MRk5AqDvwz`)
+
+**Voorwerk**
+- Test.grovia.nl had de Mollie-testsleutel van een ander Mollie-account (meegekomen met de kopie van productie). Daardoor zag test SEPA-incasso niet, ook niet nadat het in org Grovia aanstond. Max heeft de testsleutel van org Grovia ingevuld. Productie gebruikt de live-sleutel van org Grovia; daar staan iDEAL en SEPA-incasso live aan.
+- Na *Vernieuw Mollie betaalmethoden*: actief zijn iDEAL en SEPA-incasso.
+
+**Verloop** (product: *Abonnement speler – Schagen United Academie*, plugin grovia-abonnementen 0.9.0 in plaats van testproduct #1802 en de mu-plugin)
+
+| Stap | Order | Mollie | Methode | Bedrag |
+|---|---|---|---|---|
+| Checkout met abonnement: alleen iDEAL aangeboden | #1838 | `tr_wCfDSGUuZJbMEsZVw4eaJ`, betaald | iDEAL | € 38,25 (naar rato december) |
+| Mandaat aangemaakt door die betaling | — | `mdt_FKfxMrQtiG` op IBAN (SEPA-incasso), bevestigd door de iDEAL-betaling | — | — |
+| Abonnement | #1839 | klant `cst_u6G99DuBMK` | — | volgende betaling 1 januari 2027 |
+| Verlenging geforceerd (Geplande acties) | #1840 | `tr_ofypUoXJJPgw2ejE45eaJ`, betaald, incassodatum 9 december | SEPA-incasso (`mollie_wc_gateway_directdebit`) | € 38,25 |
+
+- Ordernotitie op #1840: "Grovia: 3 training(en) in 2026-12 bij SU × € 12,75 = € 38,25." Het bedrag dat Mollie afschrijft is gelijk aan het totaal van de verlengingsorder.
+- Tot de testbetaling is bevestigd staat de verlengingsorder op *In de wacht*; daarna *In behandeling*. Het abonnement blijft actief.
+- De verlenging is in december geforceerd en rekent daarom de trainingen van december. Op 1 januari rekent hij die van januari.
+- Kleine bijzonderheid: de Mollie-plugin zet op #1840 ook de notitie "Betaling via iDEAL | Wero", omdat het mandaat via iDEAL is ontstaan. In Mollie is de betaling een SEPA-incasso.
+
+**Conclusie:** eerste betaling met iDEAL, verlengingen automatisch met SEPA-incasso, met het bedrag uit de verlengingsorder. Vraag 1 is daarmee positief beantwoord.
+
+**Opgeruimd:** abonnement #1839 geannuleerd, geen geplande acties meer. Er is geen mu-plugin gebruikt. Orders #1838 en #1840 blijven als testsporen staan.
+
+**Niet getest:** de pauzekorting op een echte verlenging (testabonnement #1837, verwacht € 12,75 op 1 januari). Een geforceerde verlenging in december rekent met december en zegt daar niets over.
