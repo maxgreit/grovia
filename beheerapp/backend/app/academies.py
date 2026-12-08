@@ -50,7 +50,7 @@ class AcademieIn(BaseModel):
 
 
 class LesvrijIn(BaseModel):
-    academie_code: str | None = None  # leeg = alle academies
+    academie_code: Annotated[str | None, BeforeValidator(_leeg_is_none)] = None  # leeg = alle academies
     van: date
     tot: date  # tot en met
     omschrijving: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -186,7 +186,9 @@ def maak_academies_router() -> APIRouter:
     @router.get("/{code}/lessen")
     def lessen(code: str, s: Session = Depends(haal_sessie),
                _gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> dict:
-        _haal(s, code)
+        # Eerst bijwerken (idempotent): na een uitrol of een nieuw seizoen staan de lessen er dan meteen.
+        werk_lessen_bij(s, _haal(s, code), vandaag())
+        s.commit()
         return {
             "maanden": maanden(s, code, vandaag()),
             "lesvrij": [_lesvrij(p) for p in lesvrij_voor(s, code)],

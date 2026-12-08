@@ -67,11 +67,13 @@ def werk_lessen_bij(sessie: Session, academie: Academie, vandaag: date) -> dict:
 
 
 def maanden(sessie: Session, academie_code: str, vandaag: date) -> list[dict]:
-    """Per maand van vandaag t/m het laatste seizoen: geplande en uitgevallen trainingen."""
+    """Per maand vanaf de lopende maand t/m het laatste seizoen: trainingen en uitgevallen trainingen."""
     periodes = list(sessie.scalars(
         select(Periode).where(Periode.maand >= vandaag.replace(day=1)).order_by(Periode.maand)
     ))
-    lessen = list(sessie.scalars(select(Les).where(Les.academie_code == academie_code, Les.datum >= vandaag)))
+    # De hele maand telt (ook de lopende): de incasso van een maand is het aantal trainingen in die maand.
+    eerste = vandaag.replace(day=1)
+    lessen = list(sessie.scalars(select(Les).where(Les.academie_code == academie_code, Les.datum >= eerste)))
     uit = []
     for p in periodes:
         in_maand = sorted((les for les in lessen if les.periode_id == p.id), key=lambda les: les.datum)

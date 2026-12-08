@@ -144,3 +144,18 @@ def test_lesvrij_validatie(c):
     assert _lesvrij(c, van="2027-01-03", tot="2026-12-19").status_code == 422  # tot voor van
     assert _lesvrij(c, academie_code="XX").status_code == 404
     assert _lesvrij(c, omschrijving=" ").status_code == 422
+
+
+def test_lessen_staan_er_ook_zonder_opslaan(c, engine):
+    """Na een uitrol: academies met een trainingsdag maar zonder lessen krijgen ze bij het openen."""
+    with Session(engine) as s:
+        for les in s.scalars(select(Les)):
+            s.delete(les)
+        s.commit()
+    assert _maanden(c, "KA")["2027-03"] == 5
+
+
+def test_lesvrij_met_lege_academie_is_alle_academies(c):
+    assert _lesvrij(c, academie_code="").status_code == 201
+    assert c.get("/api/lesvrij", headers=_h(LEZER)).json()[0]["academie_code"] is None
+    assert _maanden(c, "SU")["2026-12"] == 1

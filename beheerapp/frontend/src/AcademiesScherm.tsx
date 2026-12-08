@@ -471,11 +471,17 @@ const kort = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("nl
 
 function Lessen({ academie: a, wijzigen, vandaag, actie }: { academie: Academie; wijzigen: boolean; vandaag: string; actie: Actie }) {
   const [data, setData] = useState<{ maanden: Maand[]; lesvrij: Lesvrij[] } | null>(null);
+  const [fout, setFout] = useState(false);
   useEffect(() => {
     fetch(`/api/academies/${a.code}/lessen`, { credentials: "same-origin" })
-      .then(async (r) => (r.ok ? setData(await r.json()) : setData(null)))
-      .catch(() => setData(null));
+      .then(async (r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        setData(await r.json());
+        setFout(false);
+      })
+      .catch(() => setFout(true));
   }, [a]); // a is na elke wijziging een nieuw object: dan opnieuw laden
+  if (fout) return <div className="melding">Kon de trainingen niet laden.</div>;
   if (!data) return null;
   const totaal = data.maanden.reduce((som, m) => som + m.aantal, 0);
 
