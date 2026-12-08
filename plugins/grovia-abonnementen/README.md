@@ -142,3 +142,4 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 - **Pauze en uitval tegelijk:** valt een betaalde training zowel in een pauze als uit, dan wordt hij één keer verrekend, met de reden van de uitval.
 - **Pauze afwijzen na goedkeuren** kan niet in de beheerapp; een goedgekeurde pauze aanpassen ook niet (nieuwe aanvraag of handmatig in de database).
 - **Opzeggen tijdens een pauze** kan; de pauze blijft gelden tot de einddatum.
+- **Pauze vlak voor een incasso:** een pauze die minder dan 6 uur voor de verlenging is goedgekeurd, staat mogelijk nog niet in de kopie; de trainingen worden dan gefactureerd en bij de volgende incasso verrekend.

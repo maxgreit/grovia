@@ -130,3 +130,13 @@ def test_lezer_mag_niet_beslissen(c):
         ).status_code
         == 403
     )
+
+
+def test_goedkeuren_niet_in_het_verleden(c):
+    pid = _aanvraag(c).json()["id"]
+    r = c.put(
+        f"/api/pauzes/{pid}",
+        headers=principal_header(BEHEERDER),
+        json={"besluit": "goedgekeurd", "van": "2026-11-02"},
+    )
+    assert r.status_code == 422

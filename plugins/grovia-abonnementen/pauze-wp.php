@@ -144,6 +144,11 @@ add_action(
 			wc_add_notice( 'Je pauzeaanvraag is verstuurd. Grovia laat je weten of hij is goedgekeurd.', 'success' );
 		} elseif ( 'opzeggen' === $actie ) {
 			$einde = grovia_abo_opzeg_einde( $vandaag );
+			if ( grovia_abo_opgezegd_per( $abonnement ) || ! $abonnement->has_status( 'active' ) ) {
+				wc_add_notice( 'Dit abonnement is al opgezegd.', 'error' );
+				wp_safe_redirect( $terug );
+				exit;
+			}
 			try {
 				$volgende = $abonnement->get_time( 'next_payment' );
 				if ( $volgende && wp_date( 'Y-m-d', $volgende ) >= $einde ) {
@@ -161,6 +166,9 @@ add_action(
 		} else {
 			try {
 				$abonnement->delete_date( 'end' );
+				if ( $abonnement->has_status( 'pending-cancel' ) ) {
+					$abonnement->update_status( 'active' );
+				}
 				$bewaard = (string) $abonnement->get_meta( '_grovia_volgende_voor_opzeg' );
 				if ( ! $abonnement->get_time( 'next_payment' ) && '' !== $bewaard && strtotime( $bewaard ) > time() ) {
 					$abonnement->update_dates( array( 'next_payment' => $bewaard ) );

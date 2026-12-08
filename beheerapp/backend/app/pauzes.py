@@ -17,6 +17,7 @@ from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import academies
 from .academies import _leeg_is_none
 from .beveiliging import huidige_gebruiker, vereis_rol, vereis_wordpress_sleutel
 from .database import haal_sessie
@@ -149,6 +150,8 @@ def maak_pauzes_router() -> APIRouter:
             raise HTTPException(status.HTTP_409_CONFLICT, "over deze aanvraag is al beslist")
         if invoer.besluit == "goedgekeurd" and (invoer.van or invoer.weken):
             van, weken = invoer.van or pauze.van, invoer.weken or pauze.weken
+            if invoer.van and invoer.van < academies.vandaag():
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "kies een begindatum vanaf vandaag")
             tot = pauze_tot(van, weken)
             if _overlapt(s, pauze.woo_abonnement_id, van, tot, behalve=pauze.id):
                 raise HTTPException(status.HTTP_409_CONFLICT, "die periode overlapt met een andere pauze")
