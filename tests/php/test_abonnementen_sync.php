@@ -62,5 +62,9 @@ gelijk( true, grovia_abo_sync_verouderd( null, 1000, 3600 ), 'nooit gesynchronis
 gelijk( false, grovia_abo_sync_verouderd( 1000, 2000, 3600 ), 'binnen de grens: actueel' );
 gelijk( true, grovia_abo_sync_verouderd( 1000, 5000, 3600 ), 'over de grens: verouderd' );
 
+// Seizoen loopt bijna af.
+gelijk( array( 'KA' ), grovia_abo_lessen_tot_kort( array( 'KA' => array( '2027-07-01' ), 'SU' => array( '2027-09-06' ) ), '2027-08-01' ), 'laatste les voor de grens' );
+gelijk( array(), grovia_abo_lessen_tot_kort( array( 'KA' => array( '2027-09-01' ) ), '2027-08-01' ), 'genoeg lessen' );
+
 echo $fouten ? "\n{$fouten} fout(en)\n" : "\nalles groen\n";
 exit( $fouten ? 1 : 0 );

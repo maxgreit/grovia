@@ -86,6 +86,15 @@ Op test: producten #1806–#1811.
 - **Per jaar:** toont € 460 (speler) of € 540 (keeper), 40 trainingen × € 11,50 / € 13,50, met "kun je binnenkort afsluiten". Er is nog geen jaarproduct; het formulier is dan verborgen.
 - Andere producten houden het sjabloon van het thema.
 
+## Koppeling met de beheerapp (GRO-132)
+
+De plugin haalt de lessen (die doorgaan: zonder lesvrije periodes, zomerstop en vervallen lessen) en de tarieven van vandaag op uit `GET /api/intern/wordpress` van de beheerapp en bewaart een kopie in de opties `grovia_abo_lessen`, `grovia_abo_tarieven` en `grovia_abo_jaartarieven`. De incasso rekent met die kopie.
+
+- **Instellen** in `wp-config.php` (de sleutel is de eigen WordPress-sleutel, in Azure `GROVIA_WORDPRESS_SLEUTEL`):
+  `define( 'GROVIA_BEHEER_URL', 'https://intern.grovia.nl' );` en `define( 'GROVIA_BEHEER_SLEUTEL', '…' );`
+- **Wanneer:** elk uur (WP-cron), en vlak voor een verlenging als de kopie ouder is dan 6 uur (hoogstens één poging per 15 minuten). Knop "Nu synchroniseren" in WooCommerce → Instellingen → Abonnementen, met de stand.
+- **Vangnet:** een leeg of onvolledig antwoord wordt geweigerd; de laatste goede kopie blijft staan. Een academie zonder lessen of tarief in de beheerapp krijgt de startwaarde uit de plugin. Melding in wp-admin als de kopie ouder is dan 2 dagen of als de lessen van een academie binnen 60 dagen aflopen (volgend seizoen: `python -m app.beheer startdata 2728` in de beheerapp).
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.

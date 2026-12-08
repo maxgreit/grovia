@@ -79,7 +79,11 @@ add_action(
 add_action(
 	'woocommerce_scheduled_subscription_payment',
 	function () {
-		if ( grovia_abo_koppeling_aan() && grovia_abo_sync_verouderd( grovia_abo_sync_status()['gelukt'], time(), GROVIA_ABO_SYNC_VOOR_VERLENGING ) ) {
+		$status = grovia_abo_sync_status();
+		// Niet bij elke verlenging opnieuw proberen als de beheerapp net onbereikbaar bleek (dan elke keer 20 s wachten).
+		if ( grovia_abo_koppeling_aan()
+			&& grovia_abo_sync_verouderd( $status['gelukt'], time(), GROVIA_ABO_SYNC_VOOR_VERLENGING )
+			&& grovia_abo_sync_verouderd( $status['poging'], time(), 15 * MINUTE_IN_SECONDS ) ) {
 			grovia_abo_synchroniseer();
 		}
 	},
@@ -119,6 +123,10 @@ function grovia_abo_sync_tekst(): string {
 	if ( $status['gelukt'] && $ontbreekt ) {
 		$tekst .= ' Startwaarde gebruikt voor: ' . implode( ', ', array_unique( $ontbreekt ) ) . ' (geen lessen of tarief in de beheerapp).';
 	}
+	$bijna_op = grovia_abo_lessen_tot_kort( (array) get_option( 'grovia_abo_lessen', array() ), wp_date( 'Y-m-d', time() + 60 * DAY_IN_SECONDS ) );
+	if ( $status['gelukt'] && $bijna_op ) {
+		$tekst .= ' Lessen lopen binnen 60 dagen af voor: ' . implode( ', ', $bijna_op ) . ' (volgend seizoen in de beheerapp zetten: startdata).';
+	}
 	return $tekst;
 }
 
@@ -157,7 +165,8 @@ add_action(
 			);
 			return;
 		}
-		if ( grovia_abo_koppeling_aan() && grovia_abo_sync_verouderd( grovia_abo_sync_status()['gelukt'], time(), GROVIA_ABO_SYNC_MELDING ) ) {
+		$bijna_op = grovia_abo_lessen_tot_kort( (array) get_option( 'grovia_abo_lessen', array() ), wp_date( 'Y-m-d', time() + 60 * DAY_IN_SECONDS ) );
+		if ( grovia_abo_koppeling_aan() && ( $bijna_op || grovia_abo_sync_verouderd( grovia_abo_sync_status()['gelukt'], time(), GROVIA_ABO_SYNC_MELDING ) ) ) {
 			printf( '<div class="notice notice-warning"><p>Grovia Abonnementen: %s</p></div>', esc_html( grovia_abo_sync_tekst() ) );
 		}
 	}

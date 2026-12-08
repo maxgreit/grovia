@@ -82,3 +82,14 @@ function grovia_abo_ontbreekt( array $kopie, array $academies ): array {
 function grovia_abo_sync_verouderd( ?int $laatst, int $nu, int $grens ): bool {
 	return null === $laatst || $nu - $laatst > $grens;
 }
+
+/** Academies waarvan de laatste les in de kopie vóór $grens (Y-m-d) ligt: het seizoen loopt bijna af. */
+function grovia_abo_lessen_tot_kort( array $lessen, string $grens ): array {
+	$uit = array();
+	foreach ( $lessen as $academie => $datums ) {
+		if ( is_array( $datums ) && $datums && max( $datums ) < $grens ) {
+			$uit[] = $academie;
+		}
+	}
+	return $uit;
+}

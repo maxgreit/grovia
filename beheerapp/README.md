@@ -150,7 +150,9 @@ Academies aanmaken of verwijderen gaat via de startdata.
 | `PUT /api/academies/{code}/lessen/{id}` | beheerder | `uitgevallen` true met `reden`, of false om terug te draaien; een vervallen les telt niet mee voor de maand (verrekenen van een betaalde maand: GRO-121) |
 | `GET /api/lesvrij` | elke rol | alle lesvrije periodes |
 | `POST /api/lesvrij` | beheerder | `academie_code` (leeg = alle), `van`, `tot` (t/m), `omschrijving` |
-| `DELETE /api/lesvrij/{id}` | beheerder | periode weg, lessen komen terug | "Vandaag" is de datum in Nederland.
+| `DELETE /api/lesvrij/{id}` | beheerder | periode weg, lessen komen terug |
+
+**WordPress (GRO-132):** `GET /api/intern/wordpress` met de eigen sleutel `GROVIA_WORDPRESS_SLEUTEL` (header `X-Grovia-Sleutel`; de sleutel van de Functions werkt hier niet, en andersom). Geeft per academie de lessen die doorgaan vanaf de 1e van de lopende maand, en het tarief van vandaag per soort voor maand en jaar. In Bicep de parameter `wordpressSleutel`: geef hem bij elke infra-uitrol mee, anders verdwijnt de sleutel en stopt de synchronisatie. "Vandaag" is de datum in Nederland.
 
 ## Projectpagina (GRO-130)
 
