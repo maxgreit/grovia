@@ -46,6 +46,17 @@ function grovia_abo_abonnement_info( $abonnement ): ?array {
 	return null;
 }
 
+/** De gekozen startdatum (Y-m-d, GRO-134), anders de startdatum van het abonnement; '' als er geen is. */
+function grovia_abo_startdatum_van( $abonnement ): string {
+	foreach ( $abonnement->get_items() as $item ) {
+		$start = (string) $item->get_meta( '_grovia_start' );
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $start ) ) {
+			return $start;
+		}
+	}
+	return $abonnement->get_time( 'start' ) ? wp_date( 'Y-m-d', $abonnement->get_time( 'start' ) ) : '';
+}
+
 /** Alles wat Mijn account van een kind laat zien. */
 function grovia_abo_kind_gegevens( int $user_id, array $kind ): array {
 	$abonnement = grovia_abo_kind_abonnement( $user_id, $kind['id'] );
@@ -223,12 +234,13 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 	// Abonnement.
 	echo '<div class="vlak"><div class="kopregel"><h2>Abonnement</h2>' . grovia_abo_badge( $g['status'] ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	if ( $sub && $info ) {
-		$start = $sub->get_time( 'start' );
+		$start  = grovia_abo_startdatum_van( $sub );
 		$regels = array(
 			'Academie' => GROVIA_ABO_ACADEMIE_NAMEN[ $info['academie'] ] ?? $info['academie'],
 			'Soort'    => ucfirst( $info['soort'] ) . ', per maand',
 			'Prijs'    => grovia_abo_prijs_tekst( $info['prijs_cent'] ),
-			'Sinds'    => $start ? grovia_abo_datum_lang( wp_date( 'Y-m-d', $start ) ) : '',
+			// Een start in de toekomst (GRO-134) heet "Start", anders "Sinds".
+			( $start > wp_date( 'Y-m-d' ) ? 'Start' : 'Sinds' ) => $start ? grovia_abo_datum_lang( $start ) : '',
 		);
 		if ( $g['volgende'] ) {
 			$regels['Volgende incasso'] = grovia_abo_datum_lang( $g['volgende'] );
@@ -260,7 +272,7 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 
 	// Trainingen van deze maand.
 	$maand      = wp_date( 'Y-m' );
-	$sinds      = $sub->get_time( 'start' ) ? wp_date( 'Y-m-d', $sub->get_time( 'start' ) ) : '';
+	$sinds      = grovia_abo_startdatum_van( $sub ); // trainingen vóór de (gekozen) start tellen niet mee
 	$trainingen = array_values( array_filter( grovia_abo_trainingen_lijst( grovia_abo_lessen(), $info['academie'], $maand, wp_date( 'Y-m-d' ) ), fn( $t ) => $t['datum'] >= $sinds ) );
 	echo '<div class="vlak" style="margin-top:12px"><h2>Trainingen in ' . esc_html( grovia_abo_maand_naam( $maand ) ) . '</h2>';
 	if ( $trainingen ) {

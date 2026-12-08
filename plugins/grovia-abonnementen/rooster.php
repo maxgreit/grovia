@@ -141,3 +141,51 @@ function grovia_abo_prijs_cent( array $tarieven, string $academie, string $soort
 function grovia_abo_bedrag( int $aantal, int $prijs_cent ): string {
 	return number_format( $aantal * $prijs_cent / 100, 2, '.', '' );
 }
+
+/* ---------- Startdatum (GRO-134): nu, of per de 1e van de volgende maand met trainingen ---------- */
+
+/** De startdatum bij een keuze: 'nu' = vandaag, 'Y-m-01' = die dag (is die al voorbij, dan vandaag). */
+function grovia_abo_startdatum( string $keuze, string $vandaag ): string {
+	if ( preg_match( '/^\d{4}-\d{2}-01$/', $keuze ) && $keuze > $vandaag ) {
+		return $keuze;
+	}
+	return $vandaag;
+}
+
+/**
+ * De keuzes voor de start: 'nu', en de 1e van de eerstvolgende maand met trainingen. Valt "nu" al in die maand (geen
+ * trainingen meer deze maand), dan alleen 'nu'.
+ *
+ * @return array<int,array{keuze:string,maand:string,aantal:int,eerste:?string}>
+ */
+function grovia_abo_startopties( array $lessen, string $academie, string $vandaag ): array {
+	$optie = function ( string $keuze ) use ( $lessen, $academie, $vandaag ): array {
+		$vanaf  = grovia_abo_startdatum( $keuze, $vandaag );
+		$start  = grovia_abo_startup( $lessen, $academie, $vanaf );
+		$eerste = null;
+		foreach ( (array) ( $lessen[ $academie ] ?? array() ) as $datum ) {
+			if ( $datum >= $vanaf && 0 === strpos( $datum, $start['maand'] ) ) {
+				$eerste = $datum;
+				break;
+			}
+		}
+		return array( 'keuze' => $keuze, 'maand' => $start['maand'], 'aantal' => $start['aantal'], 'eerste' => $eerste );
+	};
+	$nu = $optie( 'nu' );
+	if ( $nu['maand'] > substr( $vandaag, 0, 7 ) ) {
+		return array( $nu ); // geen trainingen meer deze maand: "nu" is al de volgende maand met trainingen
+	}
+	$volgende = ( new DateTimeImmutable( substr( $vandaag, 0, 7 ) . '-01' ) )->modify( '+1 month' );
+	for ( $i = 0; $i < 12; $i++ ) {
+		$maand = $volgende->modify( "+{$i} months" )->format( 'Y-m' );
+		if ( grovia_abo_trainingen( $lessen, $academie, $maand ) > 0 ) {
+			return array( $nu, $optie( $maand . '-01' ) ); // eerstvolgende maand met trainingen (zomerstop overslaan)
+		}
+	}
+	return array( $nu );
+}
+
+/** Is de keuze een van de aangeboden keuzes? */
+function grovia_abo_startkeuze_geldig( string $keuze, array $opties ): bool {
+	return in_array( $keuze, array_column( $opties, 'keuze' ), true );
+}

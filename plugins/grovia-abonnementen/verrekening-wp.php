@@ -97,9 +97,10 @@ add_action(
 			if ( null === $abo ) {
 				continue;
 			}
-			$vandaag = wp_date( 'Y-m-d' );
-			$maand   = grovia_abo_startup_vandaag( $abo )['maand'];
-			$datums  = grovia_abo_datums_in_maand( grovia_abo_lessen()[ $abo['academie'] ] ?? array(), $maand, substr( $vandaag, 0, 7 ) === $maand ? $vandaag : null );
+			$keuze  = (string) ( $item->get_meta( '_grovia_start_keuze' ) ?: 'nu' ); // GRO-134
+			$vanaf  = grovia_abo_startdatum( $keuze, wp_date( 'Y-m-d' ) );
+			$maand  = grovia_abo_startup_voor( $abo, $keuze )['maand'];
+			$datums = grovia_abo_datums_in_maand( grovia_abo_lessen()[ $abo['academie'] ] ?? array(), $maand, substr( $vanaf, 0, 7 ) === $maand ? $vanaf : null );
 			grovia_abo_leg_gefactureerd_vast( $subscription, $maand, $datums );
 			return;
 		}

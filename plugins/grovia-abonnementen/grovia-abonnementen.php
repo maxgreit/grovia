@@ -130,6 +130,22 @@ function grovia_abo_startup_vandaag( array $abo ): array {
 	return grovia_abo_startup( grovia_abo_lessen(), $abo['academie'], wp_date( 'Y-m-d' ) );
 }
 
+/** Idem bij een gekozen start (GRO-134): 'nu' of 'Y-m-01'. */
+function grovia_abo_startup_voor( array $abo, string $keuze ): array {
+	return grovia_abo_startup( grovia_abo_lessen(), $abo['academie'], grovia_abo_startdatum( $keuze, wp_date( 'Y-m-d' ) ) );
+}
+
+/** De startkeuze die bij dit product in de winkelwagen hoort (meta op het product in de regel), anders 'nu'. */
+function grovia_abo_keuze_van( $product ): string {
+	$keuze = is_object( $product ) ? (string) $product->get_meta( '_grovia_start_keuze' ) : '';
+	return '' !== $keuze ? $keuze : 'nu';
+}
+
+/** De startkeuzes voor een abonnementsproduct vandaag. */
+function grovia_abo_startopties_voor( array $abo ): array {
+	return grovia_abo_startopties( grovia_abo_lessen(), $abo['academie'], wp_date( 'Y-m-d' ) );
+}
+
 /*
  * Start-up fee: de resterende trainingen van de lopende maand (vanaf vandaag) × prijs; is er deze maand niets meer,
  * dan de trainingen van de volgende maand. Met "Charge on the next billing date" is dit de eerste betaling.
@@ -141,7 +157,7 @@ add_filter(
 		if ( null === $abo ) {
 			return $fee;
 		}
-		return grovia_abo_bedrag( grovia_abo_startup_vandaag( $abo )['aantal'], $abo['prijs_cent'] );
+		return grovia_abo_bedrag( grovia_abo_startup_voor( $abo, grovia_abo_keuze_van( $product ) )['aantal'], $abo['prijs_cent'] );
 	},
 	10,
 	2
@@ -159,7 +175,7 @@ add_filter(
 		if ( null === $abo || ! is_string( $datum ) ) {
 			return $datum;
 		}
-		return grovia_abo_volgende_betaling( $datum, grovia_abo_startup_vandaag( $abo )['maand'] ) ?? $datum;
+		return grovia_abo_volgende_betaling( $datum, grovia_abo_startup_voor( $abo, grovia_abo_keuze_van( $product ) )['maand'] ) ?? $datum;
 	},
 	20,
 	3
@@ -174,7 +190,7 @@ add_action(
 			if ( null === $abo ) {
 				continue;
 			}
-			$gedekt = grovia_abo_startup_vandaag( $abo )['maand'];
+			$gedekt = grovia_abo_startup_voor( $abo, (string) ( $item->get_meta( '_grovia_start_keuze' ) ?: 'nu' ) )['maand'];
 			$nieuw  = grovia_abo_volgende_betaling( (string) $subscription->get_date( 'next_payment' ), $gedekt );
 			if ( null !== $nieuw ) {
 				$subscription->update_dates( array( 'next_payment' => $nieuw ) );
@@ -238,6 +254,11 @@ add_filter(
 					$fout = 'Dit kind heeft al een abonnement op deze training. Kijk bij Mijn account.';
 				}
 			}
+			// GRO-134: de startkeuze moet een van de aangeboden keuzes zijn.
+			$keuze = sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_start'] ?? 'nu' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+			if ( null === $fout && ! grovia_abo_startkeuze_geldig( $keuze, grovia_abo_startopties_voor( grovia_abo_product( wc_get_product( $product_id ) ) ) ) ) {
+				$fout = 'Kies wanneer je kind start.';
+			}
 			if ( null !== $fout ) {
 				wc_add_notice( $fout, 'error' );
 				return false;
@@ -260,6 +281,7 @@ add_filter(
 		if ( null === $kind['fout'] ) {
 			$data['grovia_abo_kind'] = $kind['kind'];
 		}
+		$data['grovia_abo_start'] = sanitize_text_field( wp_unslash( $_REQUEST['grovia_abo_start'] ?? 'nu' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		return $data;
 	},
 	30,
@@ -274,11 +296,34 @@ add_filter(
 			$item_data[] = array( 'name' => 'Kind', 'value' => $regel['grovia_abo_kind']['naam'] );
 			$item_data[] = array( 'name' => 'Geboortedatum', 'value' => $regel['grovia_abo_kind']['geboortedatum'] );
 		}
+		if ( ! empty( $regel['grovia_abo_start'] ) ) {
+			$item_data[] = array( 'name' => 'Start', 'value' => grovia_abo_start_tekst( (string) $regel['grovia_abo_start'] ) );
+		}
 		return $item_data;
 	},
 	30,
 	2
 );
+
+/** "zo snel mogelijk" of "per 1 januari 2027". */
+function grovia_abo_start_tekst( string $keuze ): string {
+	return preg_match( '/^\d{4}-\d{2}-01$/', $keuze ) ? 'per 1 ' . grovia_abo_maand_naam( substr( $keuze, 0, 7 ) ) : 'zo snel mogelijk';
+}
+
+/* GRO-134: de startkeuze op het product in de regel, zodat startbedrag en eerste incasso per regel kloppen. */
+foreach ( array( 'woocommerce_add_cart_item', 'woocommerce_get_cart_item_from_session' ) as $grovia_haak ) {
+	add_filter(
+		$grovia_haak,
+		function ( $regel ) {
+			if ( ! empty( $regel['grovia_abo_start'] ) && isset( $regel['data'] ) && is_object( $regel['data'] ) ) {
+				$regel['data']->update_meta_data( '_grovia_start_keuze', (string) $regel['grovia_abo_start'] );
+			}
+			return $regel;
+		},
+		20
+	);
+}
+unset( $grovia_haak );
 
 /* Eén per regel: een tweede kind is een tweede regel. */
 add_filter(
@@ -308,6 +353,10 @@ add_action(
 	function ( $item, $regelsleutel, $regel ) {
 		if ( ! empty( $regel['grovia_abo_kind'] ) ) {
 			$item->add_meta_data( 'Naam kind', $regel['grovia_abo_kind']['naam'], true );
+			// GRO-134: de gekozen start, en de datum waarop die neerkomt.
+			$keuze = (string) ( $regel['grovia_abo_start'] ?? 'nu' );
+			$item->add_meta_data( '_grovia_start_keuze', $keuze, true );
+			$item->add_meta_data( '_grovia_start', grovia_abo_startdatum( $keuze, wp_date( 'Y-m-d' ) ), true );
 			$item->add_meta_data( 'Geboortedatum kind', $regel['grovia_abo_kind']['geboortedatum'], true );
 			// GRO-109: het kind in het profiel van de (eventueel net aangemaakte) ouder, met een vaste id op de regel.
 			$id = grovia_abo_kind_in_profiel( get_current_user_id(), $regel );
