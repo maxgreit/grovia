@@ -72,7 +72,14 @@ add_action(
 		}
 		check_admin_referer( 'grovia_abo_' . $actie, 'grovia_abo_nonce' );
 		$abonnement = function_exists( 'wcs_get_subscription' ) ? wcs_get_subscription( absint( $_POST['grovia_abonnement'] ?? 0 ) ) : null;
-		$terug      = wp_get_referer() ?: wc_get_account_endpoint_url( 'kinderen' );
+		// Terug naar de kindpagina (wp_get_referer() is leeg als het formulier op dezelfde URL staat).
+		$terug = wc_get_account_endpoint_url( 'kinderen' );
+		foreach ( $abonnement ? $abonnement->get_items() : array() as $item ) {
+			$kind_id = (string) $item->get_meta( '_grovia_kind_id' );
+			if ( '' !== $kind_id ) {
+				$terug = grovia_abo_kindpagina_url( $kind_id );
+			}
+		}
 		$info       = $abonnement ? grovia_abo_abonnement_info( $abonnement ) : null;
 		if ( ! grovia_abo_van_ouder( $abonnement ) || null === $info || ! $abonnement->has_status( array( 'active', 'pending-cancel' ) ) ) {
 			wc_add_notice( 'Dit abonnement kun je hier niet wijzigen.', 'error' );
