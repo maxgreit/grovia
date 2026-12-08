@@ -130,7 +130,7 @@ In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (staat de Azur
 
 ## Academies en tarieven (GRO-129)
 
-Scherm **Academies** (menu, voor iedereen met een rol; alleen een `beheerder` wijzigt): per academie trainingsdag, tijd, locatie en actief, en de tarieven per training met ingangsdatum. Het tarief dat vandaag geldt (per soort en vorm het laatste dat is ingegaan) staat gemarkeerd. Bedragen in euro's (`12,75`), opgeslagen in centen.
+Scherm **Academies** (menu, voor iedereen met een rol; alleen een `beheerder` wijzigt): links een tegel per academie met het clublogo (`frontend/public/logos/<code>.png`, van grovia.nl), rechts de gekozen academie met trainingsdag, tijd, locatie en actief, de tarieven van vandaag als tabel speler/keeper × vorm, en de geplande en eerdere tarieven. Het tarief dat vandaag geldt (per soort en vorm het laatste dat is ingegaan) staat gemarkeerd. Bedragen in euro's (`12,75`), opgeslagen in centen.
 
 | Endpoint | Wie | Wat |
 |---|---|---|

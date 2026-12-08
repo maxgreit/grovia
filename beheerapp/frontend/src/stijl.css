@@ -112,3 +112,59 @@ a.menu-item:hover:not(.aan) { background: rgba(255,255,255,.06); color: #fff; }
   .minicijfers { grid-template-columns: repeat(2, 1fr); }
   .kolommen, .projectkaarten { grid-template-columns: 1fr; }
 }
+
+/* Academies (GRO-129): tegels links, gekozen academie rechts */
+.aca-raster { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.aca-lijst { display: grid; gap: 8px; position: sticky; top: 16px; }
+.aca-tegel { display: flex; gap: 12px; align-items: center; text-align: left; font: inherit; color: var(--inkt); background: var(--kaart); border: 1px solid var(--lijn); border-radius: 14px; padding: 12px 14px; cursor: pointer; }
+.aca-tegel:hover { border-color: #c9c7ba; }
+.aca-tegel.aan { border-color: var(--oranje); box-shadow: 0 0 0 1px var(--oranje); background: #fffaf6; }
+.aca-tegel.uit { opacity: .6; }
+.aca-tegel-tekst { display: flex; flex-direction: column; min-width: 0; }
+.aca-tegel-tekst b { font-size: 14px; }
+.aca-tegel-tekst small { color: var(--grijs); font-size: 12px; }
+.aca-tegel-prijs { color: var(--inkt) !important; font-weight: 600; margin-top: 2px; }
+.aca-logo { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #f6f5ef; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: var(--grijs); overflow: hidden; }
+.aca-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.aca-logo.groot { width: 64px; height: 64px; border-radius: 16px; }
+.aca-detail { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 16px; padding: 20px 22px; display: grid; gap: 22px; }
+.aca-kop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.aca-kop h2 { font-size: 20px; }
+.aca-kop .badge { margin: 0; }
+.aca-blok h3 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+.aca-blok > p { margin: -6px 0 10px; }
+.aca-velden { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 14px; align-items: end; }
+.aca-velden label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--grijs); }
+.aca-velden label.breed { grid-column: span 2; }
+.aca-velden input, .aca-velden select { font: inherit; font-size: 14px; color: var(--inkt); border: 1px solid var(--lijn); background: var(--kaart); border-radius: 10px; padding: 8px 10px; width: 100%; }
+.aca-velden input:focus, .aca-velden select:focus { outline: 2px solid var(--oranje); outline-offset: -1px; }
+.aca-velden label.aca-schakel { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--inkt); grid-column: 1 / -1; }
+.aca-velden label.aca-schakel input { width: auto; }
+.aca-acties { display: flex; gap: 8px; justify-content: flex-end; grid-column: 1 / -1; }
+.aca-acties .knop { padding: 7px 14px; }
+.knop:disabled { opacity: .45; cursor: default; }
+.aca-gegevens { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0; }
+.aca-gegevens dt { color: var(--grijs); }
+.aca-gegevens dd { margin: 0; font-weight: 600; }
+.aca-matrix { display: grid; grid-template-columns: 110px repeat(var(--vormen), minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.aca-matrix-kop { font-size: 12px; font-weight: 600; color: var(--grijs); padding: 0 4px; }
+.aca-matrix-soort { font-weight: 600; align-self: center; }
+.aca-matrix-cel { background: #f9f8f3; border: 1px solid var(--lijn); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+.aca-matrix-cel b { font-size: 18px; }
+.aca-matrix-cel small { color: var(--grijs); font-size: 12px; }
+.aca-matrix-cel.leeg { background: none; border-style: dashed; justify-content: center; }
+.aca-nieuw { background: #fbfaf6; border: 1px solid var(--lijn); border-radius: 14px; padding: 14px 16px; }
+.aca-nieuw .aca-velden { margin-bottom: 8px; }
+.aca-historie summary { cursor: pointer; font-weight: 600; font-size: 15px; margin-bottom: 10px; }
+@media (max-width: 900px) {
+  .aca-raster { grid-template-columns: minmax(0, 1fr); }
+  .aca-kop { grid-template-columns: auto minmax(0, 1fr); }
+  .aca-kop .badge { grid-column: 2; justify-self: start; }
+  .aca-velden { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .aca-lijst { position: static; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); overflow-x: auto; padding-bottom: 4px; }
+  .aca-detail { padding: 16px; }
+  .aca-matrix { grid-template-columns: 64px repeat(var(--vormen), minmax(0, 1fr)); gap: 6px; }
+  .aca-matrix-cel { padding: 8px; }
+  .aca-matrix-cel b { font-size: 15px; }
+  .aca-velden label.breed { grid-column: 1 / -1; }
+}
