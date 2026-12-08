@@ -216,6 +216,8 @@ function Detail({
         )}
       </div>
 
+      <Lessen academie={a} wijzigen={wijzigen} vandaag={vandaag} actie={actie} />
+
       <div className="aca-blok">
         <h3>Tarieven van vandaag</h3>
         <p className="stil klein">Prijs per training, met daaronder de afdracht aan de club per training.</p>
@@ -453,6 +455,126 @@ function NieuwTarief({ code, vandaag, actie }: { code: string; vandaag: string; 
           Annuleren
         </button>
         <button className="knop goed">Toevoegen</button>
+      </div>
+    </form>
+  );
+}
+
+// --- Lessen (GRO-122): trainingen per maand en lesvrije periodes -------------------
+
+type Maand = { maand: string; aantal: number; uitgevallen: number; datums: string[] };
+type Lesvrij = { id: number; academie_code: string | null; van: string; tot: string; omschrijving: string };
+
+const maandNaam = (ym: string) =>
+  new Date(`${ym}-15T12:00:00`).toLocaleDateString("nl-NL", { month: "short", year: "2-digit" });
+const kort = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+
+function Lessen({ academie: a, wijzigen, vandaag, actie }: { academie: Academie; wijzigen: boolean; vandaag: string; actie: Actie }) {
+  const [data, setData] = useState<{ maanden: Maand[]; lesvrij: Lesvrij[] } | null>(null);
+  useEffect(() => {
+    fetch(`/api/academies/${a.code}/lessen`, { credentials: "same-origin" })
+      .then(async (r) => (r.ok ? setData(await r.json()) : setData(null)))
+      .catch(() => setData(null));
+  }, [a]); // a is na elke wijziging een nieuw object: dan opnieuw laden
+  if (!data) return null;
+  const totaal = data.maanden.reduce((som, m) => som + m.aantal, 0);
+
+  return (
+    <div className="aca-blok">
+      <h3>Trainingen per maand</h3>
+      <p className="stil klein">
+        {a.trainingsdag && a.actief
+          ? `Vanaf vandaag ${totaal} trainingen tot het einde van het seizoen. De incasso is het aantal × de prijs.`
+          : "Geen trainingen: stel een trainingsdag in en zet de academie op actief."}
+      </p>
+      <div className="aca-maanden">
+        {data.maanden.map((m) => (
+          <div key={m.maand} className={`aca-maand ${m.aantal ? "" : "leeg"}`} title={m.datums.map(kort).join(", ")}>
+            <span>{maandNaam(m.maand)}</span>
+            <b>{m.aantal}</b>
+            {m.aantal === 0 && <small className="stil">geen training</small>}
+            {m.uitgevallen > 0 && <small>{m.uitgevallen} uitgevallen</small>}
+          </div>
+        ))}
+      </div>
+
+      <h3 className="aca-tussenkop">Lesvrije periodes</h3>
+      {data.lesvrij.length ? (
+        <ul className="aca-vrij">
+          {data.lesvrij.map((p) => (
+            <li key={p.id}>
+              <span>
+                <b>{p.omschrijving}</b> {kort(p.van)} t/m {kort(p.tot)}
+                <span className={`badge ${p.academie_code ? "" : "wacht"}`}>
+                  {p.academie_code ? "deze academie" : "alle academies"}
+                </span>
+              </span>
+              {wijzigen && p.tot >= vandaag && (
+                <button className="knop klein-knop" onClick={() => actie(`/api/lesvrij/${p.id}`, "DELETE")}>
+                  Verwijderen
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="stil klein">Nog geen lesvrije periodes.</p>
+      )}
+      {wijzigen && <NieuweLesvrij code={a.code} vandaag={vandaag} actie={actie} />}
+    </div>
+  );
+}
+
+function NieuweLesvrij({ code, vandaag, actie }: { code: string; vandaag: string; actie: Actie }) {
+  const [open, setOpen] = useState(false);
+  const [omschrijving, setOmschrijving] = useState("");
+  const [van, setVan] = useState(vandaag);
+  const [tot, setTot] = useState(vandaag);
+  const [alle, setAlle] = useState(true);
+
+  if (!open)
+    return (
+      <div className="aca-acties">
+        <button className="knop" onClick={() => setOpen(true)}>
+          Lesvrije periode toevoegen
+        </button>
+      </div>
+    );
+
+  const toevoegen = async (e: FormEvent) => {
+    e.preventDefault();
+    const melding = await actie("/api/lesvrij", "POST", { academie_code: alle ? null : code, van, tot, omschrijving });
+    if (!melding) {
+      setOmschrijving("");
+      setOpen(false);
+    }
+  };
+
+  return (
+    <form className="aca-nieuw" onSubmit={toevoegen}>
+      <div className="aca-velden">
+        <label className="breed">
+          Omschrijving
+          <input required maxLength={100} placeholder="Bijv. Kerstvakantie" value={omschrijving} onChange={(e) => setOmschrijving(e.target.value)} />
+        </label>
+        <label>
+          Van
+          <input type="date" required value={van} onChange={(e) => setVan(e.target.value)} />
+        </label>
+        <label>
+          Tot en met
+          <input type="date" required min={van} value={tot} onChange={(e) => setTot(e.target.value)} />
+        </label>
+        <label className="aca-schakel">
+          <input type="checkbox" checked={alle} onChange={(e) => setAlle(e.target.checked)} />
+          Voor alle academies (zoals een schoolvakantie)
+        </label>
+        <div className="aca-acties">
+          <button type="button" className="knop" onClick={() => setOpen(false)}>
+            Annuleren
+          </button>
+          <button className="knop goed">Toevoegen</button>
+        </div>
       </div>
     </form>
   );

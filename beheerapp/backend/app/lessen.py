@@ -2,7 +2,8 @@
 Lessenkalender per academie (GRO-122).
 
 De trainingen van een academie volgen uit de trainingsdag, min de lesvrije periodes (zomerstop,
-vakanties) voor die academie of voor alle academies. Ze staan in de tabel `les`, voor de maanden in
+vakanties) voor die academie of voor alle academies, en zonder de maanden die in `periode` niet
+gefactureerd worden (zomerstop). Ze staan in de tabel `les`, voor de maanden in
 `periode`. Bijwerken raakt alleen geplande lessen vanaf vandaag: lessen in het verleden en lessen
 die gegeven of uitgevallen zijn (GRO-121), blijven staan.
 """
@@ -47,7 +48,8 @@ def werk_lessen_bij(sessie: Session, academie: Academie, vandaag: date) -> dict:
         vrij = [(p.van, p.tot) for p in lesvrij_voor(sessie, academie.code)]
         tot = _maand_einde(max(periodes))
         datums = lesdatums(academie.trainingsdag, vandaag, tot, vrij)
-        gewenst = {d for d in datums if d.replace(day=1) in periodes}
+        # Een maand die niet gefactureerd wordt (zomerstop in `periode`), heeft ook geen trainingen.
+        gewenst = {d for d in datums if (p := periodes.get(d.replace(day=1))) is not None and p.factureren}
 
     bestaand = {
         les.datum: les

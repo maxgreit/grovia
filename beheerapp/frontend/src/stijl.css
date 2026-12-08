@@ -168,3 +168,15 @@ a.menu-item:hover:not(.aan) { background: rgba(255,255,255,.06); color: #fff; }
   .aca-matrix-cel b { font-size: 15px; }
   .aca-velden label.breed { grid-column: 1 / -1; }
 }
+.aca-maanden { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.aca-maand { background: #f9f8f3; border: 1px solid var(--lijn); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.aca-maand span { color: var(--grijs); font-size: 12px; }
+.aca-maand b { font-size: 18px; }
+.aca-maand small { color: var(--fout); font-size: 11px; }
+.aca-maand small.stil { color: var(--grijs); }
+.aca-maand.leeg { background: none; border-style: dashed; }
+.aca-maand.leeg b { color: var(--grijs); }
+.aca-tussenkop { margin-top: 18px !important; }
+.aca-vrij { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.aca-vrij li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--lijn); border-radius: 10px; padding: 8px 12px; }
+.aca-vrij .badge { margin: 0 0 0 8px; }

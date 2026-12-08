@@ -79,6 +79,7 @@ def test_trainingen_per_maand_vanaf_vandaag(c):
     assert list(maanden)[-1] == "2027-07"  # tot het einde van het seizoen
     assert maanden["2026-12"] == 4  # 9, 16, 23, 30 december
     assert maanden["2027-03"] == 5  # woensdagen in maart 2027
+    assert maanden["2027-07"] == 0  # juli: zomerstop in de startdata (niet factureren)
 
 
 def test_lesvrij_voor_alle_academies(c):
