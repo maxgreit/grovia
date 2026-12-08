@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-030: Lessenkalender in de beheerapp; zomerstop en vakantie als lesvrije periode
+**Datum:** 2026-12-08
+**Status:** Geaccepteerd (agent, GRO-122; zomerstopmaanden te bevestigen)
+
+**Context:** Scope 2.7 vroeg om bij een zomerstop of vakantie de betaaldatum van lopende abonnementen op te schuiven. Sinds de prijs per training (addendum ADR-025, ADR-027) is de incasso van een maand het aantal trainingen in die maand × de prijs; een maand zonder trainingen kost dus niets en een vakantieweek minder. Wat ontbrak, is een vaste plek waar staat op welke dagen er training is.
+
+**Beslissing:** De beheerapp houdt per academie de lessen bij in `les`, afgeleid van de trainingsdag (GRO-129) min de lesvrije periodes (tabel `lesvrij`, migratie 0008; per academie of voor alle academies) en min de maanden die in `periode` niet gefactureerd worden (zomerstop). Bijwerken is idempotent en raakt alleen geplande lessen vanaf vandaag; gegeven en uitgevallen lessen blijven (GRO-121). Het gebeurt bij het opslaan van een academie, bij een wijziging van een lesvrije periode, bij `startdata` en bij het openen van de lessen. GRO-132 stuurt de lessen naar WordPress (optie `grovia_abo_lessen`).
+
+**Alternatieven:** *Betaaldatum opschuiven in Subscriptions* (oude scope) — overbodig bij een bedrag per training en foutgevoelig bij abonnementen die midden in een stop starten. *Lessen alleen berekenen, niet opslaan* — dan kan GRO-121 er geen uitval met reden aan hangen.
+
+**Gevolgen:** De zomerstop staat in `periode.factureren` (startdata: juli en augustus), de WordPress-plugin kent tot GRO-132 alleen juli. Welke maanden het zijn, bevestigt Grovia; daarna zijn beide gelijk via GRO-132.
+
 ## ADR-029: Kindprofielen voorlopig in WordPress (user meta), met vaste id; beheerapp wordt de bron
 **Datum:** 2026-12-07
 **Status:** Geaccepteerd

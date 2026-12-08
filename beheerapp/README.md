@@ -140,7 +140,16 @@ Scherm **Academies** (menu, voor iedereen met een rol; alleen een `beheerder` wi
 | `POST /api/academies/{code}/tarieven` | beheerder | `soort`, `vorm`, `bedrag`, `afdracht` (euro's), `geldig_vanaf`; dezelfde soort, vorm en datum nog eens geeft 409 |
 | `DELETE /api/academies/{code}/tarieven/{id}` | beheerder | alleen een tarief dat nog niet is ingegaan; anders 409 |
 
-Academies aanmaken of verwijderen gaat via de startdata; zomerstop per academie is GRO-122, lessen GRO-121. "Vandaag" is de datum in Nederland.
+Academies aanmaken of verwijderen gaat via de startdata.
+
+**Lessen (GRO-122, ADR-030):** per academie de trainingen in `les`, uit de trainingsdag min de lesvrije periodes (`lesvrij`, per academie of voor alle academies) en min de maanden zonder facturatie (zomerstop in `periode`). Het scherm toont per maand het aantal trainingen. Bijwerken raakt alleen geplande lessen vanaf vandaag en gebeurt vanzelf (opslaan, lesvrije periode, `startdata`, openen).
+
+| Endpoint | Wie | Wat |
+|---|---|---|
+| `GET /api/academies/{code}/lessen` | elke rol | per maand `aantal`, `uitgevallen`, `datums`; en de lesvrije periodes die gelden |
+| `GET /api/lesvrij` | elke rol | alle lesvrije periodes |
+| `POST /api/lesvrij` | beheerder | `academie_code` (leeg = alle), `van`, `tot` (t/m), `omschrijving` |
+| `DELETE /api/lesvrij/{id}` | beheerder | periode weg, lessen komen terug | "Vandaag" is de datum in Nederland.
 
 ## Projectpagina (GRO-130)
 
