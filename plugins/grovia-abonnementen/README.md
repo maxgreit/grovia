@@ -104,6 +104,12 @@ Valt een training uit (in de beheerapp: "Training laat niet doorgaan" of een les
 
 Op het abonnement: `_grovia_gefactureerd` (maand → lesdatums, bij startbedrag en elke verlenging) en `_grovia_verrekend` (datums met korting). Op de verlengingsorder: `_grovia_korting_datums`; wordt die order geannuleerd, dan staat de korting weer open. Abonnementen zonder volgende incasso (opgezegd, verlopen, gepauzeerd) met open tegoed staan onder WooCommerce → **Tegoed uit uitval**; dat tegoed wordt niet vergoed (besluit 8 december), een gepauzeerd abonnement krijgt het bij de volgende incasso.
 
+## Startdatum kiezen (GRO-134)
+
+Op de academiepagina kiest de ouder "Zo snel mogelijk" of "Per 1 <volgende maand met trainingen>" (besluit Max, 8 december). Het startbedrag is altijd de trainingen van de startmaand (bij "per de 1e" de hele maand), nu betaald; de automatische incasso begint de 1e van de maand daarna. Na de laatste training van een maand is er maar één keuze (dan valt "zo snel mogelijk" al in de volgende maand); de zomerstop wordt overgeslagen.
+
+De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen de aangeboden keuzes), als meta op het product in de regel (`_grovia_start_keuze`, voor startbedrag en eerste incasso per regel) en op de abonnementsregel (`_grovia_start_keuze`, `_grovia_start`). Mijn account toont "Start" (in de toekomst) of "Sinds", en telt trainingen vóór de start niet mee. Zonder JavaScript is de keuze altijd "zo snel mogelijk".
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.

@@ -33,7 +33,7 @@ function grovia_abo_plan_id( WC_Product $product ): string {
 /**
  * Alles wat de pagina per soort toont: prijs, startbedrag en jaarprijs.
  *
- * @return array{id:int,plan:string,prijs_cent:int,start_maand:string,start_aantal:int,start_cent:int,jaar_prijs_cent:int,jaar_cent:int}
+ * @return array{id:int,plan:string,prijs_cent:int,start_maand:string,start_aantal:int,start_cent:int,jaar_prijs_cent:int,jaar_cent:int,starts:array}
  */
 function grovia_abo_soort_gegevens( WC_Product $product ): array {
 	$abo   = grovia_abo_product( $product );
@@ -48,6 +48,14 @@ function grovia_abo_soort_gegevens( WC_Product $product ): array {
 		'start_cent'      => $start['aantal'] * $abo['prijs_cent'],
 		'jaar_prijs_cent' => $jaarp,
 		'jaar_cent'       => grovia_abo_jaarbedrag( $jaarp ),
+		// GRO-134: nu, of per de 1e van de volgende maand met trainingen; per keuze startbedrag en eerste incasso.
+		'starts'          => array_map(
+			fn( $o ) => $o + array(
+				'cent'           => $o['aantal'] * $abo['prijs_cent'],
+				'eerste_incasso' => ( new DateTimeImmutable( $o['maand'] . '-01' ) )->modify( '+1 month' )->format( 'Y-m' ),
+			),
+			grovia_abo_startopties_voor( $abo )
+		),
 	);
 }
 

@@ -181,13 +181,29 @@ get_header();
 				</div>
 
 				<div data-alleen-periode="maand">
+					<?php $startopties = reset( $soorten )['starts']; ?>
+					<?php if ( count( $startopties ) > 1 ) : ?>
+						<div class="stapkop"><h3>Wanneer start je kind?</h3></div>
+						<div class="pillen" role="group" aria-label="Wanneer start je kind">
+							<?php foreach ( $startopties as $i => $o ) : ?>
+								<button type="button" class="pil<?php echo 0 === $i ? ' aan' : ''; ?>" data-kies-start="<?php echo esc_attr( $o['keuze'] ); ?>">
+									<span>
+										<b><?php echo esc_html( 'nu' === $o['keuze'] ? 'Zo snel mogelijk' : 'Per 1 ' . grovia_abo_maand_naam( $o['maand'] ) ); ?></b>
+										<small><?php echo esc_html( $o['eerste'] ? 'Eerste training ' . grovia_abo_datum_lang( $o['eerste'] ) : 'Nog geen trainingen gepland' ); ?></small>
+									</span>
+								</button>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
 					<div class="samenvatting">
 						<?php foreach ( $soorten as $s => $g ) : ?>
-							<div data-alleen-soort="<?php echo esc_attr( $s ); ?>">
-								<div class="lijn"><span><?php echo esc_html( 'Startbedrag ' . grovia_abo_maand_naam( $g['start_maand'] ) ); ?><span class="klein"><?php echo esc_html( sprintf( '%d %s × %s', $g['start_aantal'], 1 === $g['start_aantal'] ? 'training' : 'trainingen', $e( $g['prijs_cent'] ) ) ); ?></span></span><b><?php echo esc_html( $e( $g['start_cent'] ) ); ?></b></div>
-								<div class="lijn"><span>Daarna elke 1e van de maand<span class="klein"><?php echo esc_html( 'trainingen van die maand × ' . $e( $g['prijs_cent'] ) ); ?></span></span><b><?php echo esc_html( $e( 4 * $g['prijs_cent'] ) . ' of ' . $e( 5 * $g['prijs_cent'] ) ); ?></b></div>
-								<div class="lijn totaal"><span>Nu te betalen</span><b><?php echo esc_html( $e( $g['start_cent'] ) ); ?></b></div>
-							</div>
+							<?php foreach ( $g['starts'] as $i => $o ) : ?>
+								<div data-alleen-soort="<?php echo esc_attr( $s ); ?>" data-alleen-start="<?php echo esc_attr( $o['keuze'] ); ?>"<?php echo $i > 0 ? ' hidden' : ''; ?>>
+									<div class="lijn"><span><?php echo esc_html( 'Startbedrag ' . grovia_abo_maand_naam( $o['maand'] ) ); ?><span class="klein"><?php echo esc_html( sprintf( '%d %s × %s', $o['aantal'], 1 === $o['aantal'] ? 'training' : 'trainingen', $e( $g['prijs_cent'] ) ) ); ?></span></span><b><?php echo esc_html( $e( $o['cent'] ) ); ?></b></div>
+									<div class="lijn"><span><?php echo esc_html( 'Eerste incasso 1 ' . grovia_abo_maand_naam( $o['eerste_incasso'] ) ); ?><span class="klein"><?php echo esc_html( 'daarna elke 1e: trainingen van die maand × ' . $e( $g['prijs_cent'] ) ); ?></span></span><b><?php echo esc_html( $e( 4 * $g['prijs_cent'] ) . ' of ' . $e( 5 * $g['prijs_cent'] ) ); ?></b></div>
+									<div class="lijn totaal"><span>Nu te betalen</span><b><?php echo esc_html( $e( $o['cent'] ) ); ?></b></div>
+								</div>
+							<?php endforeach; ?>
 						<?php endforeach; ?>
 					</div>
 					<div class="bestellen">
@@ -260,6 +276,24 @@ get_header();
 			knoppen( 'data-weergave', k.dataset.weergave );
 			pagina.querySelectorAll( '[data-blok]' ).forEach( function ( b ) { b.hidden = b.dataset.blok !== k.dataset.weergave; } );
 		} );
+	} );
+
+	// GRO-134: de gekozen start gaat mee in het formulier (zonder JavaScript: "nu").
+	var startveld = null;
+	if ( formulier ) {
+		startveld = document.createElement( 'input' );
+		startveld.type = 'hidden';
+		startveld.name = 'grovia_abo_start';
+		startveld.value = 'nu';
+		formulier.appendChild( startveld );
+	}
+	function kiesStart( keuze ) {
+		if ( startveld ) { startveld.value = keuze; }
+		knoppen( 'data-kies-start', keuze );
+		pagina.querySelectorAll( '[data-alleen-start]' ).forEach( function ( b ) { b.hidden = b.dataset.alleenStart !== keuze; } );
+	}
+	pagina.querySelectorAll( '[data-kies-start]' ).forEach( function ( k ) {
+		k.addEventListener( 'click', function () { kiesStart( k.dataset.kiesStart ); } );
 	} );
 
 	kiesSoort( pagina.dataset.soort );

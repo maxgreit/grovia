@@ -102,3 +102,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `plugins/grovia-abonnementen/verrekening.php`, `verrekening-wp.php`, `beheerapp/backend/app/lessen.py`, `beheerapp/backend/app/wordpress.py`
 **Commit:** branch `GRO-121`
 **Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, beheerapp-koppeling); realisatiepagina scope 2.6.
+
+## 2026-12-08 — GRO-134 — ARCHITECTURE.md
+
+**Wat:** Startdatum kiezen op de academiepagina (nu of per de 1e van de volgende maand met trainingen); startbedrag en eerste incasso per winkelwagenregel via productmeta `_grovia_start_keuze`; abonnementsregel `_grovia_start`; Mijn account toont de start.
+**Code:** `plugins/grovia-abonnementen/rooster.php` (startopties), `grovia-abonnementen.php`, `academiepagina.php`, `templates/abonnement.php`, `mijnaccount.php`
+**Commit:** branch `GRO-134`
+**Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, afrekenen); aanvulling op ADR-027 (startbedrag bij een latere start).
