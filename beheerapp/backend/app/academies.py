@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from .beveiliging import huidige_gebruiker, vereis_rol
 from .database import haal_sessie
-from .modellen import Academie, Gebruiker, Tarief
+from .modellen import TARIEFSOORTEN, TARIEFVORMEN, Academie, Gebruiker, Tarief
 from .project import Bedrag
 
 _AMSTERDAM = ZoneInfo("Europe/Amsterdam")
@@ -56,6 +56,10 @@ class TariefIn(BaseModel):
     geldig_vanaf: date
 
 
+def _volgorde(t: Tarief) -> tuple[int, int]:
+    return TARIEFSOORTEN.index(t.soort), TARIEFVORMEN.index(t.vorm)
+
+
 def _tarieven(academie_code: str, tarieven: list[Tarief], op: date) -> list[dict]:
     """Nieuwste eerst; per soort en vorm is het laatste ingegane tarief het tarief van vandaag."""
     geldend: dict[tuple[str, str], int] = {}
@@ -73,7 +77,8 @@ def _tarieven(academie_code: str, tarieven: list[Tarief], op: date) -> list[dict
             "geldt_nu": geldend.get((t.soort, t.vorm)) == t.id,
             "ingegaan": t.geldig_vanaf <= op,
         }
-        for t in sorted(tarieven, key=lambda t: (t.geldig_vanaf, t.id), reverse=True)
+        # Nieuwste ingangsdatum eerst; binnen een datum speler voor keeper, maand, jaar, los.
+        for t in sorted(sorted(tarieven, key=_volgorde), key=lambda t: t.geldig_vanaf, reverse=True)
     ]
 
 

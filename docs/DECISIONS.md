@@ -85,6 +85,8 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 - Afdracht per club **per training**, instelbaar per club (rond € 1,50), in plaats van € 20 per cyclus.
 Gevolgen voor het model: `tarief` krijgt een abonnementsvorm (`maand`, `jaar`, `los`) en `bedrag_cent` betekent prijs per training; de afdracht wordt een eigen instelling per academie per training; `les` krijgt een soort (`training`, `testdag`). Een wisselend maandbedrag is geen standaardgedrag van Subscriptions; dat onderzoekt GRO-104.
 
+**Aanvulling (2026-12-08, GRO-129):** migratie 0007 voegt `tarief.vorm` toe (`maand`, `jaar`, `los`, standaard `maand`) en neemt de vorm op in de unieke sleutel. `bedrag_cent` en `afdracht_cent` zijn nu per training. De afdracht blijft op de tariefregel staan in plaats van een aparte instelling per academie: zo heeft ook de afdracht een ingangsdatum en historie, en kan hij per soort verschillen als dat ooit nodig is. Vult Grovia overal dezelfde afdracht in, dan is het in de praktijk één bedrag per academie; GRO-123 leest hem per tarief. `les.soort` volgt met GRO-121.
+
 **Gevolgen:** Stap 1 (migratie 0004: `ouder`, `kind`, `academie`, `tarief`, `periode`, `les`) staat; startdata via `python -m app.beheer startdata 2627`. De realisatiepagina noemt nog "per 4 weken" (doc-signal). Een tweede ouder vraagt later een koppeltabel `ouder_kind`. Abonnement, gebeurtenis, betaling en verrekening volgen na GRO-104; de koppeling van de Ixly-tabellen aan `kind` is een eigen stap.
 
 ## ADR-024: Beheerapp als één container op Azure Container Apps (FastAPI, React, Azure SQL)

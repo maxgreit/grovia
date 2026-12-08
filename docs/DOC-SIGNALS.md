@@ -60,3 +60,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Commit:** branch `GRO-109`
 **Voorgestelde plek:** GLOSSARY.
 
+
+## 2026-12-08 — GRO-129 — ARCHITECTURE.md
+
+**Wat:** Beheerapp: scherm en API "Academies" (`/api/academies`), tarief per training per soort en vorm met ingangsdatum (migratie 0007, `tarief.vorm`); alleen beheerder wijzigt.
+**Code:** `beheerapp/backend/app/academies.py`, `beheerapp/backend/migraties/versions/0007_tarief_vorm.py`, `beheerapp/frontend/src/AcademiesScherm.tsx`
+**Commit:** branch `GRO-129`
+**Voorgestelde plek:** ARCHITECTURE, beheerapp (schermen en API); verwijs naar de aanvulling op ADR-025.
