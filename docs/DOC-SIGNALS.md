@@ -116,3 +116,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `beheerapp/backend/app/pauzes.py`, `beheerapp/frontend/src/PauzesScherm.tsx`, `plugins/grovia-abonnementen/pauze.php`, `pauze-wp.php`, `sync.php`, `verrekening-wp.php`, `mijnaccount.php`
 **Commit:** branch `GRO-112`
 **Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, beheerapp-schermen en interne API); realisatiepagina scope 2.5.
+
+## 2026-12-10 — GRO-113 — ARCHITECTURE.md, README.md
+
+**Wat:** Keten herkent abonnementen (fase `AB`, naam kind per orderregel) en verlengingen (geen WA-tag, test alleen bij nieuw seizoen); router leest SVW en stuurt `AB` naar Ixly; `Woo.gs` slaat verlengingen over. Grovia Automations 2.0, router 4.1. ADR-033. README: PHP-tests draaien met `php tests/php/<bestand>.php` (o.a. `test_keten.php`, `test_tag_callback.php`).
+**Code:** `plugins/grovia-automations/grovia-keten.php`, `grovia-automations.php`, `grovia-assessment-router.php`, `google-apps-script/deelnemers/Woo.gs`
+**Commit:** branch `GRO-113`
+**Voorgestelde plek:** ARCHITECTURE (FunnelKit-keten, tagformaat met SVW en AB; inventaris FunnelKit-automations volgt na taak 5); README (sectie Tests).
