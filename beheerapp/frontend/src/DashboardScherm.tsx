@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Staafgrafiek from "./Staafgrafiek";
 
 // Dashboard met Aandacht nodig (GRO-119). De cijfers komen uit WooCommerce via de koppeling (GRO-117);
 // de statussen zijn die van WooCommerce, zodat ze naast de tellingen daar te leggen zijn.
@@ -154,109 +155,31 @@ export default function DashboardScherm() {
                 Aan het eind van elke maand, inclusief wacht op betaling. Van {maandNaam(d.per_maand[0].maand)} tot en
                 met {maandNaam(d.per_maand[d.per_maand.length - 1].maand)}.
               </p>
-              <Staafgrafiek reeks={d.per_maand} />
+              <Staafgrafiek
+                naam="Actief"
+                reeks={d.per_maand.map((m) => ({
+                  sleutel: m.maand,
+                  label: maandNaam(m.maand, true),
+                  titel: maandNaam(m.maand),
+                  waarde: m.actief,
+                  regels: [`${m.nieuw} nieuw · ${m.gestopt} gestopt`],
+                }))}
+                toon={(v) => `${v} actief`}
+                asLabel={String}
+                kolommen={[
+                  { kop: "Nieuw", waarde: (s) => String(d.per_maand.find((m) => m.maand === s.sleutel)?.nieuw ?? "") },
+                  {
+                    kop: "Gestopt",
+                    waarde: (s) => String(d.per_maand.find((m) => m.maand === s.sleutel)?.gestopt ?? ""),
+                  },
+                ]}
+              />
             </div>
             <Aandacht a={d.aandacht} />
           </div>
         </>
       )}
     </>
-  );
-}
-
-// Een ronde stap (1, 2, 5, 10, 20, ...) voor ongeveer drie hulplijnen.
-function rondeStap(max: number): number {
-  const ruw = Math.max(1, max / 3);
-  const macht = Math.pow(10, Math.floor(Math.log10(ruw)));
-  return ([1, 2, 5, 10].find((f) => f * macht >= ruw) ?? 10) * macht;
-}
-
-function Staafgrafiek({ reeks }: { reeks: Maand[] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const [tabel, setTabel] = useState(false);
-  const max = Math.max(1, ...reeks.map((m) => m.actief));
-  const stap = rondeStap(max);
-  const top = stap * Math.ceil(max / stap);
-  const B = 560, H = 200, links = 34, onder = 22, boven = 8;
-  const breedte = (B - links) / reeks.length;
-  const y = (v: number) => boven + (H - boven - onder) * (1 - v / top);
-  if (tabel)
-    return (
-      <>
-        <table className="tabel dash-tabel">
-          <thead>
-            <tr>
-              <th>Maand</th>
-              <th className="getal">Actief</th>
-              <th className="getal">Nieuw</th>
-              <th className="getal">Gestopt</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reeks.map((m) => (
-              <tr key={m.maand}>
-                <td>{maandNaam(m.maand)}</td>
-                <td className="getal">{m.actief}</td>
-                <td className="getal">{m.nieuw}</td>
-                <td className="getal">{m.gestopt}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <button className="knop dash-wissel" onClick={() => setTabel(false)}>
-          Toon grafiek
-        </button>
-      </>
-    );
-  const h = hover !== null ? reeks[hover] : null;
-  return (
-    <div className="dash-grafiek">
-      <svg viewBox={`0 0 ${B} ${H}`} role="img" aria-label="Actieve abonnementen per maand">
-        {Array.from({ length: Math.round(top / stap) + 1 }, (_, i) => i * stap).map((v) => (
-          <g key={v}>
-            <line x1={links} x2={B} y1={y(v)} y2={y(v)} className="dash-lijn" />
-            <text x={links - 6} y={y(v) + 4} textAnchor="end" className="dash-as">
-              {v}
-            </text>
-          </g>
-        ))}
-        {reeks.map((m, i) => {
-          const x = links + i * breedte + breedte * 0.2;
-          const w = breedte * 0.6;
-          const hoog = Math.max(0, H - onder - y(m.actief));
-          const r = Math.min(4, w / 2, hoog);
-          return (
-            <g key={m.maand} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-              <rect x={links + i * breedte} y={boven} width={breedte} height={H - boven} fill="transparent" />
-              {hoog > 0 && (
-                <path
-                  className={`dash-staaf ${hover === i ? "aan" : ""}`}
-                  d={`M${x},${H - onder} V${y(m.actief) + r} q0,-${r} ${r},-${r} H${x + w - r} q${r},0 ${r},${r} V${H - onder} Z`}
-                />
-              )}
-              <text x={links + i * breedte + breedte / 2} y={H - 6} textAnchor="middle" className="dash-as">
-                {maandNaam(m.maand, true)}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      {h && hover !== null && (
-        <div
-          className="dash-tip"
-          style={{ left: `${((links + (hover + 0.5) * breedte) / B) * 100}%`, top: `${(y(h.actief) / H) * 100}%` }}
-        >
-          <b>{maandNaam(h.maand)}</b>
-          <span>{h.actief} actief</span>
-          <span>
-            {h.nieuw} nieuw · {h.gestopt} gestopt
-          </span>
-        </div>
-      )}
-      <button className="knop dash-wissel" onClick={() => setTabel(true)}>
-        Toon als tabel
-      </button>
-    </div>
   );
 }
 

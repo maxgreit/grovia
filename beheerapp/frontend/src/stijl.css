@@ -262,3 +262,9 @@ a.dash-tegel:hover { border-color: #c9c7ba; }
 .dash-stip { width: 8px; height: 8px; border-radius: 50%; background: #c9c7ba; }
 .dash-stip.fout { background: var(--fout); }
 .dash-stip.wacht { background: #e07a2c; }
+.dash-as-aan { fill: var(--inkt); font-weight: 700; }
+/* Financieel (GRO-123) */
+.fin-let { background: #fff1e6; color: #8a3a00; border-radius: 12px; padding: 10px 14px; margin-top: 12px; font-size: 13px; display: grid; gap: 4px; }
+.fin-totaal td { font-weight: 700; border-top: 1px solid var(--lijn); }
+.fin-ontvangen { margin-top: 12px; }
+a.knop { text-decoration: none; display: inline-block; }

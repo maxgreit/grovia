@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AbonnementenScherm from "./AbonnementenScherm";
 import AcademiesScherm from "./AcademiesScherm";
 import DashboardScherm from "./DashboardScherm";
+import FinancieelScherm from "./FinancieelScherm";
 import IxlyScherm from "./IxlyScherm";
 import PauzesScherm from "./PauzesScherm";
 import ProjectScherm from "./ProjectScherm";
@@ -11,6 +12,7 @@ type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
 type Scherm =
   | "start"
   | "dashboard"
+  | "financieel"
   | "ixly"
   | "project"
   | "academies"
@@ -22,6 +24,7 @@ function schermUitAdres(): Scherm {
   // #abonnementen/12 opent abonnement 12 in het scherm Abonnementen (links vanaf het dashboard).
   const hash = window.location.hash.slice(1).split("/")[0];
   return hash === "dashboard" ||
+    hash === "financieel" ||
     hash === "ixly" ||
     hash === "project" ||
     hash === "academies" ||
@@ -41,7 +44,8 @@ const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
   // Abonnementen en deelnemers uit WooCommerce (GRO-120); iedereen ziet, beheerder pauzeert.
   { naam: "Abonnementen", scherm: "abonnementen" },
   // De lessen per academie (GRO-122) staan in het scherm Academies.
-  { naam: "Financieel", later: "GRO-123" },
+  // Ontvangen, verrekend en afdracht per academie per maand, met export (GRO-123); voor iedereen met een rol.
+  { naam: "Financieel", scherm: "financieel" },
   // Trainingsdag, locatie en tarieven per academie (GRO-129); iedereen ziet, beheerder wijzigt.
   { naam: "Academies", scherm: "academies" },
   // Pauzeaanvragen van ouders (GRO-112).
@@ -84,6 +88,7 @@ export default function App() {
     scherm === "ixly" && ik?.voorproef
       ? "ixly"
       : (scherm === "dashboard" ||
+          scherm === "financieel" ||
           scherm === "project" ||
           scherm === "academies" ||
           scherm === "pauzes" ||
@@ -136,6 +141,8 @@ export default function App() {
       <main className="werk">
         {toonScherm === "dashboard" ? (
           <DashboardScherm />
+        ) : toonScherm === "financieel" ? (
+          <FinancieelScherm />
         ) : toonScherm === "ixly" ? (
           <IxlyScherm />
         ) : toonScherm === "project" ? (
