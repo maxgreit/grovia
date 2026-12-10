@@ -199,6 +199,15 @@ class Kind(Base):
     """Vast profiel per kind; het id is de sleutel, de naam niet."""
 
     __tablename__ = "kind"
+    __table_args__ = (
+        Index(
+            "ux_kind_wp_uuid",
+            "wp_uuid",
+            unique=True,
+            mssql_where=text("wp_uuid IS NOT NULL"),
+            sqlite_where=text("wp_uuid IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     ouder_id: Mapped[int] = mapped_column(ForeignKey("ouder.id"), nullable=False, index=True)
@@ -216,6 +225,9 @@ class Kind(Base):
     bijgewerkt_op: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.current_timestamp()
     )
+
+    # Het id van het profiel in WordPress (user meta grovia_kinderen, ADR-029); koppeling sinds GRO-117.
+    wp_uuid: Mapped[str | None] = mapped_column(String(36))
 
     ouder: Mapped[Ouder] = relationship(back_populates="kinderen")
 
@@ -339,6 +351,8 @@ class Pauze(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     woo_abonnement_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    # Gevuld zodra het abonnement via de koppeling (GRO-117) in de beheerapp staat.
+    abonnement_id: Mapped[int | None] = mapped_column(ForeignKey("abonnement.id"), index=True)
     academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
     kind_naam: Mapped[str] = mapped_column(String(200), nullable=False)
     ouder_email: Mapped[str] = mapped_column(String(254), nullable=False)
@@ -354,6 +368,134 @@ class Pauze(Base):
     )
     besloten_op: Mapped[datetime | None] = mapped_column(DateTime)
     besloten_door: Mapped[str | None] = mapped_column(String(254))
+
+
+# --- Abonnementen en betalingen uit WooCommerce (GRO-117, ontwerp 2026-12-10). ---
+
+# Letterlijk uit WooCommerce Subscriptions (besluit V4); de app vertaalt.
+ABONNEMENTSTATUSSEN = ("pending", "active", "on-hold", "pending-cancel", "cancelled", "expired")
+ABONNEMENTVORMEN = ("maand", "jaar")
+# Wat er met een abonnement gebeurde. De koppeling leidt de eerste acht af uit statuswissels en
+# betalingen; de pauzesoorten zijn voor de beheerapp zelf (GRO-112, later).
+GEBEURTENISSOORTEN = (
+    "aangemaakt",
+    "gestart",
+    "wacht_op_betaling",
+    "hervat",
+    "opgezegd",
+    "opzegging_ingetrokken",
+    "geannuleerd",
+    "verlopen",
+    "verlengd",
+    "mislukt",
+    "gepauzeerd",
+)
+GEBEURTENISDOOR = ("ouder", "grovia", "systeem")
+# Letterlijk de WooCommerce-orderstatus van de start- of verlengingsorder.
+BETAALSTATUSSEN = (
+    "pending",
+    "processing",
+    "on-hold",
+    "completed",
+    "cancelled",
+    "refunded",
+    "failed",
+    "checkout-draft",
+)
+BETAALSOORTEN = ("start", "verlenging")
+
+
+def _in(kolom: str, waarden: tuple[str, ...]) -> str:
+    return f"{kolom} IN ({', '.join(repr(w) for w in waarden)})"
+
+
+class Abonnement(Base):
+    """Een abonnement uit WooCommerce Subscriptions; WordPress stuurt de stand (GRO-117)."""
+
+    __tablename__ = "abonnement"
+    __table_args__ = (
+        Index(
+            "ux_abonnement_woo_abonnement_id",
+            "woo_abonnement_id",
+            unique=True,
+            mssql_where=text("woo_abonnement_id IS NOT NULL"),
+            sqlite_where=text("woo_abonnement_id IS NOT NULL"),
+        ),
+        Index("ix_abonnement_kind_status", "kind_id", "status"),
+        CheckConstraint(_in("status", ABONNEMENTSTATUSSEN), name="ck_abonnement_status"),
+        CheckConstraint(_in("vorm", ABONNEMENTVORMEN), name="ck_abonnement_vorm"),
+        CheckConstraint(_in("soort", TARIEFSOORTEN), name="ck_abonnement_soort"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    woo_abonnement_id: Mapped[int | None] = mapped_column(Integer)
+    kind_id: Mapped[int] = mapped_column(ForeignKey("kind.id"), nullable=False)
+    # De betaler; blijft staan als het kind ooit bij een andere ouder komt.
+    ouder_id: Mapped[int] = mapped_column(ForeignKey("ouder.id"), nullable=False, index=True)
+    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    soort: Mapped[str] = mapped_column(String(10), nullable=False)
+    vorm: Mapped[str] = mapped_column(String(10), nullable=False, default="maand")
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    start_op: Mapped[date] = mapped_column(Date, nullable=False)
+    volgende_betaling_op: Mapped[date | None] = mapped_column(Date)
+    eind_op: Mapped[date | None] = mapped_column(Date)
+    # Laatste wijziging volgens WooCommerce: een oudere momentopname wordt overgeslagen.
+    woo_gewijzigd_op: Mapped[datetime | None] = mapped_column(DateTime)
+    aangemaakt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+    bijgewerkt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+
+    kind: Mapped[Kind] = relationship()
+    ouder: Mapped[Ouder] = relationship()
+
+
+class AbonnementGebeurtenis(Base):
+    __tablename__ = "abonnement_gebeurtenis"
+    __table_args__ = (
+        Index("ix_abonnement_gebeurtenis_moment", "abonnement_id", "moment"),
+        CheckConstraint(_in("soort", GEBEURTENISSOORTEN), name="ck_abonnement_gebeurtenis_soort"),
+        CheckConstraint(_in("door", GEBEURTENISDOOR), name="ck_abonnement_gebeurtenis_door"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    abonnement_id: Mapped[int] = mapped_column(ForeignKey("abonnement.id"), nullable=False)
+    moment: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    soort: Mapped[str] = mapped_column(String(30), nullable=False)
+    door: Mapped[str] = mapped_column(String(10), nullable=False, default="systeem")
+    van_status: Mapped[str | None] = mapped_column(String(20))
+    naar_status: Mapped[str | None] = mapped_column(String(20))
+    tot_op: Mapped[date | None] = mapped_column(Date)  # bij een pauze
+    reden: Mapped[str | None] = mapped_column(String(500))
+
+
+class Betaling(Base):
+    """De start- of verlengingsorder van een abonnement; de korting bij uitval staat erop (GRO-121)."""
+
+    __tablename__ = "betaling"
+    __table_args__ = (
+        Index(
+            "ux_betaling_woo_order_id",
+            "woo_order_id",
+            unique=True,
+            mssql_where=text("woo_order_id IS NOT NULL"),
+            sqlite_where=text("woo_order_id IS NOT NULL"),
+        ),
+        CheckConstraint(_in("status", BETAALSTATUSSEN), name="ck_betaling_status"),
+        CheckConstraint(_in("soort", BETAALSOORTEN), name="ck_betaling_soort"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    woo_order_id: Mapped[int | None] = mapped_column(Integer)
+    abonnement_id: Mapped[int] = mapped_column(ForeignKey("abonnement.id"), nullable=False, index=True)
+    soort: Mapped[str] = mapped_column(String(10), nullable=False)
+    bedrag_cent: Mapped[int] = mapped_column(Integer, nullable=False)
+    korting_cent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    besteld_op: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    betaald_op: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 # --- Project (GRO-130): voortgang, uren, meerwerk en facturen van Max' werk voor Grovia. ---

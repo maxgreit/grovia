@@ -109,16 +109,19 @@ Het script vraagt de interne sleutel, stuurt ook `naam_kind` mee (tijdelijk bij 
 
 ## Domeintabellen (GRO-127)
 
-Ontwerp en besluiten: ADR-025 en `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`. Stap 1 staat (migratie 0004); abonnement, betaling en verrekening volgen na GRO-104.
+Ontwerp en besluiten: ADR-025 en `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`. Stap 1 staat (migratie 0004); abonnement, gebeurtenis en betaling kwamen met GRO-117 (migratie 0011). Verrekening blijft in de plugin (ADR-031).
 
 | Tabel | Sleutel | Wat |
 |---|---|---|
 | `ouder` | `id`; `woo_klant_id` uniek waar gevuld | het betalende account: naam, e-mail, telefoon |
-| `kind` | `id`; FK `ouder_id` | vast profiel: naam, geboortedatum, club, team; `naam_slug` alleen voor de overgang vanuit de Sheet |
+| `kind` | `id`; FK `ouder_id`; `wp_uuid` uniek waar gevuld | vast profiel: naam, geboortedatum, club, team; `wp_uuid` is het id van het profiel in WordPress (GRO-117); `naam_slug` alleen voor de overgang vanuit de Sheet |
 | `academie` | `code` (KA, SU, SVW, MM) | naam, trainingsdag (1–7), tijd, locatie |
 | `tarief` | `id`; uniek (academie, soort, `vorm`, `geldig_vanaf`) | prijs en afdracht **per training** in centen, per speler of keeper en per vorm (`maand`, `jaar`, `los`; migratie 0007, GRO-129) |
 | `periode` | `id`; `maand` uniek | een kalendermaand van een seizoen; `factureren` nee in de zomerstop |
 | `les` | `id`; uniek (academie, datum) | gepland, gegeven of uitgevallen, met reden |
+| `abonnement` | `id`; `woo_abonnement_id` uniek waar gevuld; FK's kind, ouder, academie | stand uit Subscriptions: status letterlijk (`active`, `on-hold`, …), soort, vorm, start, volgende betaling, einde (migratie 0011, GRO-117) |
+| `abonnement_gebeurtenis` | `id`; FK `abonnement_id` | wat er wanneer gebeurde: gestart, wacht_op_betaling, hervat, opgezegd, verlengd, mislukt, … |
+| `betaling` | `id`; `woo_order_id` uniek waar gevuld | start- of verlengingsorder: bedrag en korting in centen, orderstatus letterlijk |
 
 Startdata (academies en de twaalf maanden van een seizoen, augustus t/m juli; juli en augustus zonder facturatie) zet je eenmalig per seizoen. Het commando overschrijft niets wat er al staat:
 
@@ -127,6 +130,16 @@ python -m app.beheer startdata 2627
 ```
 
 In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (staat de Azure CLI op een ander abonnement, zet dan `ABONNEMENT="greit abonnement"` ervoor) (tijdelijke firewallregel en een Entra-token, net als bij gebruikers). Tarieven vult Grovia zelf in zodra de bedragen vastliggen.
+
+## Koppeling met WooCommerce (GRO-117)
+
+Ontwerp: `docs/superpowers/specs/2026-12-10-gro-117-woocommerce-koppeling-design.md`. WordPress stuurt; de beheerapp haalt niets op via de WooCommerce-API (WAF, 403).
+
+| Route | Wie | Wat |
+|---|---|---|
+| `POST /api/intern/wordpress/abonnementen` | WordPress-sleutel | `{"abonnementen": [...]}`, hoogstens 50 per keer; per abonnement een momentopname met `ouder`, `kind` (uuid) en `betalingen`. Antwoord: aantallen `nieuw`, `bijgewerkt`, `overgeslagen` en `fouten` per abonnement |
+
+Idempotent: ouder op `woo_klant_id` (of op e-mail als die ouder nog geen account had), kind op `wp_uuid`, abonnement op `woo_abonnement_id`, betaling op `woo_order_id`. Een opname met een oudere `gewijzigd_op` dan de opgeslagen wordt overgeslagen. Statuswissels en verlengingen worden rijen in `abonnement_gebeurtenis`; `on-hold` betekent in Subscriptions "wacht op betaling" (een pauze laat het abonnement actief, ADR-032). Pauzes met hetzelfde `woo_abonnement_id` krijgen `abonnement_id`.
 
 ## Academies en tarieven (GRO-129)
 
