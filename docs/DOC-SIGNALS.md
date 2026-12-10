@@ -122,4 +122,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Wat:** Keten herkent abonnementen (fase `AB`, naam kind per orderregel) en verlengingen (geen WA-tag, test alleen bij nieuw seizoen); router leest SVW en stuurt `AB` naar Ixly; `Woo.gs` slaat verlengingen over. Grovia Automations 2.0, router 4.1. ADR-033. README: PHP-tests draaien met `php tests/php/<bestand>.php` (o.a. `test_keten.php`, `test_tag_callback.php`).
 **Code:** `plugins/grovia-automations/grovia-keten.php`, `grovia-automations.php`, `grovia-assessment-router.php`, `google-apps-script/deelnemers/Woo.gs`
 **Commit:** branch `GRO-113`
-**Voorgestelde plek:** ARCHITECTURE (FunnelKit-keten, tagformaat met SVW en AB; inventaris FunnelKit-automations volgt na taak 5); README (sectie Tests).
+**FunnelKit-automations op live (gelezen 2026-12-10, alleen lezen):**
+- *Welkomstmail* (#1) — order-status → In behandeling, elke order; vertakt op categorie (Schagen United, MiniMove, Proeftraining, Kolping, SVW'27) naar een welkomstmail. **Reageert ook op verlengingen**; FunnelKit heeft de voorwaarde "Is Renewal" om dat uit te sluiten (beslissing Max, zie GRO-113/GRO-106).
+- *Product Tagging* (#2) — order-status → In behandeling, elke order; custom callback `grovia_generate_ixly_tag`. Verlengingen worden in PHP afgehandeld (ADR-033).
+- *Test Router* (#3) — Tag is Added; custom callback `grovia_test_router`.
+- *Groepsapp Uitnodiging* (#6) — Tag is Added; vertakt op `WA_*`-tags naar een HTTP POST naar de Azure-functie `whatsapp-uitnodiging`.
+Router en plugin op live zijn gelijk aan `main` vóór GRO-113 (sha256 gelijk).
+**Voorgestelde plek:** ARCHITECTURE (FunnelKit-keten met bovenstaande inventaris, tagformaat met SVW en AB); README (sectie Tests).
