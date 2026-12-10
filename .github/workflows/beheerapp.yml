@@ -5,11 +5,17 @@ on:
     branches: [main]
     paths: ["beheerapp/**", ".github/workflows/beheerapp.yml"]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: ["beheerapp/**", ".github/workflows/beheerapp.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# Alleen PR-runs annuleren bij een nieuwe push; een uitrol op main loopt altijd af.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   RESOURCEGROEP: grovia-beheer
@@ -17,6 +23,8 @@ env:
 
 jobs:
   testen:
+    # Geen run op draft-PR's; wel bij push naar main en handmatig.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
