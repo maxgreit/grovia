@@ -99,10 +99,10 @@ add_action(
 				'order_url'      => $order->get_edit_order_url(),
 			)
 		);
-		wp_mail( defined( 'GROVIA_PAUZE_MAIL' ) ? GROVIA_PAUZE_MAIL : get_option( 'admin_email' ), $mail['onderwerp'], $mail['tekst'] );
+		$verstuurd = wp_mail( defined( 'GROVIA_PAUZE_MAIL' ) ? GROVIA_PAUZE_MAIL : get_option( 'admin_email' ), $mail['onderwerp'], $mail['tekst'] );
 		$order->update_meta_data( '_grovia_incasso_gemeld', wp_date( 'Y-m-d H:i:s' ) );
 		$order->save();
-		$abonnement->add_order_note( sprintf( 'Grovia: %s Grovia is gemaild; geen nieuwe poging, de ouder betaalt via de betaallink.', grovia_abo_incasso_tekst( $o['maand'], $o['cent'], $o['storno'] ) ) );
+		$abonnement->add_order_note( sprintf( 'Grovia: %s %s; geen nieuwe poging, de ouder betaalt via de betaallink.', grovia_abo_incasso_tekst( $o['maand'], $o['cent'], $o['storno'] ), $verstuurd ? 'Grovia is gemaild' : 'De mail aan Grovia kon niet worden verstuurd' ) );
 	},
 	20,
 	2
