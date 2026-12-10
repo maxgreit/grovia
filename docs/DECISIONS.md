@@ -41,6 +41,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 **Gevolgen:** Zonder ingevulde cyclusperiodes telt geen enkel cyclusproduct mee; de pagina meldt dat. De instellingen uit de Config van de Sheet moeten één keer worden overgenomen (GRO-137 maakt ze bewerkbaar).
 
+## ADR-033: Keten herkent abonnement aan de categorie en verlenging aan Subscriptions
+**Datum:** 2026-12-10
+**Status:** Geaccepteerd (V1 en V2 Max, 8 december)
+
+**Context:** Abonnementsproducten hebben geen `pa_inschrijving`, dus de tagfunctie gaf ze geen fase en de router las SVW als `SV`. Een verlengingsorder neemt `Naam kind` over en zou de groepsapp-uitnodiging, de Ixly-test en een nieuwe rij in de deelnemerssheet opnieuw starten (ADR-023, gevolgen).
+
+**Beslissing:** Een orderregel met productcategorie `abonnement` krijgt fase `AB`; `AB` gaat direct naar Ixly, zonder betaallink. De naam kind komt per orderregel (regel-meta `Naam kind`, anders de order-meta), zodat twee kinderen in één bestelling elk een eigen tag krijgen. Een verlenging (`wcs_order_contains_renewal`) krijgt nooit een groepsapp-tag, en alleen een testtag als haar seizoen anders is dan dat van de vorige betaalde order van hetzelfde abonnement (V1); zonder vorige order geen test. SVW krijgt de test net als KA en SU (V2). De router leest de school als langste bekende code (`SVW`, `SU`, `KA`, `MM`). De deelnemerssheet slaat orders met `created_via = subscription` of `_subscription_renewal` over. De pure logica staat in `grovia-keten.php`.
+
+**Alternatieven:** *Een eigen productattribuut voor abonnementen* — vraagt aanpassing van elk product; de categorie bestaat al. *Elke verlenging de test laten starten en de seizoensguard laten remmen* — de guard hangt aan de naam-slug en vangt een anders getypte naam niet; liever een expliciete regel. *Verlengingen in FunnelKit uitsluiten* — FunnelKit kent die voorwaarde niet in elke automation; de PHP-regel geldt overal.
+
+**Gevolgen:** Een handmatig aangemaakt abonnement zonder ouderorder krijgt bij een seizoenswissel geen test (veilige kant). Grovia Automations 2.0 en router 4.1 vereisen geen Subscriptions (`function_exists`-checks).
+
+---
+
 ## ADR-032: Pauze als goedgekeurde periode; opzeggen met een maand opzegtermijn
 **Datum:** 2026-12-08
 **Status:** Geaccepteerd (V1–V3 Max, 8 december)
