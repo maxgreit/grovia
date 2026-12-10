@@ -35,8 +35,14 @@ function haalOrders(sinds) {
       break;
     }
 
+    // Verlengingen gaan wél mee (gemarkeerd als verlenging): upsertDeelnemers maakt
+    // er alleen een rij van in een nieuw seizoen, net als de testregel in de
+    // WordPress-plugin (GRO-113, ADR-033). Twee kinderen in één order worden twee
+    // orders, elk met de eigen naam uit de orderregels.
     batch.forEach(function (order) {
-      orders.push(_normaliseer(order, producten));
+      _perKind(order).forEach(function (deel) {
+        orders.push(_normaliseer(deel, producten));
+      });
     });
 
     pagina += 1;
@@ -86,7 +92,7 @@ function haalOrderRegels(sinds) {
       break;
     }
 
-    batch.forEach(function (order) {
+    batch.filter(function (order) { return !_isVerlenging(order); }).forEach(function (order) {
       const datum = String(order.date_created || '').slice(0, 10);
       const naamKindVeld = (order.meta_data || []).filter(function (m) {
         return m.key === 'Naam kind';
@@ -94,6 +100,8 @@ function haalOrderRegels(sinds) {
       const naam_kind = naamKindVeld ? String(naamKindVeld.value).trim() : '';
 
       (order.line_items || []).forEach(function (item) {
+        // Bij twee kinderen in één abonnementsorder staat de naam alleen op de regel.
+        const regelNaam = _metaWaarde(item.meta_data, 'Naam kind');
         const categorieen = producten[String(item.product_id)] || [];
         // 'pa_inschrijving' is de WooCommerce-variatie-attribuutsleutel (pa_-prefix)
         // voor Cyclus 1/2/3 / Seizoenkaart -- een variatie, geen categorie. Waarde is
@@ -107,7 +115,7 @@ function haalOrderRegels(sinds) {
         regels.push({
           order_id:     String(order.id),
           datum:        datum,
-          naam_kind:    naam_kind,
+          naam_kind:    regelNaam || naam_kind,
           categorieen:  categorieen,
           inschrijving: inschrijvingVeld ? String(inschrijvingVeld.value).trim() : '',
           bedrag:       Number(item.total) || 0
@@ -120,6 +128,66 @@ function haalOrderRegels(sinds) {
   }
 
   return regels;
+}
+
+/**
+ * Is deze order een verlenging van een abonnement (GRO-113)? Een verlengingsorder
+ * neemt 'Naam kind' over van het abonnement en zou anders als nieuwe inschrijving
+ * tellen. De eerste abonnementsorder (via de checkout) telt wel.
+ *
+ * @param {Object} order ruwe order uit de WooCommerce REST API
+ * @return {boolean}
+ */
+function _isVerlenging(order) {
+  if (order.created_via === 'subscription') {
+    return true;
+  }
+  return (order.meta_data || []).some(function (m) {
+    return m.key === '_subscription_renewal' && String(m.value || '').trim() !== '';
+  });
+}
+
+function _metaWaarde(metaData, sleutel) {
+  const veld = (metaData || []).filter(function (m) { return m.key === sleutel; })[0];
+  return veld ? String(veld.value || '').trim() : '';
+}
+
+/**
+ * Splitst een order met meerdere kinderen (alleen 'Naam kind' op de orderregels, niet
+ * op de order, zoals bij twee abonnementen in één bestelling) in één order per kind,
+ * met alleen de eigen regels en het eigen bedrag. Een order met een naam op
+ * orderniveau, of met hooguit één regelnaam, blijft één order.
+ *
+ * @param {Object} order ruwe order uit de WooCommerce REST API
+ * @return {Object[]}
+ */
+function _perKind(order) {
+  if (_metaWaarde(order.meta_data, 'Naam kind')) {
+    return [order];
+  }
+  const regels = order.line_items || [];
+  const namen = [];
+  regels.forEach(function (item) {
+    const naam = _metaWaarde(item.meta_data, 'Naam kind');
+    if (naam && namen.indexOf(naam) === -1) {
+      namen.push(naam);
+    }
+  });
+  if (!namen.length) {
+    return [order];
+  }
+  return namen.map(function (naam) {
+    const eigen = namen.length === 1 ? regels : regels.filter(function (item) {
+      return _metaWaarde(item.meta_data, 'Naam kind') === naam;
+    });
+    return Object.assign({}, order, {
+      meta_data: (order.meta_data || []).concat([{ key: 'Naam kind', value: naam }]),
+      line_items: eigen,
+      total: namen.length === 1 ? order.total : String(eigen.reduce(function (som, item) {
+        return som + (Number(item.total) || 0);
+      }, 0))
+    });
+  });
 }
 
 /**
@@ -245,13 +313,21 @@ function _normaliseer(order, producten) {
     club:               vereniginVeld ? String(vereniginVeld.value).trim() : '',
     team:               teamVeld ? String(teamVeld.value).trim() : '',
     product:            product,
-    bedrag:             Number(order.total) || 0
+    bedrag:             Number(order.total) || 0,
+    verlenging:         _isVerlenging(order)
   };
 }
 
 // Alleen voor `node --test`; Apps Script kent `module` niet en slaat dit over.
 if (typeof module !== 'undefined') {
-  module.exports = { _normaliseer: _normaliseer, normaliseerGeboortedatum: normaliseerGeboortedatum };
+  module.exports = {
+    _normaliseer: _normaliseer,
+    normaliseerGeboortedatum: normaliseerGeboortedatum,
+    _isVerlenging: _isVerlenging,
+    _perKind: _perKind,
+    haalOrders: haalOrders,
+    haalOrderRegels: haalOrderRegels
+  };
 }
 
 // Een herkenbare, niet-generieke User-Agent -- de standaard Apps Script-UA lijkt op

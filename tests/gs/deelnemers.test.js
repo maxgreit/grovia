@@ -601,3 +601,22 @@ test('herstelSeizoenen is idempotent en muteert de invoer niet', () => {
   assert.deepStrictEqual(tweede.rijen, eerste);
   assert.strictEqual(tweede.omgezet + tweede.samengevoegd, 0);
 });
+
+// --- GRO-113: verlengingen ---
+
+test('verlenging in een seizoen met een bestaande rij voegt niets toe', () => {
+  const eerste = upsertDeelnemers([], [order()], MAPPING).rijen;
+  const verlenging = Object.assign({}, order(), { order_id: '9999', verlenging: true });
+  const { rijen } = upsertDeelnemers(eerste, [verlenging], MAPPING);
+  assert.strictEqual(rijen.length, 1);
+  assert.deepStrictEqual(rijen[0].order_ids, eerste[0].order_ids);
+});
+
+test('eerste verlenging in een nieuw seizoen maakt een nieuwe rij', () => {
+  const eerste = upsertDeelnemers([], [order()], MAPPING).rijen;
+  const jaar = Number(String(order().datum).slice(0, 4)) + 1;
+  const verlenging = Object.assign({}, order(), { order_id: '9999', verlenging: true, datum: jaar + '-06-01' });
+  const { rijen } = upsertDeelnemers(eerste, [verlenging], MAPPING);
+  assert.strictEqual(rijen.length, 2);
+  assert.deepStrictEqual(rijen[1].order_ids, ['9999']);
+});
