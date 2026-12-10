@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-034: Mislukte incasso: niet opnieuw proberen, ouder betaalt via de betaallink
+**Datum:** 2026-12-10
+**Status:** Geaccepteerd (V1–V5 Max, 10 december)
+
+**Context:** Scope 1.5 (GRO-110): mislukt een SEPA-incasso, dan moet de ouder bericht krijgen en Grovia het zien. Een SEPA-incasso mislukt pas na enkele dagen, of wordt tot 8 weken later teruggeboekt (storno). Subscriptions kan mislukte betalingen automatisch opnieuw proberen (retry-systeem).
+
+**Beslissing:** Geen automatische nieuwe pogingen (filter `wcs_is_retry_enabled` op false). Bij een mislukte incasso staat de order op Mislukt en het abonnement op In de wacht: geen nieuwe incasso tot de ouder betaald heeft. De ouder krijgt de standaardmail van Subscriptions met een betaallink en ziet in Mijn account het bedrag met een knop Nu betalen (iDEAL). Een storno (betaalde Mollie-order naar In de wacht) zet de plugin op Mislukt, zodat die hetzelfde verloopt. Grovia krijgt per mislukte order één mail (adres van de pauzeaanvragen). Opzeggen kan ook als het abonnement In de wacht staat; een pauze aanvragen niet. Het abonnement stopt nooit automatisch.
+
+**Alternatieven:** *Retry-systeem van Subscriptions* — elke SEPA-poging duurt dagen en kost bij een mislukking opnieuw stornokosten; de standaardschema's zijn gemaakt voor kaartbetalingen. *Storno als aparte status* — de ouder kan een order In de wacht niet zelf betalen.
+
+**Gevolgen:** Zolang het abonnement In de wacht staat, telt het kind als niet betaald (Max: dan wordt er ook niet getraind). Het kind uit de deelnemerslijst halen hoort bij GRO-114. Maanden die verstrijken terwijl het abonnement In de wacht staat, worden niet gefactureerd; na betalen gaat de incasso verder vanaf de volgende 1e.
+
 ## ADR-032: Pauze als goedgekeurde periode; opzeggen met een maand opzegtermijn
 **Datum:** 2026-12-08
 **Status:** Geaccepteerd (V1–V3 Max, 8 december)

@@ -61,6 +61,7 @@
 .grovia-abo .badge.oranje { background: #FFE6D6; border-color: #FFC9A8; color: #A63B00; }
 .grovia-abo .melding.rustig { background: var(--vlak); border-color: var(--rand); }
 .grovia-abo .melding a { color: #B84300; }
+.grovia-abo .melding .knop { color: #fff; align-self: center; margin-left: auto; white-space: nowrap; } /* GRO-110 Nu betalen */
 .grovia-abo .trainingen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .grovia-abo .training { background: #fff; border: 1px solid var(--rand); border-radius: 12px; padding: 10px; font-size: 13px; }
 .grovia-abo .training b { color: var(--inkt); display: block; font-size: 15px; }

@@ -63,7 +63,9 @@ function grovia_abo_kind_gegevens( int $user_id, array $kind ): array {
 	$info       = $abonnement ? grovia_abo_abonnement_info( $abonnement ) : null;
 	$volgende   = '';
 	$verwacht   = null;
-	if ( $abonnement && $info && $abonnement->has_status( array( 'active', 'on-hold', 'pending' ) ) ) {
+	// Mislukte incasso (GRO-110): de order die nog betaald moet worden. Zolang die openstaat, volgt er geen incasso.
+	$open       = $abonnement && $info ? grovia_abo_open_order( $abonnement ) : null;
+	if ( $abonnement && $info && ! $open && $abonnement->has_status( array( 'active', 'on-hold', 'pending' ) ) ) {
 		$ts = $abonnement->get_time( 'next_payment' );
 		if ( $ts ) {
 			$volgende = wp_date( 'Y-m-d', $ts );
@@ -82,7 +84,9 @@ function grovia_abo_kind_gegevens( int $user_id, array $kind ): array {
 		}
 	}
 	$status = grovia_abo_status( $abonnement ? $abonnement->get_status() : '' );
-	if ( $pauze && 'nu' === grovia_abo_pauze_fase( $pauze, wp_date( 'Y-m-d' ) ) && $abonnement->has_status( 'active' ) ) {
+	if ( $open ) {
+		$status = array( 'Niet betaald', 'let' );
+	} elseif ( $pauze && 'nu' === grovia_abo_pauze_fase( $pauze, wp_date( 'Y-m-d' ) ) && $abonnement->has_status( 'active' ) ) {
 		$status = array( 'Gepauzeerd', 'oranje' );
 	} elseif ( $abonnement && $abonnement->has_status( 'active' ) && $abonnement->get_time( 'end' ) ) {
 		$status = array( 'Opgezegd', 'let' );
@@ -96,6 +100,18 @@ function grovia_abo_kind_gegevens( int $user_id, array $kind ): array {
 		'pauze'      => $pauze,
 		'volgende'   => $volgende,
 		'verwacht'   => $verwacht,
+		'open'       => $open ? grovia_abo_open_order_info( $open ) : null,
+	);
+}
+
+/** Melding met knop Nu betalen bij een mislukte incasso (GRO-110). */
+function grovia_abo_open_melding( array $g, bool $met_naam ): string {
+	$o = $g['open'];
+	return sprintf(
+		'<div class="melding" style="margin-top:10px"><div><b>%s%s</b> Betaal het bedrag met iDEAL; daarna loopt het abonnement weer door. Tot die tijd wordt er niets afgeschreven.</div><a class="knop klein" href="%s">Nu betalen</a></div>',
+		$met_naam ? esc_html( $g['naam'] ) . ': ' : '',
+		esc_html( $met_naam ? lcfirst( grovia_abo_incasso_tekst( $o['maand'], $o['cent'], $o['storno'] ) ) : grovia_abo_incasso_tekst( $o['maand'], $o['cent'], $o['storno'] ) ),
+		esc_url( $o['url'] )
 	);
 }
 
@@ -132,10 +148,17 @@ function grovia_abo_kindkaart( array $g, bool $met_acties = false, bool $met_abo
 	if ( $g['pauze'] ) {
 		echo '<span class="klein pauze-tekst">' . esc_html( grovia_abo_pauze_tekst( $g['pauze'] ) ) . '</span>';
 	}
+	if ( $g['open'] ) {
+		echo '<span class="klein">' . esc_html( grovia_abo_incasso_tekst( $g['open']['maand'], $g['open']['cent'], $g['open']['storno'] ) ) . '</span>';
+	}
 	if ( $g['volgende'] ) {
 		echo '<span class="klein">Volgende incasso ' . esc_html( grovia_abo_datum_lang( $g['volgende'] ) ) . ', verwacht ' . esc_html( grovia_abo_euro( $g['verwacht']['cent'] ) ) . '</span>';
 	}
-	echo '<div class="acties"><a class="knop klein licht" href="' . esc_url( grovia_abo_kindpagina_url( $kind['id'] ) ) . '">Bekijk</a>';
+	echo '<div class="acties">';
+	if ( $g['open'] ) {
+		echo '<a class="knop klein" href="' . esc_url( $g['open']['url'] ) . '">Nu betalen</a>';
+	}
+	echo '<a class="knop klein licht" href="' . esc_url( grovia_abo_kindpagina_url( $kind['id'] ) ) . '">Bekijk</a>';
 	if ( $met_acties ) {
 		echo '<a class="knop klein licht" href="' . esc_url( add_query_arg( 'bewerk', $kind['id'], wc_get_account_endpoint_url( 'kinderen' ) ) ) . '">Wijzigen</a>';
 		if ( ! $met_abo_blokkade ) {
@@ -185,6 +208,10 @@ function grovia_abo_overzicht_tonen(): void {
 
 	echo '<div class="vlak"><h2>Goed om te weten</h2>';
 	foreach ( $let_op as $g ) {
+		if ( $g['open'] ) {
+			echo grovia_abo_open_melding( $g, true ); // phpcs:ignore WordPress.Security.EscapeOutput
+			continue;
+		}
 		printf(
 			'<div class="melding" style="margin-top:10px"><div><b>%s: %s.</b> %s</div></div>',
 			esc_html( $g['naam'] ),
@@ -275,6 +302,9 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 		}
 		foreach ( array_filter( $regels ) as $label => $waarde ) {
 			printf( '<div class="lijn"><span>%s</span><b>%s</b></div>', esc_html( $label ), esc_html( $waarde ) );
+		}
+		if ( $g['open'] ) {
+			echo grovia_abo_open_melding( $g, false ); // phpcs:ignore WordPress.Security.EscapeOutput
 		}
 	} else {
 		echo '<p class="sub">' . esc_html( $kind['naam'] ) . ' heeft nog geen abonnement. Kies een academie in het menu Clubs.</p>';
