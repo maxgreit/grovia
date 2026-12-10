@@ -157,7 +157,7 @@ class IxlyScore(Base):
 # datums als echte datum, een eigen id per tabel; WooCommerce-ID's zijn koppelvelden.
 
 TARIEFSOORTEN = ("speler", "keeper")
-TARIEFVORMEN = ("maand", "jaar", "los")  # abonnementsvorm (addendum ADR-025)
+TARIEFVORMEN = ("maand", "jaar", "los", "cyclus")  # abonnementsvorm (addendum ADR-025); cyclus: GRO-123
 LESSTATUSSEN = ("gepland", "gegeven", "uitgevallen")
 
 
@@ -252,13 +252,15 @@ class Tarief(Base):
 
     Besluit V1 en het addendum op ADR-025: het tarief is een prijs per training (maand: het aantal
     trainingen in de maand × de prijs; jaar: 40 × de prijs). De afdracht aan de club is ook per training.
+    Vorm cyclus (GRO-123): prijs en afdracht gelden per cyclus; Financieel rekent de afdracht terug naar
+    de trainingen in die cyclus.
     """
 
     __tablename__ = "tarief"
     __table_args__ = (
         UniqueConstraint("academie_code", "soort", "vorm", "geldig_vanaf", name="uq_tarief_ingang"),
         CheckConstraint("soort IN ('speler', 'keeper')", name="ck_tarief_soort"),
-        CheckConstraint("vorm IN ('maand', 'jaar', 'los')", name="ck_tarief_vorm"),
+        CheckConstraint("vorm IN ('maand', 'jaar', 'los', 'cyclus')", name="ck_tarief_vorm"),
         CheckConstraint("bedrag_cent >= 0 AND afdracht_cent >= 0", name="ck_tarief_bedragen"),
     )
 

@@ -80,7 +80,7 @@ class UitvalIn(BaseModel):
 
 class TariefIn(BaseModel):
     soort: Literal["speler", "keeper"]
-    vorm: Literal["maand", "jaar", "los"] = "maand"
+    vorm: Literal["maand", "jaar", "los", "cyclus"] = "maand"
     # Euro's per training, opgeslagen in centen; hoogstens € 1.000 (houdt het ook ruim binnen INT).
     bedrag: Annotated[Bedrag, Field(le=100_000)]
     afdracht: Annotated[Bedrag, Field(le=100_000)]

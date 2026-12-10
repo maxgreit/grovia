@@ -4,7 +4,7 @@ import React, { FormEvent, useCallback, useEffect, useState } from "react";
 // training (dag, tijd, locatie, actief), de tarieven van vandaag als tabel speler/keeper × vorm,
 // en de geplande en eerdere tarieven. Alleen een beheerder wijzigt.
 type Soort = "speler" | "keeper";
-type Vorm = "maand" | "jaar" | "los";
+type Vorm = "maand" | "jaar" | "los" | "cyclus";
 type Tarief = {
   id: number;
   soort: Soort;
@@ -33,7 +33,14 @@ type Actie = (pad: string, methode: string, body?: unknown) => Promise<string | 
 
 const DAGEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
 const SOORTEN: Record<Soort, string> = { speler: "Speler", keeper: "Keeper" };
-const VORMEN: Record<Vorm, string> = { maand: "Maandabonnement", jaar: "Jaarabonnement", los: "Losse training" };
+const VORMEN: Record<Vorm, string> = {
+  maand: "Maandabonnement",
+  jaar: "Jaarabonnement",
+  los: "Losse training",
+  cyclus: "Cyclus",
+};
+// Cyclus (GRO-123): prijs en afdracht per cyclus; Financieel rekent de afdracht terug naar de trainingen.
+const PER = (v: Vorm) => (v === "cyclus" ? "per cyclus" : "per training");
 // Logo's van de academiepagina's op grovia.nl (frontend/public/logos).
 const LOGO: Record<string, string> = { KA: "KA", SU: "SU", SVW: "SVW", MM: "MM" };
 
@@ -220,7 +227,10 @@ function Detail({
 
       <div className="aca-blok">
         <h3>Tarieven van vandaag</h3>
-        <p className="stil klein">Prijs per training, met daaronder de afdracht aan de club per training.</p>
+        <p className="stil klein">
+          Prijs per training, met daaronder de afdracht aan de club per training. Bij een cyclus gelden prijs en
+          afdracht per cyclus.
+        </p>
         <div className="aca-matrix" style={{ "--vormen": vormen.length } as React.CSSProperties}>
           <span />
           {vormen.map((v) => (
@@ -435,11 +445,11 @@ function NieuwTarief({ code, vandaag, actie }: { code: string; vandaag: string; 
           </select>
         </label>
         <label>
-          Prijs per training
+          Prijs {PER(vorm)}
           <input inputMode="decimal" required placeholder="12,75" value={bedrag} onChange={(e) => setBedrag(e.target.value)} />
         </label>
         <label>
-          Afdracht per training
+          Afdracht {PER(vorm)}
           <input inputMode="decimal" required placeholder="1,50" value={afdracht} onChange={(e) => setAfdracht(e.target.value)} />
         </label>
         <label>

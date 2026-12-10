@@ -100,6 +100,21 @@ def dekt_inschrijving(slug: str | None, besteld_op: date, datum: date, cycli: li
     return cyclus is not None and cyclus.van <= datum <= cyclus.tot
 
 
+def gedekte_cycli(slug: str | None, besteld_op: date, cycli: list[Periode]) -> list[Periode]:
+    """De cycli die een inschrijving dekt, met de regels van dekt_inschrijving; voor de afdracht (GRO-123)."""
+    code = cyclus_van_inschrijving(slug)
+    if code is None:
+        return []
+    nog_niet_voorbij = sorted((c for c in cycli if c.tot >= besteld_op), key=lambda c: c.van)
+    if code == SEIZOENKAART:
+        if not nog_niet_voorbij:
+            return []
+        seizoen = nog_niet_voorbij[0].seizoen
+        return sorted((c for c in cycli if c.seizoen == seizoen), key=lambda c: c.van)
+    cyclus = next((c for c in nog_niet_voorbij if c.code == code), None)
+    return [cyclus] if cyclus else []
+
+
 def abonnement_loopt(abonnement: Abonnement, datum: date) -> bool:
     if abonnement.status not in ABONNEMENT_LOOPT:
         return False
