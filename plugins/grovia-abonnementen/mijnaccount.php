@@ -390,7 +390,8 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 	foreach ( $orders as $order ) {
 		$is_start = (int) $order->get_id() === (int) $sub->get_parent_id();
 		$als_jaar = ! empty( $info['jaar'] ) && ( ! $jaar_na || (int) $order->get_id() >= $jaar_na );
-		$cent     = grovia_abo_order_cent_voor_kind( $order, $kind['id'] );
+		// Overstap (GRO-139): het ordertotaal, dus met de kortingsregel voor uitval.
+		$cent     = $order->get_meta( '_grovia_overstap' ) ? (int) round( (float) $order->get_total() * 100 ) : grovia_abo_order_cent_voor_kind( $order, $kind['id'] );
 		$omschr   = $is_start ? 'startbedrag' : grovia_abo_maand_naam( $order->get_date_created()->date_i18n( 'Y-m' ) );
 		if ( $order->get_meta( '_grovia_overstap' ) ) {
 			$omschr = 'overstap naar jaarabonnement'; // GRO-139
