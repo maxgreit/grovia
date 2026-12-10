@@ -143,6 +143,20 @@ Ontwerp: `docs/superpowers/specs/2026-12-10-gro-117-woocommerce-koppeling-design
 
 Idempotent: ouder op `woo_klant_id` (of op e-mail als die ouder nog geen account had), kind op `wp_uuid`, abonnement op `woo_abonnement_id`, betaling op `woo_order_id`. Een opname met een oudere `gewijzigd_op` dan de opgeslagen wordt overgeslagen. Statuswissels en verlengingen worden rijen in `abonnement_gebeurtenis`; `on-hold` betekent in Subscriptions "wacht op betaling" (een pauze laat het abonnement actief, ADR-032). Pauzes met hetzelfde `woo_abonnement_id` krijgen `abonnement_id`. Een kind zonder uuid (losse order) wordt herkend op ouder, naam en geboortedatum (ADR-029, punt 3) en krijgt de uuid zodra een abonnement hem meestuurt.
 
+## Abonnementen en deelnemers (GRO-120)
+
+Scherm Abonnementen: lijst met tellers per status, zoeken (kind, ouder, e-mail of `#nummer`) en filter op academie; een la met de gegevens, de andere kinderen op het account en een tijdlijn (gebeurtenissen, betalingen met korting bij uitval, pauzes). Tab Deelnemers: één rij per kind met een abonnement of een losse inschrijving.
+
+| Route | Wie | Wat |
+|---|---|---|
+| `GET /api/abonnementen?academie=&status=&q=` | iedereen met een rol | lijst (hoogstens 500) en tellers per status; de tellers volgen academie en zoekterm |
+| `GET /api/abonnementen/{id}` | iedereen met een rol | detail met tijdlijn en `rechten` |
+| `POST /api/abonnementen/{id}/pauze` | beheerder | `van` (vanaf vandaag), `weken` (1–13), `reden`, `toelichting`: een goedgekeurde pauze, zoals bij een aanvraag (GRO-112) |
+| `POST /api/abonnementen/{id}/hervat` | beheerder | een lopende pauze eindigt gisteren; een pauze die nog moet beginnen wordt ingetrokken |
+| `GET /api/deelnemers?academie=&q=` | iedereen met een rol | kinderen met hun abonnementen en laatste losse inschrijving |
+
+Pauzeren schrijft niet naar WooCommerce: het abonnement blijft actief en WordPress neemt de pauze binnen een uur over (ADR-032). Hervatten gebeurt vanzelf op de einddatum.
+
 ## Academies en tarieven (GRO-129)
 
 Scherm **Academies** (menu, voor iedereen met een rol; alleen een `beheerder` wijzigt): links een tegel per academie met het clublogo (`frontend/public/logos/<code>.png`, van grovia.nl), rechts de gekozen academie met trainingsdag, tijd, locatie en actief, de tarieven van vandaag als tabel speler/keeper × vorm, en de geplande en eerdere tarieven. Het tarief dat vandaag geldt (per soort en vorm het laatste dat is ingegaan) staat gemarkeerd. Bedragen in euro's (`12,75`), opgeslagen in centen.

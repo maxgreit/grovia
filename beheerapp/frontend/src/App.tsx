@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AbonnementenScherm from "./AbonnementenScherm";
 import AcademiesScherm from "./AcademiesScherm";
 import IxlyScherm from "./IxlyScherm";
 import PauzesScherm from "./PauzesScherm";
@@ -6,11 +7,16 @@ import ProjectScherm from "./ProjectScherm";
 import TeamindelingScherm from "./TeamindelingScherm";
 
 type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
-type Scherm = "start" | "ixly" | "project" | "academies" | "pauzes" | "teamindeling";
+type Scherm = "start" | "ixly" | "project" | "academies" | "pauzes" | "teamindeling" | "abonnementen";
 
 function schermUitAdres(): Scherm {
   const hash = window.location.hash.slice(1);
-  return hash === "ixly" || hash === "project" || hash === "academies" || hash === "pauzes" || hash === "teamindeling"
+  return hash === "ixly" ||
+    hash === "project" ||
+    hash === "academies" ||
+    hash === "pauzes" ||
+    hash === "teamindeling" ||
+    hash === "abonnementen"
     ? hash
     : "start";
 }
@@ -20,9 +26,10 @@ type Health = { status: string; database: "ok" | "fout" };
 const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
   { naam: "Start", scherm: "start" },
   { naam: "Dashboard", later: "GRO-119" },
-  { naam: "Abonnementen", later: "GRO-120" },
-  { naam: "Trainingen", later: "GRO-121" },
-  { naam: "Financieel", later: "GRO-122" },
+  // Abonnementen en deelnemers uit WooCommerce (GRO-120); iedereen ziet, beheerder pauzeert.
+  { naam: "Abonnementen", scherm: "abonnementen" },
+  // De lessen per academie (GRO-122) staan in het scherm Academies.
+  { naam: "Financieel", later: "GRO-123" },
   // Trainingsdag, locatie en tarieven per academie (GRO-129); iedereen ziet, beheerder wijzigt.
   { naam: "Academies", scherm: "academies" },
   // Pauzeaanvragen van ouders (GRO-112).
@@ -64,7 +71,12 @@ export default function App() {
   const toonScherm: Scherm =
     scherm === "ixly" && ik?.voorproef
       ? "ixly"
-      : (scherm === "project" || scherm === "academies" || scherm === "pauzes" || scherm === "teamindeling") && ik
+      : (scherm === "project" ||
+          scherm === "academies" ||
+          scherm === "pauzes" ||
+          scherm === "teamindeling" ||
+          scherm === "abonnementen") &&
+        ik
         ? scherm
         : "start";
 
@@ -117,6 +129,8 @@ export default function App() {
           <AcademiesScherm />
         ) : toonScherm === "pauzes" ? (
           <PauzesScherm />
+        ) : toonScherm === "abonnementen" ? (
+          <AbonnementenScherm />
         ) : toonScherm === "teamindeling" ? (
           <TeamindelingScherm beheerder={ik?.rol === "beheerder"} />
         ) : (

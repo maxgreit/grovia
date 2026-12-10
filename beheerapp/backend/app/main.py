@@ -8,6 +8,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import sessionmaker
 
 from .abonnementen import maak_wordpress_abonnementen_router
+from .abonnementen_beheer import maak_abonnementen_router
 from .academies import maak_academies_router, maak_lesvrij_router
 from .beveiliging import heeft_voorproef, huidige_gebruiker, vereis_interne_sleutel
 from .database import maak_engine
@@ -64,6 +65,7 @@ def _api_router() -> APIRouter:
     api.include_router(maak_wordpress_pauze_router())
     api.include_router(maak_wordpress_abonnementen_router())
     api.include_router(maak_pauzes_router())
+    api.include_router(maak_abonnementen_router())
     api.include_router(maak_teamindeling_router())
     return api
 

@@ -212,3 +212,24 @@ button.kal-training:hover { box-shadow: 0 0 0 2px var(--inkt); }
 .pauze-feiten span { color: var(--grijs); font-size: 12px; }
 .pauze-feiten small { color: var(--grijs); }
 .sectie .badge { margin: 0 0 0 6px; vertical-align: middle; }
+/* Abonnementen en deelnemers (GRO-120) */
+.tabel tr.klikbaar { cursor: pointer; }
+.tabel tr.klikbaar:hover td { background: #fbfaf6; }
+.tabel td.leeg { text-align: center; padding: 28px; }
+.goed-tekst { color: var(--goed); }
+.lade-achter { position: fixed; inset: 0; background: rgba(23, 26, 9, .35); display: flex; justify-content: flex-end; z-index: 20; }
+.lade { width: min(520px, 100%); height: 100%; overflow-y: auto; background: var(--papier); box-shadow: -8px 0 24px rgba(0,0,0,.12); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.lade-kop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.lade-kop h2 { font-size: 20px; }
+.lade-kop p { margin: 2px 0 0; }
+.lade-inhoud { display: grid; gap: 16px; }
+.lade-inhoud .badge { margin-top: 0; }
+.lade-rij { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: inherit; text-align: left; background: var(--kaart); border: 1px solid var(--lijn); border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; cursor: pointer; }
+.lade-rij .badge { margin: 0; }
+.tijdlijn { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--lijn); display: grid; gap: 10px; }
+.tijdlijn li { position: relative; font-size: 13px; }
+.tijdlijn li::before { content: ""; position: absolute; left: -20px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--lijn); }
+.tijdlijn li small { display: block; color: var(--grijs); font-size: 12px; }
+.tijdlijn li.t-completed::before, .tijdlijn li.t-processing::before, .tijdlijn li.t-gestart::before, .tijdlijn li.t-hervat::before { background: var(--goed); }
+.tijdlijn li.t-failed::before, .tijdlijn li.t-wacht_op_betaling::before, .tijdlijn li.t-geannuleerd::before { background: var(--fout); }
+.tijdlijn li.t-goedgekeurd::before, .tijdlijn li.t-gepauzeerd::before, .tijdlijn li.t-opgezegd::before { background: #f3b37f; }

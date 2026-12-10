@@ -321,7 +321,11 @@ def verwerk(s: Session, invoer: AbonnementIn) -> str:
 
     soort = soort_bij_statuswissel(vorige_status, invoer.status)
     if soort:
-        _gebeurtenis(s, abonnement, gewijzigd, soort, van_status=vorige_status, naar_status=invoer.status)
+        # Een nieuw abonnement: "gestart" op de startdatum, niet op het moment dat de beheerapp het hoort.
+        moment = (
+            min(gewijzigd, datetime.combine(invoer.start_op, datetime.min.time())) if nieuw else gewijzigd
+        )
+        _gebeurtenis(s, abonnement, moment, soort, van_status=vorige_status, naar_status=invoer.status)
     _betalingen(s, abonnement, invoer.betalingen)
 
     # Pauzes die al naar dit abonnement verwezen (GRO-112), koppelen.
