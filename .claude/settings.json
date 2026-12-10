@@ -1,0 +1,15 @@
+{
+  "extraKnownMarketplaces": {
+    "finnit": { "source": { "source": "github", "repo": "git-finnit/claude" } }
+  },
+  "enabledPlugins": {
+    "werkwijze@finnit": true,
+    "coding@finnit": true,
+    "bi@finnit": false
+  },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/finnit-plugins.sh\"", "timeout": 180 } ] }
+    ]
+  }
+}
