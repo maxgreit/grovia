@@ -24,8 +24,12 @@ function grovia_abo_academie_producten( string $academie ): array {
 	return $uit;
 }
 
-/** Id van het (eerste) abonnementsplan van een product (WooCommerce Subscriptions, plannen). */
+/** Id van het maandplan van een product (WooCommerce Subscriptions, plannen); anders het eerste plan. */
 function grovia_abo_plan_id( WC_Product $product ): string {
+	$id = grovia_abo_plan_id_voor( $product, 'month' );
+	if ( '' !== $id ) {
+		return $id;
+	}
 	$plannen = $product->get_meta( '_wcsatt_schemes' );
 	return is_array( $plannen ) && isset( $plannen[0]['id'] ) ? (string) $plannen[0]['id'] : '';
 }
@@ -33,7 +37,7 @@ function grovia_abo_plan_id( WC_Product $product ): string {
 /**
  * Alles wat de pagina per soort toont: prijs, startbedrag en jaarprijs.
  *
- * @return array{id:int,plan:string,prijs_cent:int,start_maand:string,start_aantal:int,start_cent:int,jaar_prijs_cent:int,jaar_cent:int,starts:array}
+ * @return array{id:int,plan:string,jaarplan:string,prijs_cent:int,start_maand:string,start_aantal:int,start_cent:int,jaar_prijs_cent:int,jaar_cent:int,starts:array}
  */
 function grovia_abo_soort_gegevens( WC_Product $product ): array {
 	$abo   = grovia_abo_product( $product );
@@ -42,6 +46,7 @@ function grovia_abo_soort_gegevens( WC_Product $product ): array {
 	return array(
 		'id'              => $product->get_id(),
 		'plan'            => grovia_abo_plan_id( $product ),
+		'jaarplan'        => grovia_abo_plan_id_voor( $product, 'year' ), // GRO-125; '' = (nog) geen jaarplan op het product
 		'prijs_cent'      => $abo['prijs_cent'],
 		'start_maand'     => $start['maand'],
 		'start_aantal'    => $start['aantal'],
@@ -53,6 +58,9 @@ function grovia_abo_soort_gegevens( WC_Product $product ): array {
 			fn( $o ) => $o + array(
 				'cent'           => $o['aantal'] * $abo['prijs_cent'],
 				'eerste_incasso' => ( new DateTimeImmutable( $o['maand'] . '-01' ) )->modify( '+1 month' )->format( 'Y-m' ),
+				// GRO-125: bij een jaarabonnement loopt het jaar vanaf deze start; dan de eerste verlenging.
+				'jaar_start'     => grovia_abo_startdatum( $o['keuze'], wp_date( 'Y-m-d' ) ),
+				'jaar_einde'     => grovia_abo_jaar_einde( grovia_abo_startdatum( $o['keuze'], wp_date( 'Y-m-d' ) ) ),
 			),
 			grovia_abo_startopties_voor( $abo )
 		),
