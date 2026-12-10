@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Automations
  * Description: Custom tag logica voor Funnelkit / Ixly workflow
- * Version: 1.9
+ * Version: 2.0
  * Author: Grovia
  */
 
@@ -112,12 +112,23 @@ function grovia_generate_ixly_tag( $data ) {
         'cyclus-4-strippenkaart-8-keer' => 'C4SK8',
     ];
 
-    // Naam kind uitlezen uit order meta (ingevuld door ouder bij checkout)
-    // TODO: bepaal business rule als "Naam kind" leeg is — nu wordt de tag zonder naam-slug
-    // gezet, waardoor de assessment-guard per seizoen blokkeert (oud gedrag).
-    $naam_kind = trim( $order->get_meta( 'Naam kind' ) );
-    $naam_slug = $naam_kind ? grovia_naam_slug( $naam_kind ) : '';
-    $log[]     = 'Naam kind: ' . ( $naam_kind ?: '(leeg)' ) . ' → slug: ' . ( $naam_slug ?: '(geen)' );
+    // Naam kind uit de order-meta (ingevuld door ouder bij checkout). Per regel wint
+    // de regel-meta 'Naam kind' (abonnementen, ook bij twee kinderen in één order).
+    // Is beide leeg, dan komt de tag zonder naam-slug en blokkeert de
+    // assessment-guard per seizoen (oud gedrag).
+    $order_naam_kind = trim( (string) $order->get_meta( 'Naam kind' ) );
+    $log[]           = 'Naam kind (order): ' . ( $order_naam_kind ?: '(leeg)' );
+
+    // Verlenging van een abonnement (GRO-113): nooit een groepsapp-uitnodiging, en
+    // de test alleen bij de eerste verlenging in een nieuw seizoen (V1).
+    $is_verlenging   = function_exists( 'wcs_order_contains_renewal' ) && wcs_order_contains_renewal( $order );
+    $verlenging_test = false;
+    if ( $is_verlenging ) {
+        $seizoen_vorige  = grovia_seizoen_vorige_order( $order );
+        $verlenging_test = grovia_verlenging_start_test( $season_code, $seizoen_vorige );
+        $log[]           = 'Verlenging. Seizoen vorige order: ' . ( $seizoen_vorige ?? '(niet gevonden)' ) . ' → '
+            . ( $verlenging_test ? 'verlenging in nieuw seizoen: test' : 'verlenging overgeslagen' );
+    }
 
     $site_url = get_site_url();
     $api_key  = GROVIA_FUNNELKIT_API_KEY;
@@ -138,6 +149,7 @@ function grovia_generate_ixly_tag( $data ) {
         $parent_id   = $product->is_type('variation') ? $product->get_parent_id() : $product->get_id();
         $school_code = '';
         $terms       = get_the_terms( $parent_id, 'product_cat' );
+        $cat_slugs   = ( $terms && ! is_wp_error( $terms ) ) ? wp_list_pluck( $terms, 'slug' ) : [];
 
         if ( $terms && ! is_wp_error( $terms ) ) {
             foreach ( $terms as $term ) {
@@ -175,23 +187,20 @@ function grovia_generate_ixly_tag( $data ) {
             . ( $is_wa_uitsluit ? ' (uitgesloten van WhatsApp)' : '' )
             . ( $is_assessment_uitsluit ? ' (uitgesloten van assessment)' : '' );
 
-        // WhatsApp trigger tag verzamelen (school + type, niet uitgesloten)
-        if ( $school_code && $type_code ) {
+        // WhatsApp trigger tag verzamelen (school + type, niet uitgesloten, geen verlenging)
+        if ( $school_code && $type_code && ! $is_verlenging ) {
             $wa_tag = 'WA_' . $school_code . '_' . $type_code;
             if ( ! in_array( $wa_tag, $wa_tags_aanmaken, true ) ) {
                 $wa_tags_aanmaken[] = $wa_tag;
             }
         }
 
-        // Fasecode via pa_inschrijving variatie-attribuut
-        $fase_code    = '';
-        $inschrijving = $item->get_meta( 'pa_inschrijving' );
-        $log[]        = 'pa_inschrijving meta waarde: ' . print_r( $inschrijving, true );
-
-        if ( $inschrijving && isset( $fase_map[ $inschrijving ] ) ) {
-            $fase_code = $fase_map[ $inschrijving ];
-        }
-        $log[] = 'Fasecode: ' . ( $fase_code ?: 'NIET GEVONDEN' );
+        // Fasecode: 'AB' bij een abonnement, anders via pa_inschrijving
+        $inschrijving = (string) $item->get_meta( 'pa_inschrijving' );
+        $log[]        = 'pa_inschrijving meta waarde: ' . ( '' !== $inschrijving ? $inschrijving : '(leeg)' );
+        $fase_code    = grovia_fase_voor_regel( $cat_slugs, $inschrijving, $fase_map );
+        $log[]        = 'Fasecode: ' . ( $fase_code ?: 'NIET GEVONDEN' )
+            . ( grovia_is_abonnementsregel( $cat_slugs ) ? ' (abonnement)' : '' );
 
         if ( ! $school_code || ! $fase_code ) {
             $log[] = 'OVERGESLAGEN: school of fase niet gevonden voor dit product.';
@@ -211,6 +220,15 @@ function grovia_generate_ixly_tag( $data ) {
             $log[] = 'OVERGESLAGEN: MiniMove doet niet mee aan Ixly/Action Type-assessment.';
             continue;
         }
+
+        if ( $is_verlenging && ! $verlenging_test ) {
+            $log[] = 'OVERGESLAGEN: verlenging in hetzelfde seizoen (of vorige order onbekend), geen test.';
+            continue;
+        }
+
+        $naam_kind = grovia_naam_kind_voor_regel( (string) $item->get_meta( 'Naam kind' ), $order_naam_kind );
+        $naam_slug = $naam_kind ? grovia_naam_slug( $naam_kind ) : '';
+        $log[]     = 'Naam kind: ' . ( $naam_kind ?: '(leeg)' ) . ' → slug: ' . ( $naam_slug ?: '(geen)' );
 
         $tag   = $school_code . $fase_code . $season_code . ( $naam_slug ? '_' . $naam_slug : '' ) . '_' . $order_id;
         $log[] = 'Tag te maken: ' . $tag;
@@ -283,6 +301,43 @@ function grovia_generate_ixly_tag( $data ) {
 // klantgegevens is weg sinds versie 1.9.)
 function grovia_mail_log( $log ) {
     error_log( 'Grovia Tag Callback: ' . implode( ' | ', $log ) );
+}
+
+/**
+ * Seizoencode van de vorige betaalde order van hetzelfde abonnement (ouderorder of
+ * vorige verlenging), of null als die niet te vinden is (bijv. een handmatig
+ * aangemaakt abonnement, of WooCommerce Subscriptions staat uit).
+ */
+function grovia_seizoen_vorige_order( $order ) {
+    if ( ! function_exists( 'wcs_get_subscriptions_for_renewal_order' ) ) {
+        return null;
+    }
+
+    $gerelateerd = [];
+    foreach ( wcs_get_subscriptions_for_renewal_order( $order ) as $abonnement ) {
+        foreach ( $abonnement->get_related_orders( 'ids', [ 'parent', 'renewal' ] ) as $id ) {
+            $o = wc_get_order( $id );
+            if ( $o && $o->get_date_created() ) {
+                $gerelateerd[ (int) $id ] = [
+                    'aangemaakt' => $o->get_date_created()->getTimestamp(),
+                    'betaald'    => (bool) $o->get_date_paid(),
+                ];
+            }
+        }
+    }
+    // Deze verlenging zelf, ook als ze (SEPA) nog niet betaald is.
+    $gerelateerd[ (int) $order->get_id() ] = [
+        'aangemaakt' => $order->get_date_created()->getTimestamp(),
+        'betaald'    => (bool) $order->get_date_paid(),
+    ];
+
+    $vorige_id = grovia_vorige_order_id( $gerelateerd, (int) $order->get_id() );
+    $vorige    = $vorige_id ? wc_get_order( $vorige_id ) : null;
+    if ( ! $vorige ) {
+        return null;
+    }
+    $datum = $vorige->get_date_created();
+    return grovia_seizoen_code( (int) $datum->date( 'Y' ), (int) $datum->date( 'm' ) );
 }
 
 /**
