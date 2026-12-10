@@ -6,7 +6,7 @@
  */
 
 // Schoolcodes in de tagbasis. Langste eerst, zodat SVW niet als 'SV' gelezen wordt.
-// Gelijk houden met \$school_map in grovia-automations.php.
+// Gelijk houden met $school_map in grovia-automations.php.
 const GROVIA_SCHOOLCODES = array( 'SVW', 'SU', 'KA', 'MM' );
 
 // Fasecode voor een abonnement (product met categorie 'abonnement').
