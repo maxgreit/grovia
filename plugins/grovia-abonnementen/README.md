@@ -131,6 +131,8 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 - **Grovia.** Eén mail per mislukte order naar `GROVIA_PAUZE_MAIL` (anders het beheerdersadres), met kind, academie, bedrag en links naar abonnement en order; ook een notitie op het abonnement. In WooCommerce → Abonnementen staan ze onder het filter *In de wacht*.
 - **Nabellen** doet Grovia zelf; het abonnement stopt nooit automatisch.
 - **Child theme:** Subscriptions zet bij *Nu betalen* het product zelf in de winkelwagen, zonder formulier. De controle op Vereniging en Team in `hello-elementor-child/functions.php` slaat dat over (`pay_for_order`, `resubscribe`); anders werd de winkelwagen leeg en kwam de ouder op de homepage (gevonden in de test van 10 december).
+- **Aantal in de winkelwagen:** de verlengingsorder heeft als aantal het aantal trainingen (bijv. 3). Omdat onze producten "één per regel" zijn, gaf WooCommerce dan "slechts 1" en leegde de winkelwagen. Bij het betalen van een verlenging staat "één per regel" daarom uit (`wcs_cart_contains_renewal()`).
+- **Toestemming fysieke testen:** bij *Nu betalen* vraagt de bestaande checkout-popup opnieuw om toestemming en zet `_grovia_fysio_toestemming` op de verlengingsorder. Niet aangepast in GRO-110.
 
 ## Bekende grenzen
 

@@ -330,11 +330,18 @@ foreach ( array( 'woocommerce_add_cart_item', 'woocommerce_get_cart_item_from_se
 }
 unset( $grovia_haak );
 
-/* Eén per regel: een tweede kind is een tweede regel. */
+/*
+ * Eén per regel: een tweede kind is een tweede regel. Niet bij het betalen van een mislukte verlenging (GRO-110):
+ * Subscriptions zet dan de verlengingsorder in de winkelwagen, met als aantal het aantal trainingen, en een
+ * "slechts 1"-fout leegt die winkelwagen.
+ */
 add_filter(
 	'woocommerce_is_sold_individually',
 	function ( $individueel, $product ) {
-		return null !== grovia_abo_product( $product ) ? true : $individueel;
+		if ( null === grovia_abo_product( $product ) ) {
+			return $individueel;
+		}
+		return ! ( function_exists( 'wcs_cart_contains_renewal' ) && function_exists( 'WC' ) && WC()->cart && wcs_cart_contains_renewal() );
 	},
 	10,
 	2
