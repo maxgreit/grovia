@@ -190,5 +190,5 @@ Besluiten: Grovia 1–2 december (ADR-025) en Max 10 december. Ontwerp: ADR-036.
 - **Mijn account:** "per jaar", "€ 460,00 per jaar (40 × € 11,50)", "Loopt tot" en "Verlenging"; betalingen heten "jaarabonnement" en "verlenging jaarabonnement".
 - **Keten (ADR-033):** de eerste jaarbestelling gaat de gewone route; een verlenging krijgt geen groepsapp-uitnodiging en alleen een Ixly-test als het seizoen anders is dan bij de vorige betaling.
 - **Inrichten:** per product in het tabblad abonnementsplannen een tweede plan toevoegen (zie hierboven). Daarna toont de academiepagina het bestelformulier ook bij "per jaar".
-- Overstappen van maand naar jaar: GRO-135.
+- Overstappen van maand naar jaar: GRO-139.
 

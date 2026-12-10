@@ -61,7 +61,7 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (besluiten V1–V5 Max, 10 december; GRO-125)
 
-**Context:** Grovia biedt naast het maandabonnement een jaarabonnement: 40 trainingen × € 11,50 / € 13,50, twaalf maanden vanaf de start, geen verrekening bij uitval (ADR-025). Max besloot op 10 december: in één keer vooraf (V1), automatisch verlengen (V2), opzeggen = niet verlengen, uiterlijk een maand voor de verlengdatum, niets terug (V3), overstap maand → jaar apart in GRO-135 (V4), geen pauze (V5).
+**Context:** Grovia biedt naast het maandabonnement een jaarabonnement: 40 trainingen × € 11,50 / € 13,50, twaalf maanden vanaf de start, geen verrekening bij uitval (ADR-025). Max besloot op 10 december: in één keer vooraf (V1), automatisch verlengen (V2), opzeggen = niet verlengen, uiterlijk een maand voor de verlengdatum, niets terug (V3), overstap maand → jaar apart in GRO-139 (V4), geen pauze (V5).
 
 **Beslissing:** Het jaarabonnement is een tweede abonnementsplan (jaarlijks, niet uitgelijnd, prijs van het product) op de bestaande speler- en keeperproducten. De plugin herkent het aan de facturatieperiode `year` (abonnement) of het gekozen plan (winkelwagen) en zet het bedrag zelf: 40 × de jaarprijs uit de beheerapp, bij het afrekenen en bij elke verlenging. Alle maandlogica (start-up fee, verlenging op de 1e, verrekening, pauze) stapt vroeg uit voor een jaarabonnement. Het rekendeel staat in `jaar.php` (getest).
 
