@@ -11,9 +11,12 @@
  * Trigger: Tag Added
  *
  * Tagformaat: {school}{fase}{seizoen}_{naam-kind-slug}_{order_id}
- *   bijv. SUC12627_lisa-jansen_42
+ *   bijv. SUC12627_lisa-jansen_42, SVWAB2627_sam-de-vries_1900
  *
- * Versie: 4.0
+ * School is SU, KA, MM of SVW (drie letters); fase AB = abonnement (GRO-113), gaat
+ * direct naar Ixly zonder betaallink.
+ *
+ * Versie: 4.1
  */
 
 // Funnelkit REST API key -- aanmaken via Funnelkit -> Settings -> REST API
@@ -66,25 +69,19 @@ function grovia_test_router( $data ) {
     $tag_base  = substr( $new_tag, 0, $underscore_pos );
     $remainder = substr( $new_tag, $underscore_pos + 1 );
 
-    // Minimale taglengte voor base: school(2) + fase(2+) + seizoen(4) = 8 tekens
-    if ( strlen( $tag_base ) < 8 ) {
-        $log[] = 'STOP: tag base te kort (' . $tag_base . ')';
+    // School (langste bekende code, dus SVW niet als 'SV'), fase en seizoen.
+    $basis = grovia_parse_tag_basis( $tag_base );
+    if ( ! $basis ) {
+        $log[] = 'STOP: tag base ongeldig (' . $tag_base . ') -- onbekende school, geen fase of seizoen niet numeriek.';
         grovia_test_router_log( $log );
         return;
     }
 
-    // Seizoencode = laatste 4 tekens van base
-    $season_code = substr( $tag_base, -4 );
-    $school_code = substr( $tag_base, 0, 2 );
-    $fase_code   = substr( $tag_base, 2, strlen( $tag_base ) - 6 );
+    $season_code = $basis['seizoen'];
+    $school_code = $basis['school'];
+    $fase_code   = $basis['fase'];
 
     $log[] = "School: $school_code | Fase: $fase_code | Seizoen: $season_code";
-
-    if ( ! ctype_digit( $season_code ) ) {
-        $log[] = 'STOP: seizoencode niet numeriek -- geen Ixly-tag.';
-        grovia_test_router_log( $log );
-        return;
-    }
 
     // Extraheer order_id (laatste segment na laatste underscore, moet numeriek zijn)
     $last_underscore = strrpos( $remainder, '_' );
@@ -127,7 +124,13 @@ function grovia_test_router( $data ) {
     $voornaam    = $order->get_billing_first_name();
     $achternaam  = $order->get_billing_last_name();
     $wc_klant_id = (string) $order->get_customer_id();
-    $naam_kind   = trim( $order->get_meta( 'Naam kind' ) );
+    // Naam kind bij de slug uit de tag: bij twee kinderen in één bestelling staat de
+    // naam alleen op de orderregels.
+    $regel_namen = [];
+    foreach ( $order->get_items() as $item ) {
+        $regel_namen[] = (string) $item->get_meta( 'Naam kind' );
+    }
+    $naam_kind   = grovia_naam_kind_bij_slug( $regel_namen, $naam_slug, (string) $order->get_meta( 'Naam kind' ) );
     $bedrag      = number_format( (float) $order->get_total(), 2, '.', '' );
 
     $log[] = "Email: $email | Naam: $voornaam $achternaam | Naam kind: " . ( $naam_kind ?: '(leeg)' ) . " | Bedrag: $bedrag";
@@ -190,7 +193,7 @@ function grovia_test_router( $data ) {
     // bevestigd geslaagde response, zodat een mislukte aanvraag later opnieuw
     // geprobeerd kan worden.
 
-    $is_betaallink = in_array( $fase_code, GROVIA_BETAALLINK_FASES );
+    $is_betaallink = in_array( $fase_code, GROVIA_BETAALLINK_FASES, true );
 
     if ( $is_betaallink ) {
         $azure_url = GROVIA_MOLLIE_BETAALLINK_URL;

@@ -15,7 +15,12 @@ $GLOBALS['orders']     = array();
 $GLOBALS['categorieen'] = array(); // product-ID => slugs
 $GLOBALS['verlengingen'] = array(); // order-ID => abonnement (nep)
 
+define( 'GROVIA_IXLY_AANMELDING_URL', 'https://azure/ixly' );
+define( 'GROVIA_MOLLIE_BETAALLINK_URL', 'https://azure/mollie' );
+$GLOBALS['azure'] = array(); // [url, payload] per Azure-aanroep
+
 function add_action( ...$args ) {}
+function wp_remote_retrieve_response_code( $r ) { return $r['code'] ?? 200; }
 function plugin_dir_path( $file ) { return dirname( $file ) . '/'; }
 function get_site_url() { return 'https://test'; }
 function is_wp_error( $x ) { return false; }
@@ -36,6 +41,10 @@ function wp_remote_get( $url, $args = array() ) {
 }
 function wp_remote_post( $url, $args = array() ) {
 	$body = json_decode( $args['body'], true );
+	if ( str_starts_with( $url, 'https://azure/' ) ) {
+		$GLOBALS['azure'][] = array( $url, $body );
+		return array( 'body' => '{}', 'code' => 200 );
+	}
 	if ( str_contains( $url, '/tag/add' ) ) {
 		foreach ( $body['tags'] as $t ) {
 			if ( ! in_array( $t, $GLOBALS['tags'], true ) ) {
@@ -74,6 +83,11 @@ class NepOrder {
 	public function __construct( public int $id, public string $datum, public array $regels, public array $meta = array(), public bool $betaald = true ) {}
 	public function get_id() { return $this->id; }
 	public function get_meta( $k ) { return $this->meta[ $k ] ?? ''; }
+	public function get_billing_email() { return 'ouder@example.org'; }
+	public function get_billing_first_name() { return 'Ouder'; }
+	public function get_billing_last_name() { return 'Jansen'; }
+	public function get_customer_id() { return 5; }
+	public function get_total() { return '38.25'; }
 	public function get_items() { return $this->regels; }
 	public function get_date_created() { return new NepDatum( $this->datum ); }
 	public function get_date_paid() { return $this->betaald ? new NepDatum( $this->datum ) : null; }
@@ -150,6 +164,25 @@ $o[1900] = new NepOrder( 1900, '2026-12-08 10:00', array( $abo( 'Sam de Vries', 
 gelijk( array( 'SVWAB2627_sam-de-vries_1900', 'WA_SVW_VT' ), draai( 1900 ), 'SVW-abonnement: testtag en WA-tag' );
 $o[1910] = new NepOrder( 1910, '2026-12-08 10:00', array( $abo( 'Noor Bakker', 1600 ) ) );
 gelijk( array( 'WA_MM_VT' ), draai( 1910 ), 'MiniMove-abonnement: alleen WA-tag' );
+
+// --- Router -------------------------------------------------------------------------
+function router( string $tag ): array {
+	$GLOBALS['azure'] = array();
+	grovia_test_router( array( 'tag_name' => $tag, 'contact_id' => 7 ) );
+	return $GLOBALS['azure'];
+}
+
+$r = router( 'SVWAB2627_sam-de-vries_1900' );
+gelijk( 'https://azure/ixly', $r[0][0] ?? null, 'router: SVW-abonnement gaat naar Ixly' );
+gelijk( array( 'SVW', 'Sam de Vries' ), array( $r[0][1]['school_code'] ?? null, $r[0][1]['naam_kind'] ?? null ), 'router: school SVW, naam kind uit de orderregel' );
+
+$r = router( 'SUAB2627_tom-jansen_1841' );
+gelijk( array( 'https://azure/ixly', 'Tom Jansen' ), array( $r[0][0] ?? null, $r[0][1]['naam_kind'] ?? null ), 'router: tweede kind van twee, AB zonder betaallink' );
+
+$r = router( 'SUC22627_kick-govers_1880' );
+gelijk( 'https://azure/mollie', $r[0][0] ?? null, 'router: C2 blijft een betaallink' );
+
+gelijk( array(), router( 'XXC12627_iemand_1880' ), 'router: onbekende school stopt' );
 
 echo "\n" . ( $fouten ? "{$fouten} FOUT(EN)\n" : "alles ok\n" );
 exit( $fouten ? 1 : 0 );
