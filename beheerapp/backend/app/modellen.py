@@ -532,6 +532,31 @@ class Inschrijving(Base):
     kind: Mapped[Kind | None] = relationship()
 
 
+
+CYCLUSCODES = ("C1", "C2", "C3", "C4")
+
+
+class Cyclus(Base):
+    """Een trainingscyclus van een academie in een seizoen, van t/m tot (GRO-114).
+
+    Een cyclusproduct (pa_inschrijving cyclus-N) geldt voor de trainingen in zijn cyclus; een
+    seizoenkaart voor alle cycli van het seizoen. Grovia vult de periodes elk seizoen in.
+    """
+
+    __tablename__ = "cyclus"
+    __table_args__ = (
+        UniqueConstraint("academie_code", "seizoen", "code", name="uq_cyclus_academie_seizoen_code"),
+        CheckConstraint(_in("code", CYCLUSCODES), name="ck_cyclus_code"),
+        CheckConstraint("van <= tot", name="ck_cyclus_periode"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    seizoen: Mapped[str] = mapped_column(String(10), nullable=False)  # bijv. '2627'
+    code: Mapped[str] = mapped_column(String(2), nullable=False)
+    van: Mapped[date] = mapped_column(Date, nullable=False)
+    tot: Mapped[date] = mapped_column(Date, nullable=False)  # tot en met
+
 # --- Project (GRO-130): voortgang, uren, meerwerk en facturen van Max' werk voor Grovia. ---
 
 ONDERDEELSTATUSSEN = ("open", "bezig", "klaar")

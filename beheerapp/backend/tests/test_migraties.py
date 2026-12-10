@@ -36,6 +36,7 @@ def test_upgrade_en_downgrade(url):
     assert {"ouder", "kind", "academie", "tarief", "periode", "les"} <= tabellen
     assert {"project", "project_onderdeel", "meerwerk", "urenregel", "factuur"} <= tabellen
     assert {"abonnement", "abonnement_gebeurtenis", "betaling"} <= tabellen
+    assert "cyclus" in tabellen
     command.downgrade(config, "base")
     over = set(inspect(create_engine(url)).get_table_names()) - {"alembic_version"}
     assert over == set()

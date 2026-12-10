@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-035: Teamindeling in de beheerapp, voor wie bij de eerstvolgende training kan zijn
+
+**Datum:** 2026-12-10 · **Status:** Voorgesteld (GRO-114, deel a) · **Classificatie:** Architectural
+
+**Context:** De teamindeling staat in de Sheet (Teams.gs, ADR-015, ADR-022) en leidt de cycli van een kind af uit `pa_inschrijving`. Abonnementen hebben die niet, en Max wil de indeling op elk moment in de beheerapp kunnen maken, voor iedereen die bij de eerstvolgende training kan zijn (2026-12-10). GRO-117 brengt daarvoor alle WooCommerce-data naar de beheerapp: abonnementen, pauzes en losse aankopen (`inschrijving`).
+
+**Beslissing:** Een kind kan bij een training zijn als het op die datum een lopend abonnement heeft (status `active` of `pending-cancel`, gestart, einde niet vóór de datum) zonder goedgekeurde pauze over die datum, of een betaalde (`processing`/`completed`) inschrijving die de datum dekt. De cyclusperiodes staan in een nieuwe tabel `cyclus` (academie, seizoen, C1 t/m C4, van t/m tot, migratie 0012), die Grovia invult. Een cyclusproduct hoort bij de eerstvolgende cyclus met die code die op de besteldatum nog niet voorbij is; een seizoenkaart bij het seizoen van de eerste cyclus die nog niet voorbij is, en dekt dat seizoen van begin tot eind. Strippenkaart en proeftraining tellen niet. Een betaalde inschrijving zonder bekend kind komt apart terug in plaats van stil te verdwijnen. De logica staat in `app/teamindeling.py` (`deelnemers_op`, `eerstvolgende_training`).
+
+**Alternatieven:** *Cyclus afleiden uit de lessenkalender* (vast aantal trainingen per cyclus) — Grovia hanteert geen vast aantal en de lesvrije periodes verschuiven het. *De Sheet uitbreiden met cyclusdata en abonnementen* — Max kiest voor de beheerapp; de Sheet stopt met de teamindeling zodra de pagina live is.
+
+**Gevolgen:** Zonder ingevulde cyclusperiodes telt geen enkel cyclusproduct mee; de pagina moet dat melden. Ranking, groepen en de pagina zelf volgen in GRO-114 deel b en c.
+
 ## ADR-032: Pauze als goedgekeurde periode; opzeggen met een maand opzegtermijn
 **Datum:** 2026-12-08
 **Status:** Geaccepteerd (V1–V3 Max, 8 december)
