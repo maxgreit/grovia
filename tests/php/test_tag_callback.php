@@ -172,9 +172,7 @@ function router( string $tag ): array {
 	return $GLOBALS['azure'];
 }
 
-$r = router( 'SVWAB2627_sam-de-vries_1900' );
-gelijk( 'https://azure/ixly', $r[0][0] ?? null, 'router: SVW-abonnement gaat naar Ixly' );
-gelijk( array( 'SVW', 'Sam de Vries' ), array( $r[0][1]['school_code'] ?? null, $r[0][1]['naam_kind'] ?? null ), 'router: school SVW, naam kind uit de orderregel' );
+gelijk( array(), router( 'SVWAB2627_sam-de-vries_1900' ), 'router: SVW stopt tot de testmail voor SVW er is' );
 
 $r = router( 'SUAB2627_tom-jansen_1841' );
 gelijk( array( 'https://azure/ixly', 'Tom Jansen' ), array( $r[0][0] ?? null, $r[0][1]['naam_kind'] ?? null ), 'router: tweede kind van twee, AB zonder betaallink' );

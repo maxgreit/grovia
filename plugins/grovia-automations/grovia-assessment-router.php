@@ -37,6 +37,9 @@ if ( ! defined( 'GROVIA_MOLLIE_BETAALLINK_URL' ) ) {
 // Fases die een betaallink vereisen (cyclus 2 of 3)
 define( 'GROVIA_BETAALLINK_FASES', [ 'C2', 'C3' ] );
 
+// Scholen waarvoor de testmail is ingericht (GRO-113: SVW volgt zodra de mail er is)
+define( 'GROVIA_ROUTER_SCHOLEN_MET_MAIL', [ 'KA', 'SU' ] );
+
 add_action( 'grovia_test_router', 'grovia_test_router' );
 
 function grovia_test_router( $data ) {
@@ -82,6 +85,15 @@ function grovia_test_router( $data ) {
     $fase_code   = $basis['fase'];
 
     $log[] = "School: $school_code | Fase: $fase_code | Seizoen: $season_code";
+
+    // De testmail (grovia_shared/grovia_mail.py) kent alleen KA en SU. Zonder mail
+    // zou Ixly de test aanmaken en de guard-tag gezet worden zonder dat de ouder iets
+    // krijgt, dus andere scholen (SVW) stoppen hier tot hun mail is ingericht.
+    if ( ! in_array( $school_code, GROVIA_ROUTER_SCHOLEN_MET_MAIL, true ) ) {
+        $log[] = "STOP: school $school_code heeft nog geen testmail -- geen Ixly-aanvraag.";
+        grovia_test_router_log( $log );
+        return;
+    }
 
     // Extraheer order_id (laatste segment na laatste underscore, moet numeriek zijn)
     $last_underscore = strrpos( $remainder, '_' );
