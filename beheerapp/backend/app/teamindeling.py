@@ -24,7 +24,6 @@ from .modellen import (
     Cyclus,
     IndelingGrens,
     IndelingGroep,
-    IndelingGroepsnaam,
     IndelingSegment,
     IndelingWeging,
     Inschrijving,
@@ -230,13 +229,19 @@ def verdeel_groottes(aantal: int, groepen: int) -> list[int]:
     return [basis + (1 if i < rest else 0) for i in range(groepen)]
 
 
-def groepsnamen_voor(segment: IndelingSegment | None, alle_namen: list[str]) -> list[str]:
-    """Eigen namen van het segment, anders de sterkste N van de algemene lijst (leeg of 0 = alle)."""
-    if segment is not None and segment.namen:
-        return [n.strip() for n in segment.namen.split(",") if n.strip()]
-    if segment is not None and segment.aantal:
-        return alle_namen[: segment.aantal]
-    return list(alle_namen)
+STANDAARD_AANTAL_GROEPEN = 3
+
+
+def groepsnamen(aantal: int) -> list[str]:
+    """Genummerde groepen van sterk naar zwak: #1, #2, … (geen C-namen, keuze van Max 2026-12-10)."""
+    return [f"#{n}" for n in range(1, aantal + 1)]
+
+
+def aantal_groepen(segmenten: dict[tuple[str | None, str, str], int], academie: str, leeftijd: str,
+                   soort: str) -> int:
+    """Het aantal van de academie, anders dat voor alle academies, anders de standaard."""
+    return segmenten.get((academie, leeftijd, soort),
+                         segmenten.get((None, leeftijd, soort), STANDAARD_AANTAL_GROEPEN))
 
 
 def deel_in(gerangschikt: list[dict], namen: list[str]) -> None:
@@ -326,12 +331,8 @@ def bereken_indeling(sessie: Session, academie_code: str, datum: date) -> Indeli
         select(Kind).where(Kind.id.in_([d.kind_id for d in selectie.deelnemers])))}
     wegingen = {w.kolom: w.gewicht for w in sessie.scalars(select(IndelingWeging))}
     grenzen = {(g.academie_code, g.soort): g.geboortejaar for g in sessie.scalars(select(IndelingGrens))}
-    alle_namen = [
-        g.naam for g in sessie.scalars(select(IndelingGroepsnaam).order_by(IndelingGroepsnaam.volgorde))]
-    segment_instelling = {
-        (s.leeftijd, s.soort): s
-        for s in sessie.scalars(select(IndelingSegment).where(IndelingSegment.academie_code == academie_code))
-    }
+    aantallen = {
+        (g.academie_code, g.leeftijd, g.soort): g.aantal for g in sessie.scalars(select(IndelingSegment))}
     handmatig = {
         g.kind_id: g.groep
         for g in sessie.scalars(select(IndelingGroep).where(
@@ -380,7 +381,7 @@ def bereken_indeling(sessie: Session, academie_code: str, datum: date) -> Indeli
     for sleutel, rijen in segmenten.items():
         leeftijd, soort = sleutel.split("|")
         gerangschikt = rangschik(rijen)
-        deel_in(gerangschikt, groepsnamen_voor(segment_instelling.get((leeftijd, soort)), alle_namen))
+        deel_in(gerangschikt, groepsnamen(aantal_groepen(aantallen, academie_code, leeftijd, soort)))
         segmenten[sleutel] = gerangschikt
 
     zonder.sort(key=lambda r: r["naam"].lower())

@@ -30,8 +30,8 @@ type Indeling = {
 };
 type Cyclus = { id: number; seizoen: string; code: string; van: string; tot: string };
 type Grens = { academie_code: string | null; soort: "speler" | "keeper"; geboortejaar: number };
-type Segment = { academie_code: string; leeftijd: "jong" | "oud"; soort: "speler" | "keeper"; aantal: number | null; namen: string | null };
-type Instellingen = { wegingen: Record<string, number>; grenzen: Grens[]; groepsnamen: string[]; segmenten: Segment[] };
+type Segment = { academie_code: string | null; leeftijd: "jong" | "oud"; soort: "speler" | "keeper"; aantal: number };
+type Instellingen = { wegingen: Record<string, number>; grenzen: Grens[]; standaard_aantal_groepen: number; segmenten: Segment[] };
 type Tab = "indeling" | "cycli" | "instellingen";
 
 const ACADEMIES: Record<string, string> = { KA: "Kolping", SU: "Schagen United", SVW: "SVW'27" };
@@ -355,7 +355,7 @@ function Cycli({ academie, wijzigen }: { academie: string; wijzigen: boolean }) 
 
 function InstellingenBlok({ wijzigen }: { wijzigen: boolean }) {
   const [inst, setInst] = useState<Instellingen | null>(null);
-  const [tekst, setTekst] = useState({ grenzen: "", groepsnamen: "", segmenten: "" });
+  const [tekst, setTekst] = useState({ grenzen: "", segmenten: "" });
   const [fout, setFout] = useState<string | null>(null);
   const [opgeslagen, setOpgeslagen] = useState(false);
 
@@ -363,8 +363,7 @@ function InstellingenBlok({ wijzigen }: { wijzigen: boolean }) {
     setInst(i);
     setTekst({
       grenzen: i.grenzen.map((g) => `${g.academie_code ?? "*"} ${g.soort} ${g.geboortejaar}`).join("\n"),
-      groepsnamen: i.groepsnamen.join(", "),
-      segmenten: i.segmenten.map((s) => `${s.academie_code} ${s.leeftijd} ${s.soort} ${s.namen ?? s.aantal ?? ""}`).join("\n"),
+      segmenten: i.segmenten.map((s) => `${s.academie_code ?? "*"} ${s.leeftijd} ${s.soort} ${s.aantal}`).join("\n"),
     });
   };
   useEffect(() => {
@@ -383,13 +382,12 @@ function InstellingenBlok({ wijzigen }: { wijzigen: boolean }) {
         soort,
         geboortejaar: Number(jaar),
       })),
-      groepsnamen: tekst.groepsnamen.split(",").map((n) => n.trim()).filter(Boolean),
-      segmenten: regels(tekst.segmenten).map(([a, leeftijd, soort, ...rest]) => {
-        const waarde = rest.join(" ");
-        return /^\d+$/.test(waarde)
-          ? { academie_code: a, leeftijd, soort, aantal: Number(waarde), namen: null }
-          : { academie_code: a, leeftijd, soort, aantal: null, namen: waarde || null };
-      }),
+      segmenten: regels(tekst.segmenten).map(([a, leeftijd, soort, aantal]) => ({
+        academie_code: a === "*" ? null : a,
+        leeftijd,
+        soort,
+        aantal: Number(aantal),
+      })),
     };
     const a = await fetch("/api/teamindeling/instellingen", {
       method: "PUT",
@@ -434,11 +432,11 @@ function InstellingenBlok({ wijzigen }: { wijzigen: boolean }) {
       <h2 className="sectie">Geboortejaargrens</h2>
       <p className="stil">Per regel: academie (of * voor alle), soort, geboortejaar vanaf waar een kind jong is. Bijv. "* speler 2016".</p>
       <textarea className="keuze" rows={4} cols={40} disabled={!wijzigen} value={tekst.grenzen} onChange={(e) => setTekst({ ...tekst, grenzen: e.target.value })} />
-      <h2 className="sectie">Groepsnamen</h2>
-      <p className="stil">Van sterk naar zwak, gescheiden door komma's.</p>
-      <input className="keuze" size={40} disabled={!wijzigen} value={tekst.groepsnamen} onChange={(e) => setTekst({ ...tekst, groepsnamen: e.target.value })} />
-      <h2 className="sectie">Groepen per segment</h2>
-      <p className="stil">Per regel: academie, jong of oud, speler of keeper, en een aantal of eigen namen. Bijv. "KA jong speler 3" of "SU oud keeper C2a,C2b".</p>
+      <h2 className="sectie">Aantal groepen per segment</h2>
+      <p className="stil">
+        De groepen heten #1 (sterkst), #2, #3 enzovoort; standaard {inst.standaard_aantal_groepen}. Per regel: academie (of * voor
+        alle), jong of oud, speler of keeper, en het aantal. Bijv. "* jong speler 3" of "SU oud keeper 2".
+      </p>
       <textarea className="keuze" rows={5} cols={40} disabled={!wijzigen} value={tekst.segmenten} onChange={(e) => setTekst({ ...tekst, segmenten: e.target.value })} />
       {wijzigen && (
         <div className="knoppen" style={{ justifyContent: "flex-start", marginTop: 12 }}>

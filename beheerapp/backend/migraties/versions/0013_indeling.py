@@ -46,21 +46,16 @@ def upgrade() -> None:
         sa.CheckConstraint("soort IN ('speler', 'keeper')", name="ck_indeling_grens_soort"),
     )
     op.create_table(
-        "indeling_groepsnaam",
-        sa.Column("volgorde", sa.Integer(), primary_key=True, autoincrement=False),
-        sa.Column("naam", sa.String(50), nullable=False),
-    )
-    op.create_table(
         "indeling_segment",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("academie_code", sa.String(10), sa.ForeignKey("academie.code"), nullable=False),
+        sa.Column("academie_code", sa.String(10), sa.ForeignKey("academie.code")),
         sa.Column("leeftijd", sa.String(10), nullable=False),
         sa.Column("soort", sa.String(10), nullable=False),
-        sa.Column("aantal", sa.Integer()),
-        sa.Column("namen", sa.String(200)),
+        sa.Column("aantal", sa.Integer(), nullable=False),
         sa.UniqueConstraint("academie_code", "leeftijd", "soort", name="uq_indeling_segment"),
         sa.CheckConstraint("leeftijd IN ('jong', 'oud')", name="ck_indeling_segment_leeftijd"),
         sa.CheckConstraint("soort IN ('speler', 'keeper')", name="ck_indeling_segment_soort"),
+        sa.CheckConstraint("aantal BETWEEN 1 AND 20", name="ck_indeling_segment_aantal"),
     )
     op.create_table(
         "indeling_groep",
@@ -76,6 +71,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for tabel in ("indeling_groep", "indeling_segment", "indeling_groepsnaam", "indeling_grens",
+    for tabel in ("indeling_groep", "indeling_segment", "indeling_grens",
                   "indeling_weging"):
         op.drop_table(tabel)

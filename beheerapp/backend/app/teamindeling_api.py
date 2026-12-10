@@ -25,12 +25,18 @@ from .modellen import (
     Cyclus,
     Gebruiker,
     IndelingGrens,
-    IndelingGroepsnaam,
     IndelingSegment,
     IndelingWeging,
     Kind,
 )
-from .teamindeling import GEWOGEN_KOLOMMEN, Indeling, bereken_indeling, bewaar_groep, eerstvolgende_training
+from .teamindeling import (
+    GEWOGEN_KOLOMMEN,
+    STANDAARD_AANTAL_GROEPEN,
+    Indeling,
+    bereken_indeling,
+    bewaar_groep,
+    eerstvolgende_training,
+)
 
 SEGMENTEN = ("jong|speler", "oud|speler", "jong|keeper", "oud|keeper")
 SEGMENTNAAM = {
@@ -68,17 +74,15 @@ class GrensIn(BaseModel):
 
 
 class SegmentIn(BaseModel):
-    academie_code: str
+    academie_code: str | None = None  # leeg = alle academies
     leeftijd: Literal["jong", "oud"]
     soort: Literal["speler", "keeper"]
-    aantal: Annotated[int | None, Field(ge=0, le=20)] = None
-    namen: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=200)] = None
+    aantal: Annotated[int, Field(ge=1, le=20)]
 
 
 class InstellingenIn(BaseModel):
     wegingen: dict[str, Annotated[float, Field(ge=0, le=100)]]
     grenzen: list[GrensIn]
-    groepsnamen: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]]
     segmenten: list[SegmentIn]
 
     @model_validator(mode="after")
@@ -155,11 +159,10 @@ def _instellingen(s: Session) -> dict:
             for g in s.scalars(
                 select(IndelingGrens).order_by(IndelingGrens.academie_code, IndelingGrens.soort))
         ],
-        "groepsnamen": [
-            g.naam for g in s.scalars(select(IndelingGroepsnaam).order_by(IndelingGroepsnaam.volgorde))],
+        "standaard_aantal_groepen": STANDAARD_AANTAL_GROEPEN,
         "segmenten": [
             {"academie_code": g.academie_code, "leeftijd": g.leeftijd, "soort": g.soort,
-             "aantal": g.aantal, "namen": g.namen}
+             "aantal": g.aantal}
             for g in s.scalars(select(IndelingSegment).order_by(
                 IndelingSegment.academie_code, IndelingSegment.soort, IndelingSegment.leeftijd))
         ],
@@ -178,14 +181,13 @@ def maak_teamindeling_router() -> APIRouter:
     @router.put("/instellingen", dependencies=beheerder)
     def zet_instellingen(invoer: InstellingenIn, s: Session = Depends(haal_sessie)) -> dict:
         """Vervangt alle instellingen in één keer, zoals het Config-tabblad."""
-        for model in (IndelingWeging, IndelingGrens, IndelingGroepsnaam, IndelingSegment):
+        for model in (IndelingWeging, IndelingGrens, IndelingSegment):
             s.execute(delete(model))
         s.add_all(IndelingWeging(kolom=k, gewicht=g) for k, g in invoer.wegingen.items())
         s.add_all(IndelingGrens(academie_code=g.academie_code or None, soort=g.soort,
                                 geboortejaar=g.geboortejaar) for g in invoer.grenzen)
-        s.add_all(IndelingGroepsnaam(volgorde=i, naam=n) for i, n in enumerate(invoer.groepsnamen, start=1))
-        s.add_all(IndelingSegment(academie_code=g.academie_code, leeftijd=g.leeftijd, soort=g.soort,
-                                  aantal=g.aantal or None, namen=g.namen or None) for g in invoer.segmenten)
+        s.add_all(IndelingSegment(academie_code=g.academie_code or None, leeftijd=g.leeftijd, soort=g.soort,
+                                  aantal=g.aantal) for g in invoer.segmenten)
         try:
             s.commit()
         except IntegrityError:

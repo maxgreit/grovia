@@ -588,31 +588,22 @@ class IndelingGrens(Base):
     geboortejaar: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
-class IndelingGroepsnaam(Base):
-    """Groepsnamen van sterk (volgorde 1) naar zwak (Config AE)."""
-
-    __tablename__ = "indeling_groepsnaam"
-
-    volgorde: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
-    naam: Mapped[str] = mapped_column(String(50), nullable=False)
-
-
 class IndelingSegment(Base):
-    """Groepen per segment (Config AG:AJ): een aantal (sterkste N namen) of eigen namen, sterk naar zwak."""
+    """Aantal groepen per segment (Config AG:AJ); academie leeg = alle. Groepen heten #1 (sterkst) t/m #N."""
 
     __tablename__ = "indeling_segment"
     __table_args__ = (
         UniqueConstraint("academie_code", "leeftijd", "soort", name="uq_indeling_segment"),
         CheckConstraint(_in("leeftijd", LEEFTIJDSGROEPEN), name="ck_indeling_segment_leeftijd"),
         CheckConstraint(_in("soort", TARIEFSOORTEN), name="ck_indeling_segment_soort"),
+        CheckConstraint("aantal BETWEEN 1 AND 20", name="ck_indeling_segment_aantal"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    academie_code: Mapped[str | None] = mapped_column(ForeignKey("academie.code"))
     leeftijd: Mapped[str] = mapped_column(String(10), nullable=False)
     soort: Mapped[str] = mapped_column(String(10), nullable=False)
-    aantal: Mapped[int | None] = mapped_column(Integer)
-    namen: Mapped[str | None] = mapped_column(String(200))  # komma-gescheiden, wint van aantal
+    aantal: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class IndelingGroep(Base):

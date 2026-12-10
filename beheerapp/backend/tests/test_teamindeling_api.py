@@ -47,7 +47,6 @@ def c(instellingen, engine, voeg_gebruiker_toe, monkeypatch) -> TestClient:
 def _richt_in(c):
     instellingen = c.get("/api/teamindeling/instellingen", headers=L).json()
     instellingen["grenzen"] = [{"academie_code": None, "soort": "speler", "geboortejaar": 2016}]
-    instellingen["groepsnamen"] = ["C3", "C2"]
     instellingen["wegingen"] = {k: 1.0 for k in GEWOGEN_KOLOMMEN[:9]}
     assert c.put("/api/teamindeling/instellingen", json=instellingen, headers=B).status_code == 200
     a = c.post("/api/teamindeling/KA/cycli", headers=B,
@@ -72,7 +71,7 @@ def test_indeling_voor_de_eerstvolgende_training(c):
     _richt_in(c)
     data = c.get("/api/teamindeling/KA", headers=B).json()
     jong = next(s for s in data["segmenten"] if s["sleutel"] == "jong|speler")
-    assert [(r["naam"], r["ranking"], r["voorstel"]) for r in jong["rijen"]] == [("Anna T", 1, "C3")]
+    assert [(r["naam"], r["ranking"], r["voorstel"]) for r in jong["rijen"]] == [("Anna T", 1, "#1")]
     assert [(r["naam"], r["reden"]) for r in data["zonder_indeling"]] == [("Bram T", "nog geen score bekend")]
     assert data["rechten"] == {"wijzigen": True}
 
@@ -86,11 +85,11 @@ def test_andere_datum_en_geen_training(c):
 
 def test_groep_aanpassen_alleen_beheerder(c):
     _richt_in(c)
-    body = {"seizoen": "2627", "kind_id": 1, "groep": "C2"}
+    body = {"seizoen": "2627", "kind_id": 1, "groep": "#2"}
     assert c.put("/api/teamindeling/KA/groep", json=body, headers=L).status_code == 403
     assert c.put("/api/teamindeling/KA/groep", json=body, headers=B).status_code == 200
     rij = c.get("/api/teamindeling/KA", headers=L).json()["segmenten"][0]["rijen"][0]
-    assert (rij["voorstel"], rij["groep"]) == ("C3", "C2")
+    assert (rij["voorstel"], rij["groep"]) == ("#1", "#2")
     assert c.put("/api/teamindeling/KA/groep", json={**body, "kind_id": 99}, headers=B).status_code == 404
 
 
@@ -125,7 +124,8 @@ def test_instellingen_controleren(c):
     assert c.put("/api/teamindeling/instellingen", json=fout, headers=B).status_code == 422
     dubbel = {**data, "grenzen": [{"soort": "speler", "geboortejaar": 2016, "academie_code": "KA"}] * 2}
     assert c.put("/api/teamindeling/instellingen", json=dubbel, headers=B).status_code == 409
-    segment = {**data, "segmenten": [{"academie_code": "KA", "leeftijd": "jong", "soort": "speler",
-                                      "namen": "C2a,C2b"}]}
+    segment = {**data, "segmenten": [{"academie_code": None, "leeftijd": "jong", "soort": "speler",
+                                      "aantal": 4}]}
     opgeslagen = c.put("/api/teamindeling/instellingen", json=segment, headers=B).json()
-    assert opgeslagen["segmenten"][0]["namen"] == "C2a,C2b"
+    assert opgeslagen["segmenten"][0]["aantal"] == 4
+    assert opgeslagen["standaard_aantal_groepen"] == 3

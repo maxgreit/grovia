@@ -10,7 +10,6 @@ from app.modellen import (
     Betaling,
     Cyclus,
     IndelingGrens,
-    IndelingGroepsnaam,
     IndelingSegment,
     IndelingWeging,
     Inschrijving,
@@ -24,6 +23,7 @@ from app.modellen import (
 from app.teamindeling import (
     GEWOGEN_KOLOMMEN,
     SEIZOENKAART,
+    aantal_groepen,
     bereken_indeling,
     bewaar_groep,
     cyclus_van_inschrijving,
@@ -31,7 +31,7 @@ from app.teamindeling import (
     deelnemers_op,
     dekt_inschrijving,
     eerstvolgende_training,
-    groepsnamen_voor,
+    groepsnamen,
     leeftijdsgroep,
     rangschik,
     teamseizoen,
@@ -269,17 +269,18 @@ def test_rangschik_gelijke_score_gelijke_ranking():
 def test_verdeling_rest_naar_de_bovenste_groepen():
     assert verdeel_groottes(7, 3) == [3, 2, 2]
     rijen = [{"n": i} for i in range(5)]
-    deel_in(rijen, ["C3", "C2"])
-    assert [r["voorstel"] for r in rijen] == ["C3", "C3", "C3", "C2", "C2"]
+    deel_in(rijen, ["#1", "#2"])
+    assert [r["voorstel"] for r in rijen] == ["#1", "#1", "#1", "#2", "#2"]
     deel_in(rijen, [])
     assert {r["voorstel"] for r in rijen} == {""}
 
 
-def test_groepsnamen_per_segment():
-    alle = ["C3", "C2", "C1"]
-    assert groepsnamen_voor(None, alle) == alle
-    assert groepsnamen_voor(IndelingSegment(aantal=2), alle) == ["C3", "C2"]
-    assert groepsnamen_voor(IndelingSegment(aantal=2, namen="C2a, C2b,C1"), alle) == ["C2a", "C2b", "C1"]
+def test_groepen_genummerd_van_sterk_naar_zwak():
+    assert groepsnamen(3) == ["#1", "#2", "#3"]
+    aantallen = {(None, "jong", "speler"): 2, ("KA", "jong", "speler"): 4}
+    assert aantal_groepen(aantallen, "KA", "jong", "speler") == 4
+    assert aantal_groepen(aantallen, "SU", "jong", "speler") == 2
+    assert aantal_groepen(aantallen, "SU", "oud", "keeper") == 3  # standaard
 
 
 @pytest.fixture
@@ -288,7 +289,7 @@ def ingericht(s):
         s.add(IndelingWeging(kolom=kolom, gewicht=gewicht))
     s.add_all([IndelingGrens(soort="speler", geboortejaar=2016),
                IndelingGrens(soort="keeper", geboortejaar=2014)])
-    s.add_all([IndelingGroepsnaam(volgorde=1, naam="C3"), IndelingGroepsnaam(volgorde=2, naam="C2")])
+    s.add(IndelingSegment(academie_code=None, leeftijd="jong", soort="speler", aantal=2))
     for nummer, jaar in [(1, 2017), (2, 2017), (3, 2013), (4, None), (5, 2017), (6, 2017)]:
         s.get(Kind, nummer).geboortedatum = date(jaar, 3, 1) if jaar else None
     s.get(Kind, 6).naam_slug = "kind6-t"
@@ -322,7 +323,7 @@ def test_indeling_per_segment_met_scores_uit_orders_en_import(ingericht):
     assert indeling.seizoen == "2627"
     jong = indeling.segmenten["jong|speler"]
     assert [(r["kind_id"], r["ranking"], r["voorstel"]) for r in jong] == [
-        (6, 1, "C3"), (1, 2, "C3"), (2, 3, "C2")]
+        (6, 1, "#1"), (1, 2, "#1"), (2, 3, "#2")]
     assert [r["kind_id"] for r in indeling.segmenten["oud|speler"]] == [3]
     assert indeling.zonder_indeling == []
 
@@ -358,15 +359,15 @@ def test_handmatige_groep_blijft_staan(ingericht):
     s = ingericht
     _inschrijving(s, 1, "cyclus-2", woo_order_id=801, woo_regel_id=801, soort="speler")
     _score(s, 8.0, order_id=801)
-    bewaar_groep(s, "KA", "2627", 1, " C2 ", "berry@voorbeeld.nl")
+    bewaar_groep(s, "KA", "2627", 1, " #2 ", "berry@voorbeeld.nl")
     s.flush()
     rij = bereken_indeling(s, "KA", TRAINING).segmenten["jong|speler"][0]
-    assert (rij["voorstel"], rij["groep"]) == ("C3", "C2")
+    assert (rij["voorstel"], rij["groep"]) == ("#1", "#2")
     # Een nieuw kind erbij verandert de handmatige groep niet.
     _inschrijving(s, 2, "cyclus-2", woo_order_id=802, woo_regel_id=802, soort="speler")
     _score(s, 9.0, order_id=802)
     groepen = {r["kind_id"]: r["groep"] for r in bereken_indeling(s, "KA", TRAINING).segmenten["jong|speler"]}
-    assert groepen == {1: "C2", 2: ""}
+    assert groepen == {1: "#2", 2: ""}
     bewaar_groep(s, "KA", "2627", 1, "", "berry@voorbeeld.nl")
     s.flush()
     assert bereken_indeling(s, "KA", TRAINING).segmenten["jong|speler"][1]["groep"] == ""
