@@ -14,7 +14,7 @@ bekend kind komt apart terug, zodat de pagina hem kan tonen.
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, true
 from sqlalchemy.orm import Session
 
 from .modellen import (
@@ -185,7 +185,7 @@ def deelnemers_op(sessie: Session, datum: date, academie_code: str) -> Selectie:
             continue
         voeg_toe(inschrijving.kind_id, inschrijving.soort, f"inschrijving:{inschrijving.inschrijving}")
 
-    actief = set(sessie.scalars(select(Kind.id).where(Kind.id.in_(per_kind), Kind.actief.is_(True))))
+    actief = set(sessie.scalars(select(Kind.id).where(Kind.id.in_(per_kind), Kind.actief == true())))
     deelnemers = [d for kind_id, d in sorted(per_kind.items()) if kind_id in actief]
     return Selectie(datum=datum, academie_code=academie_code, deelnemers=deelnemers,
                     zonder_kind=sorted(set(zonder_kind)))

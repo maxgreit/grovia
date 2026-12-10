@@ -23,7 +23,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 from sqlalchemy.orm import Session
 
 from . import academies
@@ -70,7 +70,7 @@ def _trainingen_tussen(s: Session, academie: Academie, van: date, tot: date) -> 
         geen_factuur = set(
             s.scalars(
                 select(Periode.maand).where(
-                    Periode.maand >= van.replace(day=1), Periode.maand <= tot, Periode.factureren.is_(False)
+                    Periode.maand >= van.replace(day=1), Periode.maand <= tot, Periode.factureren == false()
                 )
             )
         )
