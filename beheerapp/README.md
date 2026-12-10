@@ -157,6 +157,31 @@ Scherm Abonnementen: lijst met tellers per status, zoeken (kind, ouder, e-mail o
 
 Pauzeren schrijft niet naar WooCommerce: het abonnement blijft actief en WordPress neemt de pauze binnen een uur over (ADR-032). Hervatten gebeurt vanzelf op de einddatum.
 
+## Dashboard (GRO-119)
+
+Scherm **Dashboard** (menu, voor iedereen met een rol), te filteren op maand en academie.
+
+| Route | Wie | Wat |
+|---|---|---|
+| `GET /api/dashboard?maand=JJJJ-MM&academie=` | iedereen met een rol | tegels, actieve abonnementen per maand (12 maanden tot en met de gekozen maand) en Aandacht nodig |
+
+- **Tegels** volgen de statussen van WooCommerce Subscriptions, zodat ze naast de tellingen daar te leggen zijn: actief (`active`), gepauzeerd (een goedgekeurde pauze die vandaag loopt; on-hold is "wacht op betaling"), opgezegd (`pending-cancel`) en beëindigd (`cancelled`). Ontvangen = betalingen en losse orders met status `processing` of `completed` en een betaaldatum in de maand.
+- **Per maand**: abonnementen die aan het eind van de maand liepen (start voor het einde, geen einddatum ervoor), plus nieuw en gestopt. Geannuleerd zonder einddatum telt tot de gebeurtenis geannuleerd of verlopen.
+- **Aandacht nodig**: mislukte incasso's (on-hold, of de laatste betaling mislukt), pauzes die binnen 14 dagen aflopen, actieve abonnementen zonder (of met een verstreken) volgende incasso, open pauzeaanvragen en lesvrije periodes die binnen 30 dagen beginnen. Een item over een abonnement linkt naar `#abonnementen/<id>`, dat het abonnement opent.
+
+## Financieel (GRO-123)
+
+Scherm **Financieel** (menu, voor iedereen met een rol), per kalendermaand.
+
+| Route | Wie | Wat |
+|---|---|---|
+| `GET /api/financieel?maand=JJJJ-MM` | iedereen met een rol | tegels, ontvangen en afdracht per academie, en 12 maanden ontvangen/korting/afdracht |
+| `GET /api/financieel/export?maand=JJJJ-MM` | iedereen met een rol | CSV voor Excel (puntkomma's, komma als decimaal, UTF-8 met BOM): per academie, en per abonnee de trainingen en afdracht |
+
+- **Ontvangen**: betalingen van abonnementen en losse orders met status `processing` of `completed` en een betaaldatum in de maand, inclusief 9% btw. **Korting en verrekening**: `betaling.korting_cent` (kortingsbonnen en verrekening bij uitval, GRO-121).
+- **Afdracht abonnementen**: per training per abonnee de `afdracht_cent` van het tarief (academie, soort, vorm) dat op die datum gold. Een abonnee telt voor een training als het abonnement liep, er geen goedgekeurde pauze liep en het niet op betaling wachtte. Trainingen komen uit `les` (niet uitgevallen); van voor de eerste les in die tabel volgen ze uit de trainingsdag min de lesvrije periodes.
+- **Afdracht cycli**: per betaald cyclusproduct of seizoenkaart (`inschrijving`) en per gedekte cyclus (tabel `cyclus`, regels van de teamindeling) de afdracht per cyclus uit het tarief met vorm `cyclus` (migratie 0014), teruggerekend naar de trainingen in die cyclus. Een maand krijgt het deel van zijn trainingen, afgerond zodat de maanden samen precies het bedrag per cyclus geven.
+
 ## Academies en tarieven (GRO-129)
 
 Scherm **Academies** (menu, voor iedereen met een rol; alleen een `beheerder` wijzigt): links een tegel per academie met het clublogo (`frontend/public/logos/<code>.png`, van grovia.nl), rechts de gekozen academie met trainingsdag, tijd, locatie en actief, de tarieven van vandaag als tabel speler/keeper × vorm, en de geplande en eerdere tarieven. Het tarief dat vandaag geldt (per soort en vorm het laatste dat is ingegaan) staat gemarkeerd. Bedragen in euro's (`12,75`), opgeslagen in centen.

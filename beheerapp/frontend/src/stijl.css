@@ -233,3 +233,40 @@ button.kal-training:hover { box-shadow: 0 0 0 2px var(--inkt); }
 .tijdlijn li.t-completed::before, .tijdlijn li.t-processing::before, .tijdlijn li.t-gestart::before, .tijdlijn li.t-hervat::before { background: var(--goed); }
 .tijdlijn li.t-failed::before, .tijdlijn li.t-wacht_op_betaling::before, .tijdlijn li.t-geannuleerd::before { background: var(--fout); }
 .tijdlijn li.t-goedgekeurd::before, .tijdlijn li.t-gepauzeerd::before, .tijdlijn li.t-opgezegd::before { background: #f3b37f; }
+
+/* Dashboard (GRO-119): tegels, staafgrafiek per maand, Aandacht nodig */
+.dash-maand { min-width: 140px; text-align: center; text-transform: capitalize; }
+.dash-tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.dash-tegel { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
+a.dash-tegel:hover { border-color: #c9c7ba; }
+.dash-tegel .waarde { font-size: 26px; }
+.dash-tegel small { font-size: 12px; }
+.dash-raster { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; margin-top: 12px; align-items: start; }
+@media (max-width: 1100px) { .dash-raster { grid-template-columns: minmax(0, 1fr); } }
+.dash-uitleg { margin: -4px 0 10px; }
+.dash-grafiek { position: relative; }
+.dash-grafiek svg { width: 100%; height: auto; display: block; }
+.dash-lijn { stroke: #ebeae2; stroke-width: 1; }
+.dash-as { fill: var(--grijs); font-size: 11px; }
+.dash-staaf { fill: var(--olijf); }
+.dash-staaf.aan { fill: var(--band); }
+.dash-tip { position: absolute; transform: translate(-50%, calc(-100% - 8px)); background: var(--inkt); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 12px; display: flex; flex-direction: column; pointer-events: none; white-space: nowrap; }
+.dash-tip b { text-transform: capitalize; }
+.dash-wissel { margin-top: 8px; }
+.dash-tabel td:first-child { text-transform: capitalize; }
+.dash-lijst { display: flex; flex-direction: column; }
+.dash-rij { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 4px; border-top: 1px solid #f0efe8; color: inherit; text-decoration: none; }
+.dash-rij:hover { background: #faf9f5; }
+.dash-rij-tekst { display: flex; flex-direction: column; font-weight: 600; font-size: 13px; }
+.dash-rij-tekst small { font-weight: 400; color: var(--grijs); font-size: 12px; }
+.dash-stip { width: 8px; height: 8px; border-radius: 50%; background: #c9c7ba; }
+.dash-stip.fout { background: var(--fout); }
+.dash-stip.wacht { background: #e07a2c; }
+.dash-as-aan { fill: var(--inkt); font-weight: 700; }
+/* Financieel (GRO-123) */
+.fin-let { background: #fff1e6; color: #8a3a00; border-radius: 12px; padding: 10px 14px; margin-top: 12px; font-size: 13px; display: grid; gap: 4px; }
+.fin-totaal td { font-weight: 700; border-top: 1px solid var(--lijn); }
+.fin-ontvangen { margin-top: 12px; }
+a.knop { text-decoration: none; display: inline-block; }
+.fin-raster { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 1100px) { .fin-raster { grid-template-columns: minmax(0, 1fr); } }

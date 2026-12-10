@@ -1,17 +1,31 @@
 import { useEffect, useState } from "react";
 import AbonnementenScherm from "./AbonnementenScherm";
 import AcademiesScherm from "./AcademiesScherm";
+import DashboardScherm from "./DashboardScherm";
+import FinancieelScherm from "./FinancieelScherm";
 import IxlyScherm from "./IxlyScherm";
 import PauzesScherm from "./PauzesScherm";
 import ProjectScherm from "./ProjectScherm";
 import TeamindelingScherm from "./TeamindelingScherm";
 
 type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
-type Scherm = "start" | "ixly" | "project" | "academies" | "pauzes" | "teamindeling" | "abonnementen";
+type Scherm =
+  | "start"
+  | "dashboard"
+  | "financieel"
+  | "ixly"
+  | "project"
+  | "academies"
+  | "pauzes"
+  | "teamindeling"
+  | "abonnementen";
 
 function schermUitAdres(): Scherm {
-  const hash = window.location.hash.slice(1);
-  return hash === "ixly" ||
+  // #abonnementen/12 opent abonnement 12 in het scherm Abonnementen (links vanaf het dashboard).
+  const hash = window.location.hash.slice(1).split("/")[0];
+  return hash === "dashboard" ||
+    hash === "financieel" ||
+    hash === "ixly" ||
     hash === "project" ||
     hash === "academies" ||
     hash === "pauzes" ||
@@ -25,11 +39,13 @@ type Health = { status: string; database: "ok" | "fout" };
 // De onderdelen uit de mock-up; ze komen er in latere tickets bij.
 const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
   { naam: "Start", scherm: "start" },
-  { naam: "Dashboard", later: "GRO-119" },
+  // Tegels, abonnementen per maand en Aandacht nodig (GRO-119); voor iedereen met een rol.
+  { naam: "Dashboard", scherm: "dashboard" },
   // Abonnementen en deelnemers uit WooCommerce (GRO-120); iedereen ziet, beheerder pauzeert.
   { naam: "Abonnementen", scherm: "abonnementen" },
   // De lessen per academie (GRO-122) staan in het scherm Academies.
-  { naam: "Financieel", later: "GRO-123" },
+  // Ontvangen, verrekend en afdracht per academie per maand, met export (GRO-123); voor iedereen met een rol.
+  { naam: "Financieel", scherm: "financieel" },
   // Trainingsdag, locatie en tarieven per academie (GRO-129); iedereen ziet, beheerder wijzigt.
   { naam: "Academies", scherm: "academies" },
   // Pauzeaanvragen van ouders (GRO-112).
@@ -71,7 +87,9 @@ export default function App() {
   const toonScherm: Scherm =
     scherm === "ixly" && ik?.voorproef
       ? "ixly"
-      : (scherm === "project" ||
+      : (scherm === "dashboard" ||
+          scherm === "financieel" ||
+          scherm === "project" ||
           scherm === "academies" ||
           scherm === "pauzes" ||
           scherm === "teamindeling" ||
@@ -121,7 +139,11 @@ export default function App() {
       </aside>
 
       <main className="werk">
-        {toonScherm === "ixly" ? (
+        {toonScherm === "dashboard" ? (
+          <DashboardScherm />
+        ) : toonScherm === "financieel" ? (
+          <FinancieelScherm />
+        ) : toonScherm === "ixly" ? (
           <IxlyScherm />
         ) : toonScherm === "project" ? (
           <ProjectScherm />
