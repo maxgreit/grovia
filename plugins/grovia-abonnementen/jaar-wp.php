@@ -94,7 +94,8 @@ function grovia_abo_jaar_verlenging( $order, $item, array $abo ): void {
 	$item->set_subtotal( $bedrag );
 	$item->set_total( $bedrag );
 	$item->save();
-	$order->add_order_note( sprintf( 'Grovia: verlenging jaarabonnement bij %s, %s.', $abo['academie'], grovia_abo_jaar_tekst( $abo ) ) );
+	$wat = function_exists( 'grovia_abo_overstap_bezig' ) && grovia_abo_overstap_bezig() ? 'overstap naar jaarabonnement' : 'verlenging jaarabonnement'; // GRO-139
+	$order->add_order_note( sprintf( 'Grovia: %s bij %s, %s.', $wat, $abo['academie'], grovia_abo_jaar_tekst( $abo ) ) );
 }
 
 /** Eerste verlenging van een jaarabonnement ('Y-m-d H:i:s', GMT): twaalf maanden na de (gekozen) start. */

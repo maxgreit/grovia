@@ -25,6 +25,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `beheer-sync-wp.php` | Abonnementen en losse orders naar de beheerapp (GRO-117): bij elke wijziging, elke nacht alles, knop "Alles naar de beheerapp". |
 | `jaar.php` | Puur rekendeel voor het jaarabonnement (GRO-125): einde en verlengdatum, opzegdeadline, opzegdatum, trainingen in het jaar. Getest in `tests/php/test_abonnementen_jaar.php`. |
 | `jaar-wp.php` | Jaarabonnement herkennen (plan of facturatieperiode `year`), prijs in de winkelwagen, verlenging en eerste verlengdatum. |
+| `overstap.php` | Puur rekendeel voor de overstap van maand naar jaar (GRO-139): startdatum van het jaar, wanneer het niet kan, bedragen met het tegoed. Getest in `tests/php/test_abonnementen_overstap.php`. |
+| `overstap-wp.php` | Overstap op de kindpagina: overzicht vóór bevestigen, abonnement naar periode jaar, verlengingsorder met kortingsregel, direct incasseren; plan wisselen via Subscriptions staat uit. |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):

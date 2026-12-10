@@ -218,3 +218,10 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 	.grovia-abo-pagina .woocommerce-notices-wrapper { margin: 16px 16px 0; }
 }
 @media (max-width: 480px) { .grovia-abo-pagina .ag-rooster { grid-template-columns: 1fr; } }
+
+/* GRO-139: overstap naar een jaarabonnement */
+.grovia-abo .grovia-overstap .lijn.korting span { color: #1E7A46; }
+.grovia-abo .grovia-overstap .lijn.korting b { color: #1E7A46; }
+.grovia-abo .grovia-overstap .lijn.totaal { font-size: 16px; }
+.grovia-abo .grovia-overstap .lijn.totaal b { font-weight: 700; }
+.grovia-abo .grovia-overstap .vinkje { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin-top: 10px; }

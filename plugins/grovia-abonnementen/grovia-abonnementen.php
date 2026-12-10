@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Grovia Abonnementen
- * Description: Maand- en jaarabonnementen per training (GRO-107, GRO-125): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand; het jaarabonnement is 40 trainingen vooraf.
- * Version: 0.13.0
+ * Description: Maand- en jaarabonnementen per training (GRO-107, GRO-125): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand; het jaarabonnement is 40 trainingen vooraf; overstappen van maand naar jaar kan op de kindpagina (GRO-139).
+ * Version: 0.14.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -16,6 +16,7 @@ require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/verrekening.php';
 require_once __DIR__ . '/pauze.php';
 require_once __DIR__ . '/jaar.php';
+require_once __DIR__ . '/overstap.php';
 require_once __DIR__ . '/kind.php';
 require_once __DIR__ . '/profielen.php';
 require_once __DIR__ . '/account.php';
@@ -31,6 +32,7 @@ require_once __DIR__ . '/incasso-wp.php';
 require_once __DIR__ . '/beheer-opname.php';
 require_once __DIR__ . '/beheer-sync-wp.php';
 require_once __DIR__ . '/jaar-wp.php';
+require_once __DIR__ . '/overstap-wp.php';
 
 /*
  * Startwaarde zolang de optie grovia_abo_lessen leeg is. GRO-132 vult die optie vanuit de beheerapp (Azure SQL).

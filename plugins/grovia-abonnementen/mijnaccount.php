@@ -309,6 +309,11 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 			// Een start in de toekomst (GRO-134) heet "Start", anders "Sinds".
 			( $start > wp_date( 'Y-m-d' ) ? 'Start' : 'Sinds' ) => $start ? grovia_abo_datum_lang( $start ) : '',
 		);
+		// GRO-139: na een overstap begint het jaar op de 1e van de volgende maand; tot dan loopt de betaalde maand.
+		$overstap = $sub->get_meta( '_grovia_overstap' );
+		if ( $jaar && is_array( $overstap ) && ! empty( $overstap['jaarstart'] ) && $overstap['jaarstart'] > wp_date( 'Y-m-d' ) ) {
+			$regels['Jaar start'] = grovia_abo_datum_lang( $overstap['jaarstart'] );
+		}
 		if ( $g['volgende'] && $jaar ) {
 			// GRO-125: het jaar loopt tot de verlengdatum; opzeggen kan tot een maand ervoor.
 			$regels['Loopt tot']  = grovia_abo_datum_lang( $g['volgende'] );
@@ -346,7 +351,8 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 		return;
 	}
 
-	// Pauze aanvragen en opzeggen (GRO-112).
+	// Overstappen naar een jaarabonnement (GRO-139), pauze aanvragen en opzeggen (GRO-112).
+	grovia_abo_overstap_tonen( $sub, $info );
 	grovia_abo_pauze_en_opzeggen_tonen( $sub, $info );
 
 	// Trainingen van deze maand; trainingen in een goedgekeurde pauze heten "Pauze".
@@ -383,7 +389,9 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 		$is_start = (int) $order->get_id() === (int) $sub->get_parent_id();
 		$cent     = grovia_abo_order_cent_voor_kind( $order, $kind['id'] );
 		$omschr   = $is_start ? 'startbedrag' : grovia_abo_maand_naam( $order->get_date_created()->date_i18n( 'Y-m' ) );
-		if ( ! empty( $info['jaar'] ) ) {
+		if ( $order->get_meta( '_grovia_overstap' ) ) {
+			$omschr = 'overstap naar jaarabonnement'; // GRO-139
+		} elseif ( ! empty( $info['jaar'] ) ) {
 			$omschr = $is_start ? 'jaarabonnement' : 'verlenging jaarabonnement'; // GRO-125
 		} elseif ( $info['prijs_cent'] > 0 && $cent > 0 ) {
 			$n       = (int) round( $cent / $info['prijs_cent'] );

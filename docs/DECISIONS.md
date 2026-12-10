@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-038: Overstap maand → jaar als eigen wissel op hetzelfde abonnement
+**Datum:** 2026-12-10
+**Status:** Geaccepteerd (besluiten Max, 10 december; GRO-139)
+
+**Context:** Een ouder met een maandabonnement moet kunnen overstappen naar het jaarabonnement (ADR-036). Subscriptions kan van plan wisselen (switch), maar rekent dan zelf naar rato en maakt een aparte wisselorder. Max besloot op 10 december: het jaar begint op de 1e van de eerstvolgende maand, de lopende (al betaalde) maand loopt als maand af; bij de overstap direct 40 × de jaarprijs incasseren, min het open tegoed uit uitval (GRO-121), als aparte regel die de ouder vóór het bevestigen ziet. Dit wijkt af van ADR-025 (Grovia 1–2 december: "er wordt niets verrekend, het jaar loopt vanaf de overstap").
+
+**Beslissing:** Eigen wissel in de plugin (`overstap-wp.php`): hetzelfde abonnement krijgt periode `year`, de volgende verlenging wordt de start van het jaar + 12 maanden, het open tegoed wordt als verrekend gemarkeerd, en er komt direct een verlengingsorder (`wcs_create_renewal_order`) van 40 × de jaarprijs met een kortingsregel voor het tegoed. De betaalmethode van het abonnement incasseert die meteen (Mollie via het mandaat). Plan wisselen via Subscriptions staat uit. Heeft de volgende maandincasso een latere datum (start-up fee betaalde al een latere maand, GRO-134), dan begint het jaar op die datum. Een openstaande opzegging, pauze(aanvraag) of openstaande betaling blokkeert de knop.
+
+**Alternatieven:** *Switch van Subscriptions met proratie uit* — maakt een wisselorder (type switch) en past de datums naar eigen regels aan; meer instellingen om dicht te zetten en lastiger te sturen. *Nieuw jaarabonnement afsluiten en het maandabonnement opzeggen* — nieuwe checkout, nieuw mandaat, en de keten (GRO-113) ziet een nieuwe bestelling en stuurt uitnodigingen.
+
+**Gevolgen:** De overstaporder is een verlengingsorder: de keten stuurt geen groepsapp-uitnodiging en start de Ixly-test alleen bij een nieuw seizoen, net als bij elke verlenging (ADR-033); de deelnemerssheet slaat hem over. Mislukt de incasso, dan loopt het als GRO-110 (In de wacht, betaallink); het abonnement blijft dan wel een jaarabonnement. Uitval in de resterende maandperiode na de overstap wordt niet meer verrekend. Terug van jaar naar maand kan niet.
+
+---
+
 ## ADR-037: Mislukte incasso: niet opnieuw proberen, ouder betaalt via de betaallink
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (V1–V5 Max, 10 december)
