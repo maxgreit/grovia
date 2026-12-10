@@ -747,3 +747,133 @@ add_filter('woocommerce_cart_item_name', function($name, $cart_item, $cart_item_
 
 	return $name;
 }, 99, 3);
+
+
+/* =========================================================
+   GROVIA - Knop Inloggen / Mijn account in de kop (GRO-140)
+   Uitgelogd: "Inloggen" naar Mijn account, met de huidige pagina als
+   terugweg. Ingelogd: initialen en "Mijn account".
+   De kop is een Elementor-header. Plaatsing zonder de header aan te passen:
+   een script zet de knop vóór de knopwidget(s) rechts in de kop (desktop
+   en mobiele variant). Staat de shortcode [grovia_accountknop] zelf in de
+   header, dan doet het script niets.
+========================================================= */
+
+function grovia_accountknop_initialen($user) {
+	$voor = trim((string) $user->first_name);
+	$achter = trim((string) $user->last_name);
+	if ($voor === '' && $achter === '') {
+		$voor = trim((string) get_user_meta($user->ID, 'billing_first_name', true));
+		$achter = trim((string) get_user_meta($user->ID, 'billing_last_name', true));
+	}
+	if ($voor === '' && $achter === '') {
+		$delen = preg_split('/\s+/', trim((string) $user->display_name));
+		$voor = $delen[0] ?? '';
+		$achter = count($delen) > 1 ? end($delen) : '';
+	}
+	// Tussenvoegsels (van, de, der) overslaan: "Sam de Vries" wordt SV.
+	$achter_delen = preg_split('/\s+/', $achter);
+	$achter = end($achter_delen);
+	$initialen = mb_strtoupper(mb_substr($voor, 0, 1) . mb_substr((string) $achter, 0, 1));
+	return $initialen !== '' ? $initialen : '•';
+}
+
+function grovia_accountknop_html() {
+	if (!function_exists('wc_get_page_permalink')) return '';
+	$account_url = wc_get_page_permalink('myaccount');
+
+	if (is_user_logged_in()) {
+		$initialen = grovia_accountknop_initialen(wp_get_current_user());
+		return '<a class="grovia-accountknop is-ingelogd" href="' . esc_url($account_url) . '">'
+			. '<span class="grovia-accountknop-avatar" aria-hidden="true">' . esc_html($initialen) . '</span>'
+			. '<span class="grovia-accountknop-tekst">Mijn account</span></a>';
+	}
+
+	// Na inloggen terug naar deze pagina (niet vanaf Mijn account zelf of afrekenen-endpoints).
+	$url = $account_url;
+	if (!is_account_page()) {
+		$hier = (is_ssl() ? 'https://' : 'http://') . sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'] ?? '')) . esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'] ?? '/'));
+		$url = add_query_arg('terug', rawurlencode($hier), $account_url);
+	}
+	return '<a class="grovia-accountknop is-uitgelogd" href="' . esc_url($url) . '">'
+		. '<svg class="grovia-accountknop-icoon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v1.5h16V19c0-2.8-3.6-5-8-5Z"/></svg>'
+		. '<span class="grovia-accountknop-tekst">Inloggen</span></a>';
+}
+
+add_shortcode('grovia_accountknop', function () {
+	return '<span class="grovia-accountknop-plek" data-handmatig="1">' . grovia_accountknop_html() . '</span>';
+});
+
+
+/* Terugweg na inloggen: verborgen veld in het inlogformulier van Mijn account */
+add_action('woocommerce_login_form_end', function () {
+	if (empty($_GET['terug'])) return;
+	$terug = wp_validate_redirect(esc_url_raw(wp_unslash($_GET['terug'])), '');
+	if ($terug === '') return;
+	echo '<input type="hidden" name="redirect" value="' . esc_attr($terug) . '" />';
+});
+
+add_filter('woocommerce_login_redirect', function ($redirect, $user) {
+	return wp_validate_redirect($redirect, wc_get_page_permalink('myaccount'));
+}, 10, 2);
+
+
+/* Stijl en plaatsing */
+add_action('wp_footer', function () {
+	if (is_admin() || !function_exists('wc_get_page_permalink')) return;
+	?>
+	<style>
+	.grovia-accountknop{ display:inline-flex; align-items:center; gap:8px; color:#fff; text-decoration:none; font-family:"Figtree",system-ui,sans-serif; font-weight:600; font-size:15px; line-height:1; white-space:nowrap; padding:6px 4px; }
+	.grovia-accountknop:hover,.grovia-accountknop:focus{ color:#FF5C00; }
+	.grovia-accountknop-avatar{ width:34px; height:34px; border-radius:50%; background:#FF5C00; color:#fff; display:grid; place-items:center; font-size:13px; font-weight:700; }
+	.grovia-accountknop.is-uitgelogd{ border:1px solid rgba(255,255,255,.55); border-radius:30px; padding:10px 16px; }
+	.grovia-accountknop.is-uitgelogd:hover{ border-color:#FF5C00; }
+	.grovia-accountknop-auto{ display:flex; align-items:center; margin-right:12px; }
+	.grovia-accountknop-zwevend{ position:absolute; top:14px; right:16px; z-index:1000; }
+	@media (max-width:767px){
+		.grovia-accountknop-tekst{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+		.grovia-accountknop.is-uitgelogd{ padding:8px; }
+		.grovia-accountknop-auto{ margin-right:8px; }
+	}
+	</style>
+	<template id="grovia-accountknop-sjabloon"><?php echo grovia_accountknop_html(); ?></template>
+	<script>
+	(function(){
+		var sjabloon = document.getElementById('grovia-accountknop-sjabloon');
+		if(!sjabloon || document.querySelector('.grovia-accountknop-plek[data-handmatig]')) return;
+
+		var kop = document.querySelector('[data-elementor-type="header"], .elementor-location-header, #site-header, body > header');
+		if(!kop) return;
+
+		function knop(){
+			var plek = document.createElement('div');
+			plek.className = 'grovia-accountknop-auto';
+			plek.appendChild(sjabloon.content.cloneNode(true));
+			return plek;
+		}
+
+		// Elementor zet desktop en mobiel vaak als aparte rijen in de kop: elke knopwidget krijgt de knop ervoor.
+		var widgets = kop.querySelectorAll('.elementor-widget-button');
+		if(widgets.length){
+			widgets.forEach(function(w){
+				var ouder = w.parentNode;
+				ouder.insertBefore(knop(), w);
+				var stijl = window.getComputedStyle(ouder);
+				if(stijl.display !== 'flex' && stijl.display !== 'grid'){
+					ouder.style.display = 'flex';
+					ouder.style.alignItems = 'center';
+					ouder.style.justifyContent = 'flex-end';
+				}
+			});
+			return;
+		}
+
+		// Geen knopwidget: rechtsboven in de kop.
+		if(window.getComputedStyle(kop).position === 'static') kop.style.position = 'relative';
+		var zwevend = knop();
+		zwevend.classList.add('grovia-accountknop-zwevend');
+		kop.appendChild(zwevend);
+	})();
+	</script>
+	<?php
+}, 50);
