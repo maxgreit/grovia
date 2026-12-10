@@ -25,6 +25,10 @@ Waarom niet de beheerapp die de WooCommerce-API uitleest: de firewall van Vimexx
 - **Kind:** de uuid uit `grovia_kinderen` (`_grovia_kind_id`), naam, geboortedatum, club, team.
 - **Betalingen:** de start- en verlengingsorders: `woo_order_id`, bedrag en korting in centen, orderstatus, betaald op.
 
+### Losse orders (toegevoegd 2026-12-10, wens Max voor de teamindeling, GRO-114)
+
+Ook cyclusproducten, strippenkaarten en seizoenkaarten komen erin: `POST /api/intern/wordpress/orders`, per orderregel een rij in `inschrijving` met `pa_inschrijving`, academie, soort, bedrag en het kind. Cyclusorders hebben geen kind-uuid; het kind wordt herkend op ouder, naam en geboortedatum. Zo hangt ook Ixly (op order-ID) aan een kind. GRO-114 bouwt erop: cyclusperiodes per academie, de selectie "kan bij de volgende training" en de pagina Teamindeling. De plugin stuurt elke betaalde, terugbetaalde of geannuleerde order met een Grovia-product, plus een eenmalige vulling van het lopende seizoen.
+
 ### Ontvangen in de beheerapp
 
 - Eén transactie per abonnement, **idempotent**: upsert op `woo_klant_id`, kind-uuid, `woo_abonnement_id` en `woo_order_id`. Een momentopname met een oudere `gewijzigd_op` dan de opgeslagen wordt overgeslagen (volgorde van webhooks is niet gegarandeerd).
@@ -48,7 +52,7 @@ Waarom niet de beheerapp die de WooCommerce-API uitleest: de firewall van Vimexx
 ## Buiten deze stap
 
 - De beheerapp **bron** maken van de kinderen (WordPress wordt kopie, ADR-029 punt 6). Dat is een apart ticket; eerst moet de kopie betrouwbaar zijn.
-- Cyclusorders (losse aankopen, niet-abonnementen) en de historie uit de Sheet.
+- De historie uit de Sheet.
 - Ixly koppelen aan `kind_id` (domeinontwerp stap 3).
 - Webhooks van Mollie zelf: de orderstatus in WooCommerce is genoeg.
 

@@ -5,6 +5,11 @@ De plugin `grovia-abonnementen` stuurt bij elke wijziging, en 's nachts als cont
 momentopname: het abonnement, de ouder, het kind (met de uuid uit WordPress, ADR-029) en de start- en
 verlengingsorders. `POST /api/intern/wordpress/abonnementen`, alleen met de WordPress-sleutel.
 
+Losse orders (cyclus, strippenkaart, seizoenkaart, proeftraining) komen via
+`POST /api/intern/wordpress/orders`:
+per orderregel een rij in `inschrijving`, met het kind op uuid of anders op ouder, naam en geboortedatum. Die
+zijn nodig voor de teamindeling (GRO-114) en om Ixly (op order-ID) aan een kind te hangen.
+
 Verwerken is idempotent: ouder op `woo_klant_id`, kind op `wp_uuid`, abonnement op `woo_abonnement_id`,
 betaling op `woo_order_id`. Een momentopname die ouder is dan wat er al staat, wordt overgeslagen; de
 volgorde waarin WordPress verstuurt is niet gegarandeerd. Elk abonnement is een eigen transactie: één
@@ -28,6 +33,7 @@ from .modellen import (
     AbonnementGebeurtenis,
     Academie,
     Betaling,
+    Inschrijving,
     Kind,
     Ouder,
     Pauze,
@@ -72,6 +78,16 @@ class KindIn(BaseModel):
     team: Team = None
 
 
+class OrderKindIn(BaseModel):
+    """Kind op een losse order: uuid als het uit een profiel komt (GRO-109), anders de checkoutvelden."""
+
+    uuid: Annotated[str | None, BeforeValidator(_leeg_is_none)] = None
+    naam: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    geboortedatum: OptioneleDatum = None
+    club: Club = None
+    team: Team = None
+
+
 class BetalingIn(BaseModel):
     woo_order_id: Annotated[int, Field(gt=0)]
     soort: Literal["start", "verlenging"]
@@ -101,6 +117,37 @@ class AbonnementIn(BaseModel):
 
 class PortieIn(BaseModel):
     abonnementen: Annotated[list[AbonnementIn], Field(max_length=MAX_PORTIE)]
+
+
+class RegelIn(BaseModel):
+    woo_regel_id: Annotated[int, Field(gt=0)]
+    product: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+    inschrijving: Annotated[
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None,
+        BeforeValidator(_leeg_is_none),
+    ] = None
+    academie_code: Annotated[str | None, BeforeValidator(_leeg_is_none)] = None
+    soort: Annotated[Literal["speler", "keeper"] | None, BeforeValidator(_leeg_is_none)] = None
+    bedrag_cent: Cent
+    kind: OrderKindIn | None = None
+
+
+class OrderIn(BaseModel):
+    """Een losse order (geen abonnement): elke regel met een Grovia-product wordt een inschrijving."""
+
+    woo_order_id: Annotated[int, Field(gt=0)]
+    status: Literal[
+        "pending", "processing", "on-hold", "completed", "cancelled", "refunded", "failed", "checkout-draft"
+    ]
+    besteld_op: datetime
+    betaald_op: OptioneelMoment = None
+    gewijzigd_op: datetime
+    ouder: OuderIn
+    regels: Annotated[list[RegelIn], Field(max_length=50)]
+
+
+class OrderPortieIn(BaseModel):
+    orders: Annotated[list[OrderIn], Field(max_length=MAX_PORTIE)]
 
 
 def _utc(moment: datetime) -> datetime:
@@ -152,9 +199,12 @@ def _ouder(s: Session, invoer: OuderIn) -> Ouder:
 
 def _kind(s: Session, invoer: KindIn, ouder: Ouder) -> Kind:
     kind = s.scalar(select(Kind).where(Kind.wp_uuid == invoer.uuid))
+    if kind is None:  # al bekend van een losse order, zonder uuid? Dan dat kind.
+        kind = _zelfde_kind(s, ouder, invoer.naam, invoer.geboortedatum, zonder_uuid=True)
     if kind is None:
-        kind = Kind(wp_uuid=invoer.uuid, voornaam="", achternaam="", ouder=ouder)
+        kind = Kind(voornaam="", achternaam="", ouder=ouder)
         s.add(kind)
+    kind.wp_uuid = invoer.uuid
     kind.voornaam, kind.achternaam = splits_naam(invoer.naam)
     kind.ouder = ouder
     kind.geboortedatum = invoer.geboortedatum
@@ -163,6 +213,44 @@ def _kind(s: Session, invoer: KindIn, ouder: Ouder) -> Kind:
     kind.bijgewerkt_op = _utc(datetime.now(UTC))
     s.flush()
     return kind
+
+
+def _zelfde_kind(
+    s: Session, ouder: Ouder, naam: str, geboortedatum: date | None, zonder_uuid: bool = False
+) -> Kind | None:
+    """Zelfde ouder, naam en geboortedatum = hetzelfde kind (ADR-029, punt 3)."""
+    voornaam, achternaam = splits_naam(naam)
+    q = select(Kind).where(Kind.ouder_id == ouder.id)
+    if zonder_uuid:
+        q = q.where(Kind.wp_uuid.is_(None))
+    for kind in s.scalars(q):
+        zelfde_naam = (kind.voornaam.lower(), kind.achternaam.lower()) == (
+            voornaam.lower(),
+            achternaam.lower(),
+        )
+        zelfde_datum = not geboortedatum or not kind.geboortedatum or kind.geboortedatum == geboortedatum
+        if zelfde_naam and zelfde_datum:
+            return kind
+    return None
+
+
+def _kind_zonder_uuid(s: Session, invoer: OrderKindIn, ouder: Ouder) -> Kind:
+    kind = _zelfde_kind(s, ouder, invoer.naam, invoer.geboortedatum)
+    if kind is None:
+        voornaam, achternaam = splits_naam(invoer.naam)
+        kind = Kind(voornaam=voornaam, achternaam=achternaam, ouder=ouder)
+        s.add(kind)
+    kind.geboortedatum = kind.geboortedatum or invoer.geboortedatum
+    kind.club = invoer.club or kind.club
+    kind.team = invoer.team or kind.team
+    s.flush()
+    return kind
+
+
+def _order_kind(s: Session, invoer: OrderKindIn, ouder: Ouder) -> Kind:
+    if invoer.uuid:
+        return _kind(s, KindIn(**invoer.model_dump()), ouder)
+    return _kind_zonder_uuid(s, invoer, ouder)
 
 
 def _gebeurtenis(s: Session, abonnement: Abonnement, moment: datetime, soort: str, **velden) -> None:
@@ -238,29 +326,72 @@ def verwerk(s: Session, invoer: AbonnementIn) -> str:
     return "nieuw" if nieuw else "bijgewerkt"
 
 
+def verwerk_order(s: Session, invoer: OrderIn) -> str:
+    """Eén losse order verwerken. Geeft 'nieuw', 'bijgewerkt' of 'overgeslagen'."""
+    gewijzigd = _utc(invoer.gewijzigd_op)
+    bestaand = list(s.scalars(select(Inschrijving).where(Inschrijving.woo_order_id == invoer.woo_order_id)))
+    if any(r.woo_gewijzigd_op and gewijzigd < r.woo_gewijzigd_op for r in bestaand):
+        return "overgeslagen"
+    for regel in invoer.regels:
+        if regel.academie_code and s.get(Academie, regel.academie_code) is None:
+            raise ValueError(f"academie {regel.academie_code} bestaat niet")
+
+    ouder = _ouder(s, invoer.ouder)
+    per_regel = {r.woo_regel_id: r for r in bestaand}
+    for regel in invoer.regels:
+        rij = per_regel.pop(regel.woo_regel_id, None) or s.scalar(
+            select(Inschrijving).where(Inschrijving.woo_regel_id == regel.woo_regel_id)
+        )
+        # Eerst het kind: zoeken flusht de sessie, en een halve rij mag dan nog niet in de sessie staan.
+        kind_id = _order_kind(s, regel.kind, ouder).id if regel.kind else None
+        if rij is None:
+            rij = Inschrijving(woo_regel_id=regel.woo_regel_id)
+            s.add(rij)
+        rij.woo_order_id = invoer.woo_order_id
+        rij.ouder_id = ouder.id
+        rij.kind_id = kind_id
+        rij.academie_code = regel.academie_code
+        rij.product = regel.product
+        rij.inschrijving = regel.inschrijving
+        rij.soort = regel.soort
+        rij.bedrag_cent = regel.bedrag_cent
+        rij.status = invoer.status
+        rij.besteld_op = _utc(invoer.besteld_op)
+        rij.betaald_op = _utc(invoer.betaald_op) if invoer.betaald_op else None
+        rij.woo_gewijzigd_op = gewijzigd
+    for weg in per_regel.values():  # regel uit de order gehaald
+        s.delete(weg)
+    return "bijgewerkt" if bestaand else "nieuw"
+
+
+def _verwerk_portie(s: Session, items: list, verwerker, sleutel: str) -> dict:
+    telling = {"nieuw": 0, "bijgewerkt": 0, "overgeslagen": 0}
+    fouten = []
+    for item in items:
+        id_ = getattr(item, sleutel)
+        try:
+            telling[verwerker(s, item)] += 1
+            s.commit()
+        except ValueError as fout:
+            s.rollback()
+            fouten.append({sleutel: id_, "fout": str(fout)})
+        except Exception as fout:  # noqa: BLE001 — per item melden, de rest gaat door
+            # Geen foutmelding van de database teruggeven: daar kunnen persoonsgegevens in staan.
+            s.rollback()
+            log.warning("%s %s niet verwerkt: %s", sleutel, id_, type(fout).__name__)
+            fouten.append({sleutel: id_, "fout": "verwerken mislukt"})
+    return {**telling, "fouten": fouten}
+
+
 def maak_wordpress_abonnementen_router() -> APIRouter:
     router = APIRouter(prefix="/intern/wordpress", tags=["intern"])
 
     @router.post("/abonnementen", dependencies=[Depends(vereis_wordpress_sleutel)])
     def ontvang(invoer: PortieIn, s: Session = Depends(haal_sessie)) -> dict:
-        telling = {"nieuw": 0, "bijgewerkt": 0, "overgeslagen": 0}
-        fouten = []
-        for abonnement in invoer.abonnementen:
-            try:
-                telling[verwerk(s, abonnement)] += 1
-                s.commit()
-            except ValueError as fout:
-                s.rollback()
-                fouten.append({"woo_abonnement_id": abonnement.woo_abonnement_id, "fout": str(fout)})
-            except Exception as fout:  # noqa: BLE001 — per abonnement melden, de rest gaat door
-                # Geen foutmelding van de database teruggeven: daar kunnen persoonsgegevens in staan.
-                s.rollback()
-                log.warning(
-                    "abonnement %s niet verwerkt: %s", abonnement.woo_abonnement_id, type(fout).__name__
-                )
-                fouten.append(
-                    {"woo_abonnement_id": abonnement.woo_abonnement_id, "fout": "verwerken mislukt"}
-                )
-        return {**telling, "fouten": fouten}
+        return _verwerk_portie(s, invoer.abonnementen, verwerk, "woo_abonnement_id")
+
+    @router.post("/orders", dependencies=[Depends(vereis_wordpress_sleutel)])
+    def ontvang_orders(invoer: OrderPortieIn, s: Session = Depends(haal_sessie)) -> dict:
+        return _verwerk_portie(s, invoer.orders, verwerk_order, "woo_order_id")
 
     return router

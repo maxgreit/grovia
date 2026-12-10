@@ -1,4 +1,4 @@
-"""abonnement, abonnement_gebeurtenis, betaling en kind.wp_uuid: koppeling met WooCommerce (GRO-117)
+"""abonnement, abonnement_gebeurtenis, betaling, inschrijving en kind.wp_uuid: koppeling met WooCommerce (GRO-117)
 
 Revision ID: 0011
 Revises: 0010
@@ -126,6 +126,30 @@ def upgrade() -> None:
     _uniek_waar_gevuld("ux_betaling_woo_order_id", "betaling", "woo_order_id")
     op.create_index("ix_betaling_abonnement_id", "betaling", ["abonnement_id"])
 
+    op.create_table(
+        "inschrijving",
+        sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
+        sa.Column("woo_order_id", sa.Integer(), nullable=False),
+        sa.Column("woo_regel_id", sa.Integer(), nullable=False),
+        sa.Column("ouder_id", sa.Integer(), sa.ForeignKey("ouder.id"), nullable=False),
+        sa.Column("kind_id", sa.Integer(), sa.ForeignKey("kind.id")),
+        sa.Column("academie_code", sa.String(10), sa.ForeignKey("academie.code")),
+        sa.Column("product", sa.String(200), nullable=False),
+        sa.Column("inschrijving", sa.String(100)),
+        sa.Column("soort", sa.String(10)),
+        sa.Column("bedrag_cent", sa.Integer(), nullable=False),
+        sa.Column("status", sa.String(20), nullable=False),
+        sa.Column("besteld_op", sa.DateTime(), nullable=False),
+        sa.Column("betaald_op", sa.DateTime()),
+        sa.Column("woo_gewijzigd_op", sa.DateTime()),
+        sa.UniqueConstraint("woo_regel_id", name="uq_inschrijving_woo_regel_id"),
+        sa.CheckConstraint(_in("status", BETAALSTATUSSEN), name="ck_inschrijving_status"),
+        sa.CheckConstraint(f"soort IS NULL OR {_in('soort', TARIEFSOORTEN)}", name="ck_inschrijving_soort"),
+    )
+    op.create_index("ix_inschrijving_woo_order_id", "inschrijving", ["woo_order_id"])
+    op.create_index("ix_inschrijving_ouder_id", "inschrijving", ["ouder_id"])
+    op.create_index("ix_inschrijving_kind_id", "inschrijving", ["kind_id"])
+
     with op.batch_alter_table("pauze") as tabel:
         tabel.add_column(sa.Column("abonnement_id", sa.Integer(), nullable=True))
         tabel.create_index("ix_pauze_abonnement_id", ["abonnement_id"])
@@ -137,6 +161,10 @@ def downgrade() -> None:
         tabel.drop_constraint("fk_pauze_abonnement", type_="foreignkey")
         tabel.drop_index("ix_pauze_abonnement_id")
         tabel.drop_column("abonnement_id")
+    op.drop_index("ix_inschrijving_kind_id", table_name="inschrijving")
+    op.drop_index("ix_inschrijving_ouder_id", table_name="inschrijving")
+    op.drop_index("ix_inschrijving_woo_order_id", table_name="inschrijving")
+    op.drop_table("inschrijving")
     op.drop_index("ix_betaling_abonnement_id", table_name="betaling")
     op.drop_index("ux_betaling_woo_order_id", table_name="betaling")
     op.drop_table("betaling")

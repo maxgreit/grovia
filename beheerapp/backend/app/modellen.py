@@ -498,6 +498,40 @@ class Betaling(Base):
     betaald_op: Mapped[datetime | None] = mapped_column(DateTime)
 
 
+class Inschrijving(Base):
+    """Een losse aankoop per kind: cyclus, strippenkaart, seizoenkaart, proeftraining (GRO-117).
+
+    Eén rij per orderregel. Voor de teamindeling (GRO-114) en om Ixly (gesleuteld op order-ID) aan een
+    kind te hangen. Abonnementen staan in `abonnement`, niet hier.
+    """
+
+    __tablename__ = "inschrijving"
+    __table_args__ = (
+        UniqueConstraint("woo_regel_id", name="uq_inschrijving_woo_regel_id"),
+        CheckConstraint(_in("status", BETAALSTATUSSEN), name="ck_inschrijving_status"),
+        CheckConstraint(f"soort IS NULL OR {_in('soort', TARIEFSOORTEN)}", name="ck_inschrijving_soort"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    woo_order_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    woo_regel_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    ouder_id: Mapped[int] = mapped_column(ForeignKey("ouder.id"), nullable=False, index=True)
+    # Leeg als de order geen kind noemt.
+    kind_id: Mapped[int | None] = mapped_column(ForeignKey("kind.id"), index=True)
+    # Leeg als de academie niet uit de productcategorie volgt.
+    academie_code: Mapped[str | None] = mapped_column(ForeignKey("academie.code"))
+    product: Mapped[str] = mapped_column(String(200), nullable=False)  # slug van het product
+    inschrijving: Mapped[str | None] = mapped_column(String(100))  # pa_inschrijving, bijv. cyclus-2
+    soort: Mapped[str | None] = mapped_column(String(10))
+    bedrag_cent: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    besteld_op: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    betaald_op: Mapped[datetime | None] = mapped_column(DateTime)
+    woo_gewijzigd_op: Mapped[datetime | None] = mapped_column(DateTime)
+
+    kind: Mapped[Kind | None] = relationship()
+
+
 # --- Project (GRO-130): voortgang, uren, meerwerk en facturen van Max' werk voor Grovia. ---
 
 ONDERDEELSTATUSSEN = ("open", "bezig", "klaar")

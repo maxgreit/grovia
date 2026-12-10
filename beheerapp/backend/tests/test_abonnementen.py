@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.abonnementen import soort_bij_statuswissel, splits_naam
 from app.beheer import zet_startdata
 from app.main import maak_app
-from app.modellen import Abonnement, AbonnementGebeurtenis, Betaling, Kind, Ouder, Pauze
+from app.modellen import Abonnement, AbonnementGebeurtenis, Betaling, Inschrijving, Kind, Ouder, Pauze
 
 WP_SLEUTEL = "wordpress-test-sleutel"
 WP = {"X-Grovia-Sleutel": WP_SLEUTEL}
@@ -230,3 +230,105 @@ def test_soort_bij_statuswissel(van, naar, soort):
 def test_splits_naam():
     assert splits_naam("Jan de Vries") == ("Jan", "de Vries")
     assert splits_naam("Mo") == ("Mo", "")
+
+
+# --- Losse orders (cyclus, strippenkaart) ---
+
+ORDERS = "/api/intern/wordpress/orders"
+
+ORDER = {
+    "woo_order_id": 1500,
+    "status": "processing",
+    "besteld_op": "2026-09-01T10:00:00Z",
+    "betaald_op": "2026-09-01T10:01:00Z",
+    "gewijzigd_op": "2026-09-01T10:01:00Z",
+    "ouder": MOMENTOPNAME["ouder"],
+    "regels": [
+        {
+            "woo_regel_id": 9001,
+            "product": "voetbaltraining-schagen-united",
+            "inschrijving": "cyclus-2",
+            "academie_code": "SU",
+            "soort": "speler",
+            "bedrag_cent": 15000,
+            "kind": {"naam": "Test van Kind", "geboortedatum": "2016-05-04", "club": "SU", "team": "JO11-1"},
+        }
+    ],
+}
+
+
+def _order(**velden) -> dict:
+    order = copy.deepcopy(ORDER)
+    order.update(velden)
+    return order
+
+
+def _stuur_orders(c, *orders):
+    return c.post(ORDERS, json={"orders": list(orders)}, headers=WP)
+
+
+def test_orders_alleen_met_wordpress_sleutel(c):
+    assert c.post(ORDERS, json={"orders": []}).status_code == 401
+
+
+def test_losse_order_wordt_inschrijving(c, engine):
+    r = _stuur_orders(c, _order())
+    assert r.json() == {"nieuw": 1, "bijgewerkt": 0, "overgeslagen": 0, "fouten": []}
+    with Session(engine) as s:
+        rij = s.scalar(select(Inschrijving))
+        assert (rij.woo_order_id, rij.inschrijving, rij.academie_code, rij.soort) == (
+            1500,
+            "cyclus-2",
+            "SU",
+            "speler",
+        )
+        assert (rij.kind.voornaam, rij.kind.team) == ("Test", "JO11-1")
+
+
+def test_kind_van_losse_order_krijgt_later_de_uuid(c, engine):
+    _stuur_orders(c, _order())
+    _stuur(c, _opname())  # abonnement voor hetzelfde kind, nu met uuid uit het profiel
+    _stuur_orders(c, _order(woo_order_id=1501, regels=[{**ORDER["regels"][0], "woo_regel_id": 9002}]))
+    assert _tel(engine, Kind) == 1
+    with Session(engine) as s:
+        kind = s.scalar(select(Kind))
+        assert kind.wp_uuid == MOMENTOPNAME["kind"]["uuid"]
+        assert set(s.scalars(select(Inschrijving.kind_id))) == {kind.id}
+        assert s.scalar(select(Abonnement.kind_id)) == kind.id
+
+
+def test_ander_kind_zelfde_ouder(c, engine):
+    ander = {
+        **ORDER["regels"][0],
+        "woo_regel_id": 9002,
+        "kind": {"naam": "Broer van Kind", "geboortedatum": ""},
+    }
+    _stuur_orders(c, _order(regels=[*ORDER["regels"], ander]))
+    assert _tel(engine, Kind) == 2
+
+
+def test_order_bijwerken_en_regel_verwijderen(c, engine):
+    tweede = {**ORDER["regels"][0], "woo_regel_id": 9002, "inschrijving": "cyclus-3"}
+    _stuur_orders(c, _order(regels=[*ORDER["regels"], tweede]))
+    assert _tel(engine, Inschrijving) == 2
+    r = _stuur_orders(c, _order(status="refunded", gewijzigd_op="2026-09-10T10:00:00Z"))
+    assert r.json()["bijgewerkt"] == 1
+    with Session(engine) as s:
+        assert list(s.scalars(select(Inschrijving.status))) == ["refunded"]
+    # Oudere stand: overgeslagen.
+    assert _stuur_orders(c, _order(gewijzigd_op="2026-09-05T10:00:00Z")).json()["overgeslagen"] == 1
+
+
+def test_order_zonder_kind_en_academie(c, engine):
+    regel = {"woo_regel_id": 9003, "product": "zomerspektakel", "bedrag_cent": 2500}
+    assert _stuur_orders(c, _order(regels=[regel])).json()["nieuw"] == 1
+    with Session(engine) as s:
+        rij = s.scalar(select(Inschrijving))
+        assert (rij.kind_id, rij.academie_code, rij.soort) == (None, None, None)
+
+
+def test_order_met_onbekende_academie(c):
+    regel = {**ORDER["regels"][0], "academie_code": "XX"}
+    assert _stuur_orders(c, _order(regels=[regel])).json()["fouten"] == [
+        {"woo_order_id": 1500, "fout": "academie XX bestaat niet"}
+    ]

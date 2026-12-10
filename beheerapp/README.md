@@ -122,6 +122,7 @@ Ontwerp en besluiten: ADR-025 en `docs/superpowers/specs/2026-12-02-domeintabell
 | `abonnement` | `id`; `woo_abonnement_id` uniek waar gevuld; FK's kind, ouder, academie | stand uit Subscriptions: status letterlijk (`active`, `on-hold`, …), soort, vorm, start, volgende betaling, einde (migratie 0011, GRO-117) |
 | `abonnement_gebeurtenis` | `id`; FK `abonnement_id` | wat er wanneer gebeurde: gestart, wacht_op_betaling, hervat, opgezegd, verlengd, mislukt, … |
 | `betaling` | `id`; `woo_order_id` uniek waar gevuld | start- of verlengingsorder: bedrag en korting in centen, orderstatus letterlijk |
+| `inschrijving` | `id`; `woo_regel_id` uniek; index `woo_order_id` | losse aankoop per orderregel (cyclus, strippenkaart, seizoenkaart): kind, academie, `pa_inschrijving`, soort, bedrag, orderstatus |
 
 Startdata (academies en de twaalf maanden van een seizoen, augustus t/m juli; juli en augustus zonder facturatie) zet je eenmalig per seizoen. Het commando overschrijft niets wat er al staat:
 
@@ -138,8 +139,9 @@ Ontwerp: `docs/superpowers/specs/2026-12-10-gro-117-woocommerce-koppeling-design
 | Route | Wie | Wat |
 |---|---|---|
 | `POST /api/intern/wordpress/abonnementen` | WordPress-sleutel | `{"abonnementen": [...]}`, hoogstens 50 per keer; per abonnement een momentopname met `ouder`, `kind` (uuid) en `betalingen`. Antwoord: aantallen `nieuw`, `bijgewerkt`, `overgeslagen` en `fouten` per abonnement |
+| `POST /api/intern/wordpress/orders` | WordPress-sleutel | `{"orders": [...]}`, losse orders met per regel product, `inschrijving` (pa_inschrijving), academie, soort, bedrag en kind (uuid, of naam en geboortedatum); zelfde antwoord |
 
-Idempotent: ouder op `woo_klant_id` (of op e-mail als die ouder nog geen account had), kind op `wp_uuid`, abonnement op `woo_abonnement_id`, betaling op `woo_order_id`. Een opname met een oudere `gewijzigd_op` dan de opgeslagen wordt overgeslagen. Statuswissels en verlengingen worden rijen in `abonnement_gebeurtenis`; `on-hold` betekent in Subscriptions "wacht op betaling" (een pauze laat het abonnement actief, ADR-032). Pauzes met hetzelfde `woo_abonnement_id` krijgen `abonnement_id`.
+Idempotent: ouder op `woo_klant_id` (of op e-mail als die ouder nog geen account had), kind op `wp_uuid`, abonnement op `woo_abonnement_id`, betaling op `woo_order_id`. Een opname met een oudere `gewijzigd_op` dan de opgeslagen wordt overgeslagen. Statuswissels en verlengingen worden rijen in `abonnement_gebeurtenis`; `on-hold` betekent in Subscriptions "wacht op betaling" (een pauze laat het abonnement actief, ADR-032). Pauzes met hetzelfde `woo_abonnement_id` krijgen `abonnement_id`. Een kind zonder uuid (losse order) wordt herkend op ouder, naam en geboortedatum (ADR-029, punt 3) en krijgt de uuid zodra een abonnement hem meestuurt.
 
 ## Academies en tarieven (GRO-129)
 
