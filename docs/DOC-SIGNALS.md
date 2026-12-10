@@ -117,6 +117,13 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Commit:** branch `GRO-112`
 **Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, beheerapp-schermen en interne API); realisatiepagina scope 2.5.
 
+## 2026-12-10 — GRO-114 (135–137) — ARCHITECTURE.md, GLOSSARY.md
+
+**Wat:** Teamindeling in de beheerapp: tabellen `cyclus` (0012) en `indeling_weging`, `indeling_grens`, `indeling_groepsnaam`, `indeling_segment`, `indeling_groep` (0013); `deelnemers_op` en `bereken_indeling` in `app/teamindeling.py`; `/api/teamindeling/*` (indeling, groep, export CSV, cycli, instellingen); scherm Teamindeling. Vervangt de teamindeling in de Sheet (Teams.gs) zodra live. ADR-035.
+**Code:** `beheerapp/backend/app/teamindeling.py`, `teamindeling_api.py`, `beheerapp/frontend/src/TeamindelingScherm.tsx`
+**Commit:** branch `claude/project-thread-iws48h`
+**Voorgestelde plek:** ARCHITECTURE (beheerapp: teamindeling, naast de Sheet-sectie "Werkboeken per vereniging"); GLOSSARY "Cyclus" aanvullen met de cyclusperiodes per academie en de 1-meigrens voor de teamindeling.
+
 ## 2026-12-10 — GRO-113 — ARCHITECTURE.md, README.md
 
 **Wat:** Keten herkent abonnementen (fase `AB`, naam kind per orderregel) en verlengingen (geen WA-tag, test alleen bij nieuw seizoen); router leest SVW en stuurt `AB` naar Ixly; `Woo.gs` slaat verlengingen over. Grovia Automations 2.0, router 4.1. ADR-033. README: PHP-tests draaien met `php tests/php/<bestand>.php` (o.a. `test_keten.php`, `test_tag_callback.php`).

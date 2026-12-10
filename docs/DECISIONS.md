@@ -16,6 +16,33 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-034: WordPress stuurt abonnementen en orders naar de beheerapp, niet andersom
+**Datum:** 2026-12-10
+**Status:** Geaccepteerd (Max, GRO-117)
+
+**Context:** De beheerapp heeft abonnementen, betalingen en losse aankopen nodig voor de schermen (GRO-119, 120, 123) en de teamindeling (GRO-114, wens Max: alle WooCommerce-data, niet alleen abonnementen). Het ticket noemde webhooks van WooCommerce en een nachtelijke controle via de REST API vanuit Azure.
+**Beslissing:** De plugin `grovia-abonnementen` stuurt momentopnames naar `POST /api/intern/wordpress/abonnementen` en `/orders` (WordPress-sleutel): bij elke wijziging via een losse WP-cron-taak, en elke nacht alles. De beheerapp verwerkt idempotent (upsert op de WooCommerce-ID's en de kind-uuid) en slaat een oudere stand over. Tabellen `abonnement`, `abonnement_gebeurtenis`, `betaling` en `inschrijving` (migratie 0011). Een kind zonder uuid (losse order) wordt herkend op ouder, naam en geboortedatum (ADR-029, punt 3).
+**Alternatieven:** *Standaardwebhooks van WooCommerce* — sturen de verborgen regelmeta (`_grovia_kind_id`) en het kindprofiel uit user meta niet mee. *Controle via de REST API vanuit Azure* — loopt tegen de WAF van Vimexx aan (403, zie `Woo.gs`).
+**Gevolgen:** WordPress blijft de bron; de beheerapp is een kopie die uiterlijk de volgende ochtend klopt. WP-cron draait bij paginabezoek: voor "binnen een minuut" op een stille site is een echte cron bij Vimexx nodig. Persoonsgegevens van ouders en kinderen staan nu in Azure SQL; de firewall-afweging uit ADR-024 opnieuw bekijken bij de livegang. De beheerapp de bron van de kinderen maken (ADR-029, punt 6) is een apart ticket.
+
+---
+
+## ADR-035: Teamindeling in de beheerapp, voor wie bij de eerstvolgende training kan zijn
+
+**Datum:** 2026-12-10 · **Status:** Voorgesteld (GRO-114, deel a) · **Classificatie:** Architectural
+
+**Context:** De teamindeling staat in de Sheet (Teams.gs, ADR-015, ADR-022) en leidt de cycli van een kind af uit `pa_inschrijving`. Abonnementen hebben die niet, en Max wil de indeling op elk moment in de beheerapp kunnen maken, voor iedereen die bij de eerstvolgende training kan zijn (2026-12-10). GRO-117 brengt daarvoor alle WooCommerce-data naar de beheerapp: abonnementen, pauzes en losse aankopen (`inschrijving`).
+
+**Beslissing:** Een kind kan bij een training zijn als het op die datum een lopend abonnement heeft (status `active` of `pending-cancel`, gestart, einde niet vóór de datum) zonder goedgekeurde pauze over die datum, of een betaalde (`processing`/`completed`) inschrijving die de datum dekt. De cyclusperiodes staan in een nieuwe tabel `cyclus` (academie, seizoen, C1 t/m C4, van t/m tot, migratie 0012), die Grovia invult. Een cyclusproduct hoort bij de eerstvolgende cyclus met die code die op de besteldatum nog niet voorbij is; een seizoenkaart bij het seizoen van de eerste cyclus die nog niet voorbij is, en dekt dat seizoen van begin tot eind. Strippenkaart en proeftraining tellen niet. Een betaalde inschrijving zonder bekend kind komt apart terug in plaats van stil te verdwijnen. De logica staat in `app/teamindeling.py` (`deelnemers_op`, `eerstvolgende_training`).
+
+**Alternatieven:** *Cyclus afleiden uit de lessenkalender* (vast aantal trainingen per cyclus) — Grovia hanteert geen vast aantal en de lesvrije periodes verschuiven het. *De Sheet uitbreiden met cyclusdata en abonnementen* — Max kiest voor de beheerapp; de Sheet stopt met de teamindeling zodra de pagina live is.
+
+**Rekenregel (GRO-136):** dezelfde als Teams.gs: gewogen Ixly-totaalscore (wegingen in `indeling_weging`, standaard de negen schalen op 1 en de leveltellingen op 0), jong of oud op geboortejaar met een grens per soort en een override per academie (`indeling_grens`), ranking met gelijke plaats bij gelijke score, genummerde groepen van sterk naar zwak, #1 tot en met #N (geen C-namen zoals in de Sheet, die Max verwarrend vond; 2026-12-10), met het aantal per segment in `indeling_segment` (per academie of voor alle, standaard 3) en de rest naar de bovenste groepen. Seizoen met de 1-meigrens. De score van een kind komt uit een Ixly-order van dat kind in dat seizoen (via `inschrijving` of `betaling`), anders uit de Sheet-import op seizoen en naam_slug; nooit uit een ander seizoen. De handmatige groep staat per academie, seizoen en kind (`indeling_groep`, migratie 0013) en blijft staan bij herberekenen. Wie niet in te delen is, staat in "Zonder indeling" met de reden.
+
+**Gevolgen:** Zonder ingevulde cyclusperiodes telt geen enkel cyclusproduct mee; de pagina meldt dat. De instellingen uit de Config van de Sheet moeten één keer worden overgenomen (GRO-137 maakt ze bewerkbaar).
+
+---
+
 ## ADR-036: Jaarabonnement als tweede plan op hetzelfde product
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (besluiten V1–V5 Max, 10 december; GRO-125)
@@ -26,7 +53,7 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 **Alternatieven:** *Aparte jaarproducten per academie en soort* — zes extra producten, en de keten, de koppeling en de kindcontrole zouden twee producten per academie en soort moeten kennen. *De jaarprijs vast in het plan* — dan werkt een prijswijziging in de beheerapp niet door en lopen pagina en afrekenen uit elkaar. *Gespreid betalen* — afgewezen (V1).
 
-**Gevolgen:** Elk product moet een jaarplan krijgen (bij de livegang ook op grovia.nl, GRO-106). Zonder jaarplan toont de pagina "binnenkort" zoals voorheen. Een jaarverlenging valt altijd in een ander seizoen en start dus een Ixly-test (ADR-033), geen groepsapp. De koppeling met de beheerapp (GRO-117) moet de vorm `jaar` meesturen.
+**Gevolgen:** Elk product moet een jaarplan krijgen (bij de livegang ook op grovia.nl, GRO-106). Zonder jaarplan toont de pagina "binnenkort" zoals voorheen. Een jaarverlenging valt altijd in een ander seizoen en start dus een Ixly-test (ADR-033), geen groepsapp. De koppeling met de beheerapp (GRO-117) stuurt de vorm `jaar` al mee (`grovia_abo_beheer_vorm`).
 
 ---
 

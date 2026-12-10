@@ -109,16 +109,20 @@ Het script vraagt de interne sleutel, stuurt ook `naam_kind` mee (tijdelijk bij 
 
 ## Domeintabellen (GRO-127)
 
-Ontwerp en besluiten: ADR-025 en `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`. Stap 1 staat (migratie 0004); abonnement, betaling en verrekening volgen na GRO-104.
+Ontwerp en besluiten: ADR-025 en `docs/superpowers/specs/2026-12-02-domeintabellen-design.md`. Stap 1 staat (migratie 0004); abonnement, gebeurtenis en betaling kwamen met GRO-117 (migratie 0011). Verrekening blijft in de plugin (ADR-031).
 
 | Tabel | Sleutel | Wat |
 |---|---|---|
 | `ouder` | `id`; `woo_klant_id` uniek waar gevuld | het betalende account: naam, e-mail, telefoon |
-| `kind` | `id`; FK `ouder_id` | vast profiel: naam, geboortedatum, club, team; `naam_slug` alleen voor de overgang vanuit de Sheet |
+| `kind` | `id`; FK `ouder_id`; `wp_uuid` uniek waar gevuld | vast profiel: naam, geboortedatum, club, team; `wp_uuid` is het id van het profiel in WordPress (GRO-117); `naam_slug` alleen voor de overgang vanuit de Sheet |
 | `academie` | `code` (KA, SU, SVW, MM) | naam, trainingsdag (1–7), tijd, locatie |
 | `tarief` | `id`; uniek (academie, soort, `vorm`, `geldig_vanaf`) | prijs en afdracht **per training** in centen, per speler of keeper en per vorm (`maand`, `jaar`, `los`; migratie 0007, GRO-129) |
 | `periode` | `id`; `maand` uniek | een kalendermaand van een seizoen; `factureren` nee in de zomerstop |
 | `les` | `id`; uniek (academie, datum) | gepland, gegeven of uitgevallen, met reden |
+| `abonnement` | `id`; `woo_abonnement_id` uniek waar gevuld; FK's kind, ouder, academie | stand uit Subscriptions: status letterlijk (`active`, `on-hold`, …), soort, vorm, start, volgende betaling, einde (migratie 0011, GRO-117) |
+| `abonnement_gebeurtenis` | `id`; FK `abonnement_id` | wat er wanneer gebeurde: gestart, wacht_op_betaling, hervat, opgezegd, verlengd, mislukt, … |
+| `betaling` | `id`; `woo_order_id` uniek waar gevuld | start- of verlengingsorder: bedrag en korting in centen, orderstatus letterlijk |
+| `inschrijving` | `id`; `woo_regel_id` uniek; index `woo_order_id` | losse aankoop per orderregel (cyclus, strippenkaart, seizoenkaart): kind, academie, `pa_inschrijving`, soort, bedrag, orderstatus |
 
 Startdata (academies en de twaalf maanden van een seizoen, augustus t/m juli; juli en augustus zonder facturatie) zet je eenmalig per seizoen. Het commando overschrijft niets wat er al staat:
 
@@ -127,6 +131,56 @@ python -m app.beheer startdata 2627
 ```
 
 In Azure: `beheerapp/scripts/gebruiker-azure.sh --startdata 2627` (staat de Azure CLI op een ander abonnement, zet dan `ABONNEMENT="greit abonnement"` ervoor) (tijdelijke firewallregel en een Entra-token, net als bij gebruikers). Tarieven vult Grovia zelf in zodra de bedragen vastliggen.
+
+## Koppeling met WooCommerce (GRO-117)
+
+Ontwerp: `docs/superpowers/specs/2026-12-10-gro-117-woocommerce-koppeling-design.md`. WordPress stuurt; de beheerapp haalt niets op via de WooCommerce-API (WAF, 403).
+
+| Route | Wie | Wat |
+|---|---|---|
+| `POST /api/intern/wordpress/abonnementen` | WordPress-sleutel | `{"abonnementen": [...]}`, hoogstens 50 per keer; per abonnement een momentopname met `ouder`, `kind` (uuid) en `betalingen`. Antwoord: aantallen `nieuw`, `bijgewerkt`, `overgeslagen` en `fouten` per abonnement |
+| `POST /api/intern/wordpress/orders` | WordPress-sleutel | `{"orders": [...]}`, losse orders met per regel product, `inschrijving` (pa_inschrijving), academie, soort, bedrag en kind (uuid, of naam en geboortedatum); zelfde antwoord |
+
+Idempotent: ouder op `woo_klant_id` (of op e-mail als die ouder nog geen account had), kind op `wp_uuid`, abonnement op `woo_abonnement_id`, betaling op `woo_order_id`. Een opname met een oudere `gewijzigd_op` dan de opgeslagen wordt overgeslagen. Statuswissels en verlengingen worden rijen in `abonnement_gebeurtenis`; `on-hold` betekent in Subscriptions "wacht op betaling" (een pauze laat het abonnement actief, ADR-032). Pauzes met hetzelfde `woo_abonnement_id` krijgen `abonnement_id`. Een kind zonder uuid (losse order) wordt herkend op ouder, naam en geboortedatum (ADR-029, punt 3) en krijgt de uuid zodra een abonnement hem meestuurt.
+
+## Abonnementen en deelnemers (GRO-120)
+
+Scherm Abonnementen: lijst met tellers per status, zoeken (kind, ouder, e-mail of `#nummer`) en filter op academie; een la met de gegevens, de andere kinderen op het account en een tijdlijn (gebeurtenissen, betalingen met korting bij uitval, pauzes). Tab Deelnemers: één rij per kind met een abonnement of een losse inschrijving.
+
+| Route | Wie | Wat |
+|---|---|---|
+| `GET /api/abonnementen?academie=&status=&q=` | iedereen met een rol | lijst (hoogstens 500) en tellers per status; de tellers volgen academie en zoekterm |
+| `GET /api/abonnementen/{id}` | iedereen met een rol | detail met tijdlijn en `rechten` |
+| `POST /api/abonnementen/{id}/pauze` | beheerder | `van` (vanaf vandaag), `weken` (1–13), `reden`, `toelichting`: een goedgekeurde pauze, zoals bij een aanvraag (GRO-112) |
+| `POST /api/abonnementen/{id}/hervat` | beheerder | een lopende pauze eindigt gisteren; een pauze die nog moet beginnen wordt ingetrokken |
+| `GET /api/deelnemers?academie=&q=` | iedereen met een rol | kinderen met hun abonnementen en laatste losse inschrijving |
+
+Pauzeren schrijft niet naar WooCommerce: het abonnement blijft actief en WordPress neemt de pauze binnen een uur over (ADR-032). Hervatten gebeurt vanzelf op de einddatum.
+
+## Dashboard (GRO-119)
+
+Scherm **Dashboard** (menu, voor iedereen met een rol), te filteren op maand en academie.
+
+| Route | Wie | Wat |
+|---|---|---|
+| `GET /api/dashboard?maand=JJJJ-MM&academie=` | iedereen met een rol | tegels, actieve abonnementen per maand (12 maanden tot en met de gekozen maand) en Aandacht nodig |
+
+- **Tegels** volgen de statussen van WooCommerce Subscriptions, zodat ze naast de tellingen daar te leggen zijn: actief (`active`), gepauzeerd (een goedgekeurde pauze die vandaag loopt; on-hold is "wacht op betaling"), opgezegd (`pending-cancel`) en beëindigd (`cancelled`). Ontvangen = betalingen en losse orders met status `processing` of `completed` en een betaaldatum in de maand.
+- **Per maand**: abonnementen die aan het eind van de maand liepen (start voor het einde, geen einddatum ervoor), plus nieuw en gestopt. Geannuleerd zonder einddatum telt tot de gebeurtenis geannuleerd of verlopen.
+- **Aandacht nodig**: mislukte incasso's (on-hold, of de laatste betaling mislukt), pauzes die binnen 14 dagen aflopen, actieve abonnementen zonder (of met een verstreken) volgende incasso, open pauzeaanvragen en lesvrije periodes die binnen 30 dagen beginnen. Een item over een abonnement linkt naar `#abonnementen/<id>`, dat het abonnement opent.
+
+## Financieel (GRO-123)
+
+Scherm **Financieel** (menu, voor iedereen met een rol), per kalendermaand.
+
+| Route | Wie | Wat |
+|---|---|---|
+| `GET /api/financieel?maand=JJJJ-MM` | iedereen met een rol | tegels, ontvangen en afdracht per academie, en 12 maanden ontvangen/korting/afdracht |
+| `GET /api/financieel/export?maand=JJJJ-MM` | iedereen met een rol | CSV voor Excel (puntkomma's, komma als decimaal, UTF-8 met BOM): per academie, en per abonnee de trainingen en afdracht |
+
+- **Ontvangen**: betalingen van abonnementen en losse orders met status `processing` of `completed` en een betaaldatum in de maand, inclusief 9% btw. **Korting en verrekening**: `betaling.korting_cent` (kortingsbonnen en verrekening bij uitval, GRO-121).
+- **Afdracht abonnementen**: per training per abonnee de `afdracht_cent` van het tarief (academie, soort, vorm) dat op die datum gold. Een abonnee telt voor een training als het abonnement liep, er geen goedgekeurde pauze liep en het niet op betaling wachtte. Trainingen komen uit `les` (niet uitgevallen); van voor de eerste les in die tabel volgen ze uit de trainingsdag min de lesvrije periodes.
+- **Afdracht cycli**: per betaald cyclusproduct of seizoenkaart (`inschrijving`) en per gedekte cyclus (tabel `cyclus`, regels van de teamindeling) de afdracht per cyclus uit het tarief met vorm `cyclus` (migratie 0014), teruggerekend naar de trainingen in die cyclus. Een maand krijgt het deel van zijn trainingen, afgerond zodat de maanden samen precies het bedrag per cyclus geven.
 
 ## Academies en tarieven (GRO-129)
 

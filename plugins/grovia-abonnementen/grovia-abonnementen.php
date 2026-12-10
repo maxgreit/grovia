@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maand- en jaarabonnementen per training (GRO-107, GRO-125): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand; het jaarabonnement is 40 trainingen vooraf.
- * Version: 0.10.0
+ * Version: 0.12.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -26,6 +26,8 @@ require_once __DIR__ . '/academiepagina.php';
 require_once __DIR__ . '/koppeling.php';
 require_once __DIR__ . '/verrekening-wp.php';
 require_once __DIR__ . '/pauze-wp.php';
+require_once __DIR__ . '/beheer-opname.php';
+require_once __DIR__ . '/beheer-sync-wp.php';
 require_once __DIR__ . '/jaar-wp.php';
 
 /*

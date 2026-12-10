@@ -1,29 +1,57 @@
 import { useEffect, useState } from "react";
+import AbonnementenScherm from "./AbonnementenScherm";
 import AcademiesScherm from "./AcademiesScherm";
+import DashboardScherm from "./DashboardScherm";
+import FinancieelScherm from "./FinancieelScherm";
 import IxlyScherm from "./IxlyScherm";
 import PauzesScherm from "./PauzesScherm";
 import ProjectScherm from "./ProjectScherm";
+import TeamindelingScherm from "./TeamindelingScherm";
 
 type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
-type Scherm = "start" | "ixly" | "project" | "academies" | "pauzes";
+type Scherm =
+  | "start"
+  | "dashboard"
+  | "financieel"
+  | "ixly"
+  | "project"
+  | "academies"
+  | "pauzes"
+  | "teamindeling"
+  | "abonnementen";
 
 function schermUitAdres(): Scherm {
-  const hash = window.location.hash.slice(1);
-  return hash === "ixly" || hash === "project" || hash === "academies" || hash === "pauzes" ? hash : "start";
+  // #abonnementen/12 opent abonnement 12 in het scherm Abonnementen (links vanaf het dashboard).
+  const hash = window.location.hash.slice(1).split("/")[0];
+  return hash === "dashboard" ||
+    hash === "financieel" ||
+    hash === "ixly" ||
+    hash === "project" ||
+    hash === "academies" ||
+    hash === "pauzes" ||
+    hash === "teamindeling" ||
+    hash === "abonnementen"
+    ? hash
+    : "start";
 }
 type Health = { status: string; database: "ok" | "fout" };
 
 // De onderdelen uit de mock-up; ze komen er in latere tickets bij.
 const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
   { naam: "Start", scherm: "start" },
-  { naam: "Dashboard", later: "GRO-119" },
-  { naam: "Abonnementen", later: "GRO-120" },
-  { naam: "Trainingen", later: "GRO-121" },
-  { naam: "Financieel", later: "GRO-122" },
+  // Tegels, abonnementen per maand en Aandacht nodig (GRO-119); voor iedereen met een rol.
+  { naam: "Dashboard", scherm: "dashboard" },
+  // Abonnementen en deelnemers uit WooCommerce (GRO-120); iedereen ziet, beheerder pauzeert.
+  { naam: "Abonnementen", scherm: "abonnementen" },
+  // De lessen per academie (GRO-122) staan in het scherm Academies.
+  // Ontvangen, verrekend en afdracht per academie per maand, met export (GRO-123); voor iedereen met een rol.
+  { naam: "Financieel", scherm: "financieel" },
   // Trainingsdag, locatie en tarieven per academie (GRO-129); iedereen ziet, beheerder wijzigt.
   { naam: "Academies", scherm: "academies" },
   // Pauzeaanvragen van ouders (GRO-112).
   { naam: "Pauzes", scherm: "pauzes" },
+  // Teamindeling voor de eerstvolgende training (GRO-114); iedereen ziet, beheerder wijzigt.
+  { naam: "Teamindeling", scherm: "teamindeling" },
   // Voortgang, uren en facturen van het werk voor Grovia (GRO-130); voor iedereen met een rol.
   { naam: "Project", scherm: "project" },
 ];
@@ -59,7 +87,14 @@ export default function App() {
   const toonScherm: Scherm =
     scherm === "ixly" && ik?.voorproef
       ? "ixly"
-      : (scherm === "project" || scherm === "academies" || scherm === "pauzes") && ik
+      : (scherm === "dashboard" ||
+          scherm === "financieel" ||
+          scherm === "project" ||
+          scherm === "academies" ||
+          scherm === "pauzes" ||
+          scherm === "teamindeling" ||
+          scherm === "abonnementen") &&
+        ik
         ? scherm
         : "start";
 
@@ -104,7 +139,11 @@ export default function App() {
       </aside>
 
       <main className="werk">
-        {toonScherm === "ixly" ? (
+        {toonScherm === "dashboard" ? (
+          <DashboardScherm />
+        ) : toonScherm === "financieel" ? (
+          <FinancieelScherm />
+        ) : toonScherm === "ixly" ? (
           <IxlyScherm />
         ) : toonScherm === "project" ? (
           <ProjectScherm />
@@ -112,6 +151,10 @@ export default function App() {
           <AcademiesScherm />
         ) : toonScherm === "pauzes" ? (
           <PauzesScherm />
+        ) : toonScherm === "abonnementen" ? (
+          <AbonnementenScherm />
+        ) : toonScherm === "teamindeling" ? (
+          <TeamindelingScherm beheerder={ik?.rol === "beheerder"} />
         ) : (
           <>
             <div className="kop">
