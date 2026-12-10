@@ -116,3 +116,10 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `beheerapp/backend/app/pauzes.py`, `beheerapp/frontend/src/PauzesScherm.tsx`, `plugins/grovia-abonnementen/pauze.php`, `pauze-wp.php`, `sync.php`, `verrekening-wp.php`, `mijnaccount.php`
 **Commit:** branch `GRO-112`
 **Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, beheerapp-schermen en interne API); realisatiepagina scope 2.5.
+
+## 2026-12-10 — GRO-114 (135–137) — ARCHITECTURE.md, GLOSSARY.md
+
+**Wat:** Teamindeling in de beheerapp: tabellen `cyclus` (0012) en `indeling_weging`, `indeling_grens`, `indeling_groepsnaam`, `indeling_segment`, `indeling_groep` (0013); `deelnemers_op` en `bereken_indeling` in `app/teamindeling.py`; `/api/teamindeling/*` (indeling, groep, export CSV, cycli, instellingen); scherm Teamindeling. Vervangt de teamindeling in de Sheet (Teams.gs) zodra live. ADR-035.
+**Code:** `beheerapp/backend/app/teamindeling.py`, `teamindeling_api.py`, `beheerapp/frontend/src/TeamindelingScherm.tsx`
+**Commit:** branch `claude/project-thread-iws48h`
+**Voorgestelde plek:** ARCHITECTURE (beheerapp: teamindeling, naast de Sheet-sectie "Werkboeken per vereniging"); GLOSSARY "Cyclus" aanvullen met de cyclusperiodes per academie en de 1-meigrens voor de teamindeling.

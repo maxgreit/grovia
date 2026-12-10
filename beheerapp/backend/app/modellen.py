@@ -532,6 +532,96 @@ class Inschrijving(Base):
     kind: Mapped[Kind | None] = relationship()
 
 
+
+CYCLUSCODES = ("C1", "C2", "C3", "C4")
+
+
+class Cyclus(Base):
+    """Een trainingscyclus van een academie in een seizoen, van t/m tot (GRO-114).
+
+    Een cyclusproduct (pa_inschrijving cyclus-N) geldt voor de trainingen in zijn cyclus; een
+    seizoenkaart voor alle cycli van het seizoen. Grovia vult de periodes elk seizoen in.
+    """
+
+    __tablename__ = "cyclus"
+    __table_args__ = (
+        UniqueConstraint("academie_code", "seizoen", "code", name="uq_cyclus_academie_seizoen_code"),
+        CheckConstraint(_in("code", CYCLUSCODES), name="ck_cyclus_code"),
+        CheckConstraint("van <= tot", name="ck_cyclus_periode"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    seizoen: Mapped[str] = mapped_column(String(10), nullable=False)  # bijv. '2627'
+    code: Mapped[str] = mapped_column(String(2), nullable=False)
+    van: Mapped[date] = mapped_column(Date, nullable=False)
+    tot: Mapped[date] = mapped_column(Date, nullable=False)  # tot en met
+
+
+# --- Teamindeling (GRO-136): instellingen en handmatige groepen, zoals de Config van de Sheet. ---
+
+LEEFTIJDSGROEPEN = ("jong", "oud")
+
+
+class IndelingWeging(Base):
+    """Gewicht per Ixly-kolom in de totaalscore (Config Y:Z). 0 = telt niet mee."""
+
+    __tablename__ = "indeling_weging"
+    __table_args__ = (CheckConstraint("gewicht >= 0", name="ck_indeling_weging_gewicht"),)
+
+    kolom: Mapped[str] = mapped_column(String(50), primary_key=True)
+    gewicht: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class IndelingGrens(Base):
+    """Geboortejaar vanaf waar een kind jong is, per soort; academie leeg = alle (Config AB:AC, AO:AQ)."""
+
+    __tablename__ = "indeling_grens"
+    __table_args__ = (
+        UniqueConstraint("academie_code", "soort", name="uq_indeling_grens"),
+        CheckConstraint(_in("soort", TARIEFSOORTEN), name="ck_indeling_grens_soort"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str | None] = mapped_column(ForeignKey("academie.code"))
+    soort: Mapped[str] = mapped_column(String(10), nullable=False)
+    geboortejaar: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class IndelingSegment(Base):
+    """Aantal groepen per segment (Config AG:AJ); academie leeg = alle. Groepen heten #1 (sterkst) t/m #N."""
+
+    __tablename__ = "indeling_segment"
+    __table_args__ = (
+        UniqueConstraint("academie_code", "leeftijd", "soort", name="uq_indeling_segment"),
+        CheckConstraint(_in("leeftijd", LEEFTIJDSGROEPEN), name="ck_indeling_segment_leeftijd"),
+        CheckConstraint(_in("soort", TARIEFSOORTEN), name="ck_indeling_segment_soort"),
+        CheckConstraint("aantal BETWEEN 1 AND 20", name="ck_indeling_segment_aantal"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str | None] = mapped_column(ForeignKey("academie.code"))
+    leeftijd: Mapped[str] = mapped_column(String(10), nullable=False)
+    soort: Mapped[str] = mapped_column(String(10), nullable=False)
+    aantal: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class IndelingGroep(Base):
+    """De groep die Grovia met de hand koos, per academie, seizoen en kind; blijft staan bij herberekenen."""
+
+    __tablename__ = "indeling_groep"
+    __table_args__ = (UniqueConstraint("academie_code", "seizoen", "kind_id", name="uq_indeling_groep"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
+    seizoen: Mapped[str] = mapped_column(String(10), nullable=False)
+    kind_id: Mapped[int] = mapped_column(ForeignKey("kind.id"), nullable=False)
+    groep: Mapped[str] = mapped_column(String(50), nullable=False)
+    bijgewerkt_door: Mapped[str | None] = mapped_column(String(254))
+    bijgewerkt_op: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.current_timestamp()
+    )
+
 # --- Project (GRO-130): voortgang, uren, meerwerk en facturen van Max' werk voor Grovia. ---
 
 ONDERDEELSTATUSSEN = ("open", "bezig", "klaar")
