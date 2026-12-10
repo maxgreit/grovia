@@ -16,7 +16,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `templates/dashboard.php` | Vervangt `myaccount/dashboard.php` van WooCommerce. |
 | `pagina.php` | Puur rekendeel voor de abonnementspagina (GRO-133): maandtabel, kalender, jaarprijs. Getest in `tests/php/test_abonnementen_pagina.php`. |
 | `academiepagina.php` | Abonnementspagina per academie: speler- en keeperproduct opzoeken, keeperlink doorsturen, eigen sjabloon kiezen. |
-| `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`). |
+| `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`), in de clubkleuren (GRO-141): hero met foto en logo, eerst de keuzes en Bestellen, daarna kind, start en het formulier. |
+| `academiestijl.php` | Puur: clubkleuren, logo en hero per academie (uit `docs/mockups-abonnementen/academie.js`) en de CSS-variabelen daarvoor. Gedeeld door de abonnementspagina en Mijn account. Getest in `tests/php/test_abonnementen_pagina.php`. |
 | `pauze.php` | Puur rekendeel voor pauze en opzeggen (GRO-112): einddatum pauze, controle aanvraag, trainingen in een pauze, opzegdatum. Getest in `tests/php/test_abonnementen_pauze.php`. |
 | `pauze-wp.php` | Pauze aanvragen (naar de beheerapp, mail naar Grovia), opzeggen en intrekken op de kindpagina; de opzegknop van Subscriptions is weg. |
 | `incasso.php` | Puur rekendeel voor een mislukte incasso (GRO-110): storno herkennen, tekst voor de ouder, mail aan Grovia. Getest in `tests/php/test_abonnementen_incasso.php`. |

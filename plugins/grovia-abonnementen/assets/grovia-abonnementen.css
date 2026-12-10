@@ -110,40 +110,65 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 	body.woocommerce-account .woocommerce-MyAccount-content { padding: 16px; }
 }
 
-/* ---------- Abonnementspagina per academie (GRO-133), naar product.html ---------- */
-.grovia-abo-pagina { max-width: 1240px; margin: 0 auto; padding: 130px 24px 48px; box-sizing: border-box; }
-.grovia-abo-pagina .grovia-abo { padding: 0 0 28px; overflow: hidden; }
-.grovia-abo-pagina .band { background: #2C3011; padding: 36px 28px 40px; border-radius: 0 0 28px 28px; }
-.grovia-abo-pagina .band h1 { color: #fff; font-size: 42px; line-height: 1.05; font-weight: 600; letter-spacing: -.01em; margin: 0; font-family: "Figtree", system-ui, sans-serif; }
-.grovia-abo-pagina .band p { color: rgba(255,255,255,.72); margin: 10px 0 0; max-width: 720px; }
-.grovia-abo-pagina .band .kruimel, .grovia-abo-pagina .band .kruimel a { color: rgba(255,255,255,.65); }
-.grovia-abo-pagina .woocommerce-notices-wrapper, .grovia-abo-pagina .woocommerce-error, .grovia-abo-pagina .woocommerce-message, .grovia-abo-pagina .woocommerce-info { margin: 20px 28px 0; }
-.grovia-abo-pagina .product { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 32px; align-items: start; padding: 8px 28px 0; }
+/* ---------- Abonnementspagina per academie (GRO-133, GRO-141), naar product.html in de academiestijl ----------
+   Over de volle breedte en licht, met de kleuren van de club (academiestijl.php zet --oranje, --op-accent enz. op
+   .grovia-abo). Geen kader in een kader: de inhoud staat direct op de pagina. */
+.grovia-abo-pagina { background: #fff; overflow-x: clip; }
+.grovia-abo-pagina [hidden] { display: none !important; }
+.grovia-abo-pagina .grovia-abo { background: #fff; padding: 0 0 56px; border-radius: 0; --vlak-2: #F1F1EC; }
+.grovia-abo-pagina .in { max-width: 1240px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+/* Hero zoals de academiepagina's op grovia.nl: foto met tint, ronde onderkant; de kop van het thema ligt eroverheen. */
+.grovia-abo-pagina .hero { position: relative; overflow: hidden; border-radius: 0 0 50px 50px; background: var(--hero, none) center/cover no-repeat, #2C3011; }
+.grovia-abo-pagina .hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(at 0% 100%, #000 0%, #FEDF32 100%); opacity: .5; }
+.grovia-abo-pagina .hero .in { position: relative; padding-top: 130px; padding-bottom: 72px; }
+.grovia-abo-pagina .hero h1 { color: #fff; font-size: 45px; line-height: 1.05; font-weight: 600; letter-spacing: -.01em; margin: 0; font-family: "Figtree", system-ui, sans-serif; text-shadow: 0 1px 12px rgba(0,0,0,.25); }
+.grovia-abo-pagina .hero p { color: #fff; margin: 10px 0 0; max-width: 640px; font-size: 17px; }
+.grovia-abo-pagina .hero .kruimel, .grovia-abo-pagina .hero .kruimel a { color: rgba(255,255,255,.85); }
+.grovia-abo-pagina .clublogo { display: block; height: 48px; width: auto; max-width: 180px; object-fit: contain; background: #fff; border-radius: 14px; padding: 6px 10px; margin-bottom: 14px; box-sizing: content-box; }
+.grovia-abo-pagina .woocommerce-notices-wrapper, .grovia-abo-pagina .woocommerce-error, .grovia-abo-pagina .woocommerce-message, .grovia-abo-pagina .woocommerce-info { margin: 20px 0 0; }
+/* Bestelpaneel rechts, uitleg links */
+.grovia-abo-pagina .product { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); grid-template-areas: "links kaart"; gap: 40px; align-items: start; padding-top: 36px; }
+.grovia-abo-pagina .links { grid-area: links; min-width: 0; }
+/* Het paneel schuift over de onderkant van de hero, zodat Bestellen boven de vouw staat. */
+.grovia-abo-pagina .kaart { grid-area: kaart; min-width: 0; position: relative; z-index: 1; margin-top: -84px; background: #fff; box-shadow: 0 10px 30px rgba(23,26,9,.08); border: 1px solid var(--rand); border-radius: 22px; padding: 22px; }
+.grovia-abo-pagina .quote { border-left: 4px solid var(--oranje); padding: 4px 0 4px 16px; margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--inkt); }
 .grovia-abo-pagina h2.kop { font-size: 24px; margin: 32px 0 6px; }
 .grovia-abo-pagina h3 { color: var(--inkt); font-size: 15px; font-weight: 600; margin: 0; }
-.grovia-abo-pagina .sub b { color: var(--inkt); }
 .grovia-abo-pagina .stappen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
 .grovia-abo-pagina .stap { background: var(--vlak); border: 1px solid var(--rand); border-radius: 16px; padding: 16px; }
-.grovia-abo-pagina .stap .nr { width: 28px; height: 28px; border-radius: 50%; background: var(--oranje); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.grovia-abo-pagina .stap .nr { width: 28px; height: 28px; border-radius: 50%; background: var(--oranje); color: var(--op-accent, #fff); display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
 .grovia-abo-pagina .stap b { color: var(--inkt); display: block; margin-bottom: 2px; }
 .grovia-abo-pagina .stap p { margin: 0; font-size: 14px; color: var(--zacht); }
+/* Maandtabel en agenda: ingeklapt */
+.grovia-abo-pagina .uitklap { margin-top: 24px; border: 1px solid var(--rand); border-radius: var(--r); padding: 0 20px; }
+.grovia-abo-pagina .uitklap > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0; }
+.grovia-abo-pagina .uitklap > summary::-webkit-details-marker { display: none; }
+.grovia-abo-pagina .uitklap > summary::after { content: "+"; font-size: 22px; color: var(--zacht); flex-shrink: 0; }
+.grovia-abo-pagina .uitklap[open] > summary::after { content: "−"; }
+.grovia-abo-pagina .uitklap > summary b { color: var(--inkt); font-size: 18px; font-weight: 600; display: block; }
+.grovia-abo-pagina .uitklap > summary small { color: var(--zacht); font-size: 14px; display: block; }
+.grovia-abo-pagina .uitklap[open] { padding-bottom: 18px; }
 .grovia-abo-pagina .maanden { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 0; background: none; border: 0; }
 .grovia-abo-pagina .maanden th, .grovia-abo-pagina .maanden td { text-align: left; padding: 10px 8px; border: 0; border-top: 1px solid var(--rand); background: none; color: var(--tekst); }
 .grovia-abo-pagina .maanden th { color: var(--zacht); font-weight: 600; font-size: 13px; border-top: 0; }
 .grovia-abo-pagina .maanden td:last-child, .grovia-abo-pagina .maanden th:last-child { text-align: right; }
 .grovia-abo-pagina .maanden td b { color: var(--inkt); }
 .grovia-abo-pagina .melding { margin-top: 14px; }
+.grovia-abo-pagina .melding:not(.rustig) { background: var(--accent-zacht, #FFF4EC); border-color: var(--oranje); }
 .grovia-abo-pagina .melding b { color: var(--inkt); }
 /* Schakels, pillen, agenda en FAQ zoals in grovia.css van de mock-up */
 .grovia-abo-pagina .schakel { display: grid; grid-template-columns: 1fr 1fr; background: var(--vlak-2); border: 1px solid var(--rand); border-radius: 14px; padding: 4px; gap: 4px; }
 .grovia-abo-pagina .schakel button { background: transparent; border: 0; color: var(--zacht); border-radius: 10px; padding: 10px; font: 600 15px "Figtree", system-ui, sans-serif; cursor: pointer; }
-.grovia-abo-pagina .schakel button.aan { background: var(--oranje); color: #fff; }
-.grovia-abo-pagina .ag-schakel { display: inline-grid; grid-template-columns: auto auto; margin: 10px 0 6px; }
+.grovia-abo-pagina .schakel button:hover { background: transparent; color: var(--inkt); }
+.grovia-abo-pagina .schakel button.aan { background: var(--oranje); color: var(--op-accent, #fff); }
+.grovia-abo-pagina .ag-schakel { display: inline-grid; grid-template-columns: auto auto; margin: 0 0 6px; }
 .grovia-abo-pagina .ag-schakel button { padding: 6px 14px; font-size: 13px; }
 .grovia-abo-pagina .pillen { display: grid; gap: 10px; }
-.grovia-abo-pagina .pil { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--vlak); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; cursor: pointer; color: var(--inkt); text-align: left; width: 100%; font: inherit; }
+.grovia-abo-pagina .pillen.twee { grid-template-columns: 1fr 1fr; }
+.grovia-abo-pagina .pil { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--vlak); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; cursor: pointer; color: var(--inkt); text-align: left; width: 100%; font: inherit; min-width: 0; }
+.grovia-abo-pagina .pillen.twee .pil { padding: 10px 14px; align-items: flex-start; }
 .grovia-abo-pagina .pil:hover { border-color: var(--rand-sterk); background: var(--vlak); color: var(--inkt); }
-.grovia-abo-pagina .pil.aan { border-color: var(--oranje); background: #FFF4EC; box-shadow: 0 0 0 1px var(--oranje); }
+.grovia-abo-pagina .pil.aan { border-color: var(--oranje); background: var(--accent-zacht, #FFF4EC); box-shadow: 0 0 0 1px var(--oranje); }
 .grovia-abo-pagina .pil b { font-weight: 600; }
 .grovia-abo-pagina .pil small { display: block; color: var(--zacht); font-size: 13px; }
 .grovia-abo-pagina .pil .prijs { font-weight: 700; white-space: nowrap; }
@@ -156,12 +181,12 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 .grovia-abo-pagina .ag-raster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 12px; }
 .grovia-abo-pagina .ag-kop { color: var(--zacht); font-weight: 600; font-size: 11px; padding-bottom: 2px; }
 .grovia-abo-pagina .ag-dag { display: grid; place-items: center; height: 28px; border-radius: 8px; color: var(--zacht); }
-.grovia-abo-pagina .ag-training { background: var(--oranje); color: #fff; font-weight: 700; }
+.grovia-abo-pagina .ag-training { background: var(--oranje); color: var(--op-accent, #fff); font-weight: 700; }
 .grovia-abo-pagina .ag-geweest { opacity: .45; }
 .grovia-abo-pagina .ag-vandaag { position: relative; color: var(--inkt); font-weight: 700; }
 .grovia-abo-pagina .ag-vandaag::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--inkt); }
-.grovia-abo-pagina .ag-training.ag-vandaag { color: #fff; }
-.grovia-abo-pagina .ag-training.ag-vandaag::after { background: #fff; }
+.grovia-abo-pagina .ag-training.ag-vandaag { color: var(--op-accent, #fff); }
+.grovia-abo-pagina .ag-training.ag-vandaag::after { background: var(--op-accent, #fff); }
 .grovia-abo-pagina .ag-noot { font-size: 12px; color: var(--zacht); margin-top: 8px; }
 .grovia-abo-pagina .ag-legenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--zacht); margin: 10px 0 6px; }
 .grovia-abo-pagina .ag-legenda span { display: inline-flex; align-items: center; gap: 6px; }
@@ -176,17 +201,27 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 .grovia-abo-pagina .faq summary::after { content: "+"; font-size: 20px; font-weight: 500; color: var(--zacht); flex-shrink: 0; }
 .grovia-abo-pagina .faq details[open] summary::after { content: "−"; }
 .grovia-abo-pagina .faq details p { margin: -4px 0 14px; color: var(--zacht); font-size: 15px; }
-/* Bestelpaneel */
-.grovia-abo-pagina .kaart { margin-top: 32px; background: #fff; box-shadow: 0 10px 30px rgba(23,26,9,.08); border: 1px solid var(--rand); border-radius: 22px; padding: 22px; }
+/* Bestelpaneel: eerst de keuzes en Bestellen, daarna (stap 2) kind, start, bedragen en het formulier */
 .grovia-abo-pagina .kaart h2 { font-size: 22px; }
 .grovia-abo-pagina .kaart .vanaf { font-size: 30px; font-weight: 700; color: var(--inkt); margin: 6px 0 2px; }
 .grovia-abo-pagina .kaart .vanaf small { font-size: 15px; color: var(--zacht); font-weight: 500; }
-.grovia-abo-pagina .stapkop { margin: 20px 0 8px; }
+.grovia-abo-pagina .stapkop { margin: 16px 0 8px; }
 .grovia-abo-pagina .samenvatting { margin-top: 18px; background: #fff; border: 1px solid var(--rand); border-radius: 16px; padding: 4px 16px; }
 .grovia-abo-pagina .samenvatting .lijn:first-child { border-top: 0; }
+.grovia-abo-pagina .samenvatting.kort { padding: 0 16px; }
+.grovia-abo-pagina .samenvatting.kort .lijn.totaal { border-top: 0; }
 .grovia-abo-pagina .lijn.totaal { border-top: 1px solid var(--rand-sterk); font-size: 16px; }
 .grovia-abo-pagina .lijn.totaal b { font-size: 18px; }
 .grovia-abo-pagina .midden { text-align: center; margin-top: 10px; }
+.grovia-abo-pagina .knop.verder { display: block; width: 100%; margin-top: 16px; background: var(--oranje); color: var(--op-accent, #fff); border-radius: 16px; padding: 15px 22px; font: 900 16px "Figtree", system-ui, sans-serif; }
+.grovia-abo-pagina .knop.verder:hover { background: var(--oranje-hover); color: var(--op-accent, #fff); }
+.grovia-abo-pagina .stap-1 { display: none; }
+.grovia-abo-pagina.met-js .stap-1 { display: block; }
+.grovia-abo-pagina.met-js:not(.stap-2) .stap2 { display: none; }
+.grovia-abo-pagina.stap-2 .stap-1 { display: none; }
+.grovia-abo-pagina .stap2 { scroll-margin-top: 24px; }
+.grovia-abo-pagina .inloggen { margin: 14px 0 0; }
+.grovia-abo-pagina .inloggen a { color: var(--inkt); font-weight: 600; }
 /* Het bestelformulier van WooCommerce en het thema, licht gemaakt (het thema zet donkere stijlen met !important) */
 .grovia-abo-pagina .bestellen { margin-top: 16px; color: var(--tekst); }
 .grovia-abo-pagina .bestellen form.cart { margin: 0; display: block; }
@@ -197,7 +232,7 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 .grovia-abo-pagina .bestellen input[type=text], .grovia-abo-pagina .bestellen input[type=date], .grovia-abo-pagina .bestellen select { width: 100% !important; background: #fff !important; border: 1px solid var(--rand) !important; border-radius: 14px !important; color: var(--inkt) !important; padding: 12px 14px !important; font: inherit !important; box-sizing: border-box; }
 .grovia-abo-pagina .bestellen input::placeholder { color: var(--zacht) !important; opacity: 1; }
 .grovia-abo-pagina .bestellen .quantity { display: none; }
-.grovia-abo-pagina .bestellen .single_add_to_cart_button { width: 100% !important; background: var(--oranje) !important; color: #fff !important; border: 0 !important; border-radius: 16px !important; padding: 15px 22px !important; font: 900 16px "Figtree", system-ui, sans-serif !important; cursor: pointer; float: none !important; }
+.grovia-abo-pagina .bestellen .single_add_to_cart_button { width: 100% !important; background: var(--oranje) !important; color: var(--op-accent, #fff) !important; border: 0 !important; border-radius: 16px !important; padding: 15px 22px !important; font: 900 16px "Figtree", system-ui, sans-serif !important; cursor: pointer; float: none !important; }
 .grovia-abo-pagina .bestellen .single_add_to_cart_button:hover { background: var(--oranje-hover) !important; }
 .grovia-abo-pagina .bestellen .required { color: #B23A12 !important; }
 /* Plan kiezen gaat via de knoppen van de pagina (GRO-125); zonder JavaScript blijft de keuze van Subscriptions zichtbaar. */
@@ -208,14 +243,18 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 .grovia-abo-pagina[data-periode=maand] [data-alleen-periode=jaar],
 .grovia-abo-pagina[data-periode=jaar] [data-alleen-periode=maand] { display: none; }
 @media (max-width: 860px) {
-	.grovia-abo-pagina { padding: 110px 12px 32px; }
-	.grovia-abo-pagina .band { padding: 24px 16px 28px; }
-	.grovia-abo-pagina .band h1 { font-size: 30px; }
-	.grovia-abo-pagina .product { grid-template-columns: minmax(0, 1fr); padding: 0 16px; gap: 0; }
-	.grovia-abo-pagina .kaart { order: -1; margin-top: 20px; padding: 18px; }
+	.grovia-abo-pagina .in { padding: 0 16px; }
+	.grovia-abo-pagina .hero { border-radius: 0 0 32px 32px; }
+	.grovia-abo-pagina .hero .in { padding-top: 100px; padding-bottom: 48px; }
+	.grovia-abo-pagina .hero h1 { font-size: 30px; }
+	.grovia-abo-pagina .hero p { font-size: 15px; }
+	.grovia-abo-pagina .clublogo { height: 36px; margin-bottom: 10px; }
+	.grovia-abo-pagina .product { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kaart" "links"; gap: 8px; padding-top: 20px; }
+	.grovia-abo-pagina .kaart { margin-top: -24px; padding: 18px; }
+	.grovia-abo-pagina .pillen.twee .pil { flex-direction: column; gap: 4px; }
 	.grovia-abo-pagina .stappen { grid-template-columns: 1fr; }
 	.grovia-abo-pagina .ag-rooster { grid-template-columns: repeat(2, 1fr); }
-	.grovia-abo-pagina .woocommerce-notices-wrapper { margin: 16px 16px 0; }
+	.grovia-abo-pagina .uitklap, .grovia-abo-pagina .faq { padding: 0 16px; }
 }
 @media (max-width: 480px) { .grovia-abo-pagina .ag-rooster { grid-template-columns: 1fr; } }
 

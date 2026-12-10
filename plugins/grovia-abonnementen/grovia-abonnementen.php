@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maand- en jaarabonnementen per training (GRO-107, GRO-125): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand; het jaarabonnement is 40 trainingen vooraf; overstappen van maand naar jaar kan op de kindpagina (GRO-139).
- * Version: 0.14.0
+ * Version: 0.15.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
