@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Grovia Abonnementen
  * Description: Maand- en jaarabonnementen per training (GRO-107, GRO-125): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand; het jaarabonnement is 40 trainingen vooraf.
- * Version: 0.12.0
+ * Version: 0.13.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -26,6 +26,8 @@ require_once __DIR__ . '/academiepagina.php';
 require_once __DIR__ . '/koppeling.php';
 require_once __DIR__ . '/verrekening-wp.php';
 require_once __DIR__ . '/pauze-wp.php';
+require_once __DIR__ . '/incasso.php';
+require_once __DIR__ . '/incasso-wp.php';
 require_once __DIR__ . '/beheer-opname.php';
 require_once __DIR__ . '/beheer-sync-wp.php';
 require_once __DIR__ . '/jaar-wp.php';
@@ -350,11 +352,18 @@ foreach ( array( 'woocommerce_add_cart_item', 'woocommerce_get_cart_item_from_se
 }
 unset( $grovia_haak );
 
-/* Eén per regel: een tweede kind is een tweede regel. */
+/*
+ * Eén per regel: een tweede kind is een tweede regel. Niet bij het betalen van een mislukte verlenging (GRO-110):
+ * Subscriptions zet dan de verlengingsorder in de winkelwagen, met als aantal het aantal trainingen, en een
+ * "slechts 1"-fout leegt die winkelwagen.
+ */
 add_filter(
 	'woocommerce_is_sold_individually',
 	function ( $individueel, $product ) {
-		return null !== grovia_abo_product( $product ) ? true : $individueel;
+		if ( null === grovia_abo_product( $product ) ) {
+			return $individueel;
+		}
+		return ! ( function_exists( 'wcs_cart_contains_renewal' ) && function_exists( 'WC' ) && WC()->cart && wcs_cart_contains_renewal() );
 	},
 	10,
 	2

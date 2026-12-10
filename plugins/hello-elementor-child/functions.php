@@ -446,6 +446,12 @@ add_filter('woocommerce_add_to_cart_validation', function ($passed, $product_id,
 		return $passed;
 	}
 
+	// Subscriptions zet bij het betalen van een mislukte verlenging (of opnieuw afsluiten) zelf het product in de
+	// winkelwagen, zonder formulier. Vereniging en team staan dan al op het abonnement (GRO-110).
+	if (isset($_GET['pay_for_order']) || isset($_GET['resubscribe'])) {
+		return $passed;
+	}
+
 	$club = isset($_POST['grovia_vereniging']) ? trim(wp_unslash($_POST['grovia_vereniging'])) : '';
 	$team = isset($_POST['grovia_team']) ? trim(wp_unslash($_POST['grovia_team'])) : '';
 

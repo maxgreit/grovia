@@ -94,7 +94,7 @@ add_action(
 			}
 		}
 		$info       = $abonnement ? grovia_abo_abonnement_info( $abonnement ) : null;
-		if ( ! grovia_abo_van_ouder( $abonnement ) || null === $info || ! $abonnement->has_status( array( 'active', 'pending-cancel' ) ) ) {
+		if ( ! grovia_abo_van_ouder( $abonnement ) || null === $info || ! $abonnement->has_status( array( 'active', 'on-hold', 'pending-cancel' ) ) ) {
 			wc_add_notice( 'Dit abonnement kun je hier niet wijzigen.', 'error' );
 			wp_safe_redirect( $terug );
 			exit;
@@ -111,6 +111,9 @@ add_action(
 			}
 			if ( ! empty( $info['jaar'] ) ) {
 				$fout = 'Een jaarabonnement kun je niet pauzeren.'; // besluit Max, 10 december (GRO-125)
+			}
+			if ( null === $fout && ! $abonnement->has_status( 'active' ) ) {
+				$fout = 'Een pauze kun je pas aanvragen als het abonnement actief is.';
 			}
 			if ( null === $fout && grovia_abo_opgezegd_per( $abonnement ) ) {
 				$fout = 'Dit abonnement is opgezegd; een pauze is dan niet meer nodig.';
@@ -167,7 +170,8 @@ add_action(
 			wc_add_notice( 'Je pauzeaanvraag is verstuurd. Grovia laat je weten of hij is goedgekeurd.', 'success' );
 		} elseif ( 'opzeggen' === $actie ) {
 			$einde = grovia_abo_opzeg_einde_voor( $abonnement, $info, $vandaag );
-			if ( grovia_abo_opgezegd_per( $abonnement ) || ! $abonnement->has_status( 'active' ) ) {
+			// Ook bij In de wacht na een mislukte incasso (GRO-110).
+			if ( grovia_abo_opgezegd_per( $abonnement ) || ! $abonnement->has_status( array( 'active', 'on-hold' ) ) ) {
 				wc_add_notice( 'Dit abonnement is al opgezegd.', 'error' );
 				wp_safe_redirect( $terug );
 				exit;
@@ -259,13 +263,13 @@ function grovia_abo_pauze_en_opzeggen_tonen( $abonnement, array $info ): void {
 		echo '</div>';
 		return;
 	}
-	if ( ! $abonnement->has_status( 'active' ) ) {
+	if ( ! $abonnement->has_status( array( 'active', 'on-hold' ) ) ) {
 		echo '</div>';
 		return;
 	}
 
-	// Pauze aanvragen; niet bij een jaarabonnement (GRO-125).
-	if ( ! $open && ! $jaar ) {
+	// Pauze aanvragen; niet bij een jaarabonnement (GRO-125) en niet bij In de wacht na een mislukte incasso (GRO-110).
+	if ( ! $open && ! $jaar && $abonnement->has_status( 'active' ) ) {
 		$trainingen = array_values( array_filter( grovia_abo_lessen()[ $info['academie'] ] ?? array(), fn( $d ) => $d >= $vandaag && $d <= wp_date( 'Y-m-d', strtotime( '+120 days' ) ) ) );
 		echo '<details class="grovia-uitklap"><summary>Pauze aanvragen</summary>';
 		echo '<p class="klein">Bij een langdurige blessure of bijzondere omstandigheden kun je het abonnement pauzeren, hoogstens 13 weken. Grovia beoordeelt je aanvraag. In de pauze wordt er niets afgeschreven.</p>';

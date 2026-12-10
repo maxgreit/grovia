@@ -19,6 +19,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`). |
 | `pauze.php` | Puur rekendeel voor pauze en opzeggen (GRO-112): einddatum pauze, controle aanvraag, trainingen in een pauze, opzegdatum. Getest in `tests/php/test_abonnementen_pauze.php`. |
 | `pauze-wp.php` | Pauze aanvragen (naar de beheerapp, mail naar Grovia), opzeggen en intrekken op de kindpagina; de opzegknop van Subscriptions is weg. |
+| `incasso.php` | Puur rekendeel voor een mislukte incasso (GRO-110): storno herkennen, tekst voor de ouder, mail aan Grovia. Getest in `tests/php/test_abonnementen_incasso.php`. |
+| `incasso-wp.php` | Mislukte incasso en storno: retry uit, storno naar Mislukt, mail aan Grovia, openstaande order voor Mijn account. |
 | `beheer-opname.php` | Puur rekendeel voor de koppeling naar de beheerapp (GRO-117): academie, soort, kind, datums, bedragen, porties. Getest in `tests/php/test_abonnementen_beheer.php`. |
 | `beheer-sync-wp.php` | Abonnementen en losse orders naar de beheerapp (GRO-117): bij elke wijziging, elke nacht alles, knop "Alles naar de beheerapp". |
 | `jaar.php` | Puur rekendeel voor het jaarabonnement (GRO-125): einde en verlengdatum, opzegdeadline, opzegdatum, trainingen in het jaar. Getest in `tests/php/test_abonnementen_jaar.php`. |
@@ -32,6 +34,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_kind.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_profielen.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_overzicht.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_incasso.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_pagina.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_beheer.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_jaar.php
@@ -51,6 +54,8 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
    - *First billing behavior*: **Charge on the next billing date**. De eerste betaling is dan alleen de start-up fee; de eerste verlenging volgt op de 1e.
    - *Accept manual renewals*: **uit** (anders verschijnen ook betaalmethoden zonder incasso).
    - *Early renewal*: **uit** (een vroege verlenging zou het bedrag van de verkeerde maand rekenen).
+   - *Retry failed payments*: **uit** (ADR-036; de plugin zet het retry-systeem ook zelf uit).
+   - **WooCommerce → Instellingen → E-mails**: *Customer Renewal Invoice* **aan** (de mail met betaallink bij een mislukte incasso).
 3. Productcategorie **Abonnement** (slug `abonnement`).
 4. Per academie (KA, SU, SVW) twee eenvoudige, virtuele producten: "Abonnement speler – …" en "Abonnement keeper – …".
    - Prijs: 4 × prijs per training (speler € 51,00, keeper € 59,00). Dit basisbedrag wordt bij elke verlenging vervangen.
@@ -133,6 +138,17 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 
 **Opzeggen.** De ouder zegt zelf op met een maand opzegtermijn per de 1e: wie in december opzegt, betaalt januari nog en stopt per 1 februari. Dat wordt de einddatum van het abonnement; Subscriptions laat het dan verlopen. Valt de volgende incasso op of na de einddatum (startmaand al betaald), dan vervalt die. Intrekken kan tot de einddatum; een vervallen incassodatum komt dan terug. De opzeg- en schorsknoppen van Subscriptions zelf staan uit voor abonnementen van deze plugin.
 
+## Mislukte incasso (GRO-110, ADR-036)
+
+- **Mislukt.** Mollie meldt een mislukte SEPA-incasso na enkele dagen. De verlengingsorder gaat op *Mislukt*, het abonnement op *In de wacht*: er volgt geen incasso meer tot de ouder betaald heeft. Subscriptions probeert niet opnieuw.
+- **Storno.** Boekt de ouder een geslaagde incasso terug, dan zet Mollie de order op *In de wacht*; de plugin zet hem op *Mislukt* (`_grovia_storno` op de order), zodat hij weer te betalen is en hetzelfde verloopt.
+- **Ouder.** Krijgt de mail *Customer Renewal Invoice* van Subscriptions met een betaallink. In Mijn account: badge "Niet betaald", op het overzicht en de kindpagina "De incasso van <maand> (€ x) is mislukt" met de knop **Nu betalen** (iDEAL). Na betalen is het abonnement weer actief. Opzeggen kan ook in deze toestand, een pauze aanvragen niet.
+- **Grovia.** Eén mail per mislukte order naar `GROVIA_PAUZE_MAIL` (anders het beheerdersadres), met kind, academie, bedrag en links naar abonnement en order; ook een notitie op het abonnement. In WooCommerce → Abonnementen staan ze onder het filter *In de wacht*.
+- **Nabellen** doet Grovia zelf; het abonnement stopt nooit automatisch.
+- **Child theme:** Subscriptions zet bij *Nu betalen* het product zelf in de winkelwagen, zonder formulier. De controle op Vereniging en Team in `hello-elementor-child/functions.php` slaat dat over (`pay_for_order`, `resubscribe`); anders werd de winkelwagen leeg en kwam de ouder op de homepage (gevonden in de test van 10 december).
+- **Aantal in de winkelwagen:** de verlengingsorder heeft als aantal het aantal trainingen (bijv. 3). Omdat onze producten "één per regel" zijn, gaf WooCommerce dan "slechts 1" en leegde de winkelwagen. Bij het betalen van een verlenging staat "één per regel" daarom uit (`wcs_cart_contains_renewal()`).
+- **Toestemming fysieke testen:** bij *Nu betalen* vraagt de bestaande checkout-popup opnieuw om toestemming en zet `_grovia_fysio_toestemming` op de verlengingsorder. Niet aangepast in GRO-110.
+
 ## Bekende grenzen
 
 - **Start na de laatste training van de maand:** de start-up fee betaalt dan de trainingen van de eerstvolgende maand met trainingen, en de eerste verlenging schuift door naar de 1e daarna (besluit 7 december). Op test aangetoond in de winkelwagen (SVW: € 63,75 voor januari, eerste verlenging 1 februari); het aanmaken van het abonnement via een echte checkout volgt in GRO-131.
@@ -152,11 +168,13 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 - **"€ 51,00 of € 63,75" per maand** in het bestelpaneel gaat uit van 4 of 5 trainingen; maanden met vakantie of zomerstop zijn lager (de tabel toont de echte bedragen).
 - **Jaarprijs** staat vast in `GROVIA_ABO_JAARTARIEVEN`, niet in de optie `grovia_abo_tarieven`.
 - **Trainingstijd:** de pagina noemt de trainingsdag (uit de lesdata), niet de tijd; die staat niet in de lesdata. Komt mee met GRO-132.
-- **Verlenging niet betaald:** de maand telt als gefactureerd zodra de verlengingsorder er is. Valt daarna een les van die maand uit, dan komt er korting, ook als die order nooit betaald wordt (zeldzaam; mislukte incasso's worden opnieuw geprobeerd).
+- **Verlenging niet betaald:** de maand telt als gefactureerd zodra de verlengingsorder er is. Valt daarna een les van die maand uit, dan komt er korting, ook als die order nooit betaald wordt (zeldzaam; de ouder betaalt een mislukte incasso via de betaallink, GRO-110).
 - **Uitval achteraf:** in de kalender van de beheerapp tot twee maanden terug.
 - **Pauze en uitval tegelijk:** valt een betaalde training zowel in een pauze als uit, dan wordt hij één keer verrekend, met de reden van de uitval.
 - **Pauze afwijzen na goedkeuren** kan niet in de beheerapp; een goedgekeurde pauze aanpassen ook niet (nieuwe aanvraag of handmatig in de database).
 - **Opzeggen tijdens een pauze** kan; de pauze blijft gelden tot de einddatum.
+- **Storno op het startbedrag:** wordt ook op Mislukt gezet en gemeld aan Grovia, maar Subscriptions stuurt de ouder dan geen mail met betaallink (die mail is alleen voor verlengingen); de knop in Mijn account staat er wel.
+- **Storno herkennen** gaat op de statuswissel van een betaalde Mollie-order naar *In de wacht*. Zet een beheerder een betaalde order met de hand op In de wacht, dan ziet de plugin dat ook als storno.
 - **Pauze vlak voor een incasso:** een pauze die minder dan 6 uur voor de verlenging is goedgekeurd, staat mogelijk nog niet in de kopie; de trainingen worden dan gefactureerd en bij de volgende incasso verrekend.
 
 ## Jaarabonnement (GRO-125)
