@@ -19,6 +19,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 | `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`). |
 | `pauze.php` | Puur rekendeel voor pauze en opzeggen (GRO-112): einddatum pauze, controle aanvraag, trainingen in een pauze, opzegdatum. Getest in `tests/php/test_abonnementen_pauze.php`. |
 | `pauze-wp.php` | Pauze aanvragen (naar de beheerapp, mail naar Grovia), opzeggen en intrekken op de kindpagina; de opzegknop van Subscriptions is weg. |
+| `beheer-opname.php` | Puur rekendeel voor de koppeling naar de beheerapp (GRO-117): academie, soort, kind, datums, bedragen, porties. Getest in `tests/php/test_abonnementen_beheer.php`. |
+| `beheer-sync-wp.php` | Abonnementen en losse orders naar de beheerapp (GRO-117): bij elke wijziging, elke nacht alles, knop "Alles naar de beheerapp". |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -29,6 +31,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_profielen.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_overzicht.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_pagina.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_beheer.php
 ```
 
 ## Lesdata en tarieven
@@ -96,6 +99,15 @@ De plugin haalt de lessen (die doorgaan: zonder lesvrije periodes, zomerstop en 
   `define( 'GROVIA_BEHEER_URL', 'https://intern.grovia.nl' );` en `define( 'GROVIA_BEHEER_SLEUTEL', '…' );`
 - **Wanneer:** elk uur (WP-cron), en vlak voor een verlenging als de kopie ouder is dan 6 uur (hoogstens één poging per 15 minuten). Knop "Nu synchroniseren" in WooCommerce → Instellingen → Abonnementen, met de stand.
 - **Vangnet:** een leeg of onvolledig antwoord wordt geweigerd; de laatste goede kopie blijft staan. Een academie zonder lessen of tarief in de beheerapp krijgt de startwaarde uit de plugin. Melding in wp-admin als de kopie ouder is dan 2 dagen of als de lessen van een academie binnen 60 dagen aflopen (volgend seizoen: `python -m app.beheer startdata 2728` in de beheerapp).
+
+## Abonnementen en orders naar de beheerapp (GRO-117)
+
+WordPress stuurt de stand naar de beheerapp; de beheerapp haalt niets op via de WooCommerce-API (WAF van Vimexx). Zelfde instellingen in `wp-config.php` als hierboven.
+
+- **Abonnementen** (`POST /api/intern/wordpress/abonnementen`): stand, academie, soort, vorm, datums, ouder, kind (uuid uit het profiel, anders naam en geboortedatum van de regel) en de start- en verlengingsorders met de korting bij uitval.
+- **Losse orders** (`POST /api/intern/wordpress/orders`): elke order die niet bij een abonnement hoort (cyclus, strippenkaart, seizoenkaart, proeftraining, evenement), per regel het product, `pa_inschrijving`, academie, speler of keeper, bedrag en kind (Naam kind en Geboortedatum kind van de order, Vereniging en Team van de regel). Nodig voor de teamindeling (GRO-114).
+- **Wanneer:** bij een nieuw abonnement, een statuswissel, een verlenging en elke wijziging van een orderstatus een losse WP-cron-taak die meteen draait (de checkout wacht niet). WP-cron draait bij het volgende paginabezoek. Elke nacht om 03:00 alle abonnementen en de losse orders van de laatste 400 dagen. Knop "Alles naar de beheerapp" in WooCommerce → Instellingen → Abonnementen voor de eerste vulling.
+- **Fouten:** wat de beheerapp weigert, staat met alleen het id in de PHP-log; melding in wp-admin als de laatste volledige run ouder is dan 2 dagen.
 
 ## Verrekening bij uitval (GRO-121)
 

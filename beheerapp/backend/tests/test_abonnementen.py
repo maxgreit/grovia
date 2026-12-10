@@ -332,3 +332,19 @@ def test_order_met_onbekende_academie(c):
     assert _stuur_orders(c, _order(regels=[regel])).json()["fouten"] == [
         {"woo_order_id": 1500, "fout": "academie XX bestaat niet"}
     ]
+
+
+def test_gast_order_komt_bij_de_ouder_met_account(c, engine):
+    _stuur(c, _opname())  # ouder met account 77
+    gast = {**MOMENTOPNAME["ouder"], "woo_klant_id": 0, "telefoon": ""}
+    assert _stuur_orders(c, _order(ouder=gast)).json()["nieuw"] == 1
+    assert _tel(engine, Ouder) == 1
+    with Session(engine) as s:
+        assert s.scalar(select(Ouder.woo_klant_id)) == 77
+
+
+def test_abonnement_zonder_uuid(c, engine):
+    kind = {k: v for k, v in MOMENTOPNAME["kind"].items() if k != "uuid"}
+    assert _stuur(c, _opname(kind=kind)).json()["nieuw"] == 1
+    with Session(engine) as s:
+        assert s.scalar(select(Kind.wp_uuid)) is None

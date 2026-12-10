@@ -16,6 +16,17 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-034: WordPress stuurt abonnementen en orders naar de beheerapp, niet andersom
+**Datum:** 2026-12-10
+**Status:** Geaccepteerd (Max, GRO-117)
+
+**Context:** De beheerapp heeft abonnementen, betalingen en losse aankopen nodig voor de schermen (GRO-119, 120, 123) en de teamindeling (GRO-114, wens Max: alle WooCommerce-data, niet alleen abonnementen). Het ticket noemde webhooks van WooCommerce en een nachtelijke controle via de REST API vanuit Azure.
+**Beslissing:** De plugin `grovia-abonnementen` stuurt momentopnames naar `POST /api/intern/wordpress/abonnementen` en `/orders` (WordPress-sleutel): bij elke wijziging via een losse WP-cron-taak, en elke nacht alles. De beheerapp verwerkt idempotent (upsert op de WooCommerce-ID's en de kind-uuid) en slaat een oudere stand over. Tabellen `abonnement`, `abonnement_gebeurtenis`, `betaling` en `inschrijving` (migratie 0011). Een kind zonder uuid (losse order) wordt herkend op ouder, naam en geboortedatum (ADR-029, punt 3).
+**Alternatieven:** *Standaardwebhooks van WooCommerce* — sturen de verborgen regelmeta (`_grovia_kind_id`) en het kindprofiel uit user meta niet mee. *Controle via de REST API vanuit Azure* — loopt tegen de WAF van Vimexx aan (403, zie `Woo.gs`).
+**Gevolgen:** WordPress blijft de bron; de beheerapp is een kopie die uiterlijk de volgende ochtend klopt. WP-cron draait bij paginabezoek: voor "binnen een minuut" op een stille site is een echte cron bij Vimexx nodig. Persoonsgegevens van ouders en kinderen staan nu in Azure SQL; de firewall-afweging uit ADR-024 opnieuw bekijken bij de livegang. De beheerapp de bron van de kinderen maken (ADR-029, punt 6) is een apart ticket.
+
+---
+
 ## ADR-035: Teamindeling in de beheerapp, voor wie bij de eerstvolgende training kan zijn
 
 **Datum:** 2026-12-10 · **Status:** Voorgesteld (GRO-114, deel a) · **Classificatie:** Architectural

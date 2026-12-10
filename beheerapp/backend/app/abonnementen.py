@@ -22,7 +22,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from .academies import _leeg_is_none
@@ -61,7 +61,8 @@ Cent = Annotated[int, Field(ge=0)]
 
 
 class OuderIn(BaseModel):
-    woo_klant_id: Annotated[int, Field(gt=0)]
+    # Leeg bij een gast-checkout (losse order zonder account): dan herkennen op e-mail.
+    woo_klant_id: Annotated[int | None, Field(gt=0), BeforeValidator(lambda w: w or None)] = None
     voornaam: Tekst100
     achternaam: Tekst100
     email: Annotated[
@@ -111,7 +112,7 @@ class AbonnementIn(BaseModel):
     eind_op: OptioneleDatum = None
     gewijzigd_op: datetime
     ouder: OuderIn
-    kind: KindIn
+    kind: OrderKindIn  # uuid uit het profiel; ontbreekt die (oud abonnement), dan naam en geboortedatum
     betalingen: list[BetalingIn] = []
 
 
@@ -179,19 +180,26 @@ def soort_bij_statuswissel(van: str | None, naar: str) -> str | None:
 
 
 def _ouder(s: Session, invoer: OuderIn) -> Ouder:
-    ouder = s.scalar(select(Ouder).where(Ouder.woo_klant_id == invoer.woo_klant_id))
-    if ouder is None:  # misschien al bekend zonder account (overgang vanuit de Sheet)
-        ouder = s.scalar(
-            select(Ouder).where(Ouder.woo_klant_id.is_(None), Ouder.email == invoer.email.lower())
-        )
+    email = invoer.email.lower()
+    ouder = None
+    if invoer.woo_klant_id:
+        ouder = s.scalar(select(Ouder).where(Ouder.woo_klant_id == invoer.woo_klant_id))
+        if ouder is None:  # misschien al bekend zonder account (gast-checkout, overgang vanuit de Sheet)
+            ouder = s.scalar(select(Ouder).where(Ouder.woo_klant_id.is_(None), Ouder.email == email))
+    else:  # gast: liefst de ouder met een account op dit adres
+        ouder = s.scalars(
+            select(Ouder)
+            .where(Ouder.email == email)
+            .order_by(case((Ouder.woo_klant_id.is_(None), 1), else_=0), Ouder.id)
+        ).first()
     if ouder is None:
         ouder = Ouder(voornaam="", achternaam="", email=invoer.email)
         s.add(ouder)
-    ouder.woo_klant_id = invoer.woo_klant_id
+    ouder.woo_klant_id = invoer.woo_klant_id or ouder.woo_klant_id
     ouder.voornaam = invoer.voornaam
     ouder.achternaam = invoer.achternaam
     ouder.email = invoer.email
-    ouder.telefoon = invoer.telefoon
+    ouder.telefoon = invoer.telefoon or ouder.telefoon
     ouder.bijgewerkt_op = _utc(datetime.now(UTC))
     s.flush()
     return ouder
@@ -292,7 +300,7 @@ def verwerk(s: Session, invoer: AbonnementIn) -> str:
         return "overgeslagen"
 
     ouder = _ouder(s, invoer.ouder)
-    kind = _kind(s, invoer.kind, ouder)
+    kind = _order_kind(s, invoer.kind, ouder)
     nieuw = abonnement is None
     vorige_status = None if nieuw else abonnement.status
     if nieuw:
