@@ -16,6 +16,7 @@ from .ixly import maak_ixly_overzicht_router, maak_ixly_router
 from .modellen import Gebruiker
 from .pauzes import maak_pauzes_router, maak_wordpress_pauze_router
 from .project import maak_intern_uren_router, maak_project_router
+from .teamindeling_api import maak_teamindeling_router
 from .wordpress import maak_wordpress_router
 
 log = logging.getLogger("grovia.beheerapp")
@@ -63,6 +64,7 @@ def _api_router() -> APIRouter:
     api.include_router(maak_wordpress_pauze_router())
     api.include_router(maak_wordpress_abonnementen_router())
     api.include_router(maak_pauzes_router())
+    api.include_router(maak_teamindeling_router())
     return api
 
 
