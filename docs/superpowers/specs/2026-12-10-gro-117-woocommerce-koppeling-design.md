@@ -2,7 +2,9 @@
 
 **Datum:** 2026-12-10 · **Ticket:** GRO-117 (realisatie W5) · **Na:** GRO-104, GRO-107, GRO-109, GRO-112, GRO-132 · **Voor:** GRO-119, GRO-120, GRO-123 · **Classificatie:** Architectural
 
-> Concept. Het Notion-ticket was niet vindbaar; de scope komt uit `docs/voorstel-abonnementen/realisatie.html` (W5) en het ontwerp van de domeintabellen (2026-12-02, plan stap 2). De open punten onderaan zijn voor Max.
+> Concept, B-ticket: dit is het plan. Ticket: GRO-117 in Notion (finnit, Taken), scope 2.2. Het domeinontwerp van 2026-12-02 (plan stap 2) levert de tabellen. De open punten onderaan zijn voor Max.
+>
+> **Afwijking van het ticket:** het ticket noemt webhooks van WooCommerce en een nachtelijke controle via de REST API. Dit ontwerp laat de plugin beide doen. De standaardwebhooks van WooCommerce sturen de verborgen regelmeta (`_grovia_kind_id`) en het kindprofiel uit user meta niet mee, en een controle via de REST API vanuit Azure loopt tegen de WAF van Vimexx aan (escalatiepunt in het ticket).
 
 ## Probleem
 
@@ -12,7 +14,7 @@ De abonnementen staan alleen in WooCommerce Subscriptions. De beheerapp kent oud
 
 ### Richting: WordPress stuurt, de beheerapp ontvangt
 
-De plugin `grovia-abonnementen` stuurt bij elke wijziging een **momentopname** van het abonnement naar `POST /api/intern/wordpress/abonnementen`, met de WordPress-sleutel (zelfde patroon als de pauzeaanvraag, GRO-112). Een nachtelijke WP-cron stuurt daarnaast alle abonnementen die in de laatste 48 uur gewijzigd zijn, in porties van 50; eens per week alles. Dat is de nachtelijke controle uit W5.
+De plugin `grovia-abonnementen` stuurt bij elke wijziging een **momentopname** van het abonnement naar `POST /api/intern/wordpress/abonnementen`, met de WordPress-sleutel (zelfde patroon als de pauzeaanvraag, GRO-112). Een nachtelijke WP-cron stuurt daarnaast **alle** abonnementen, in porties van 50. Dat is de nachtelijke controle: een rij die in de database ontbreekt of afwijkt, staat de volgende ochtend weer goed (acceptatiecriterium). Bij enkele honderden abonnementen zijn dat een paar verzoeken.
 
 Waarom niet de beheerapp die de WooCommerce-API uitleest: de firewall van Vimexx geeft bij veel verzoeken achter elkaar een 403 (CONVENTIONS-regel 2, `Woo.gs`). Verzoeken van WordPress naar buiten hebben daar geen last van, en de plugin kent de eigen meta (`_grovia_kind_id`, academie en soort) al.
 
@@ -39,7 +41,8 @@ Waarom niet de beheerapp die de WooCommerce-API uitleest: de firewall van Vimexx
 ### WordPress-kant
 
 - Nieuw bestand `beheer-sync.php`: momentopname maken (puur, testbaar in `tests/php/`) en versturen. Haken: `woocommerce_subscription_status_updated`, `woocommerce_checkout_subscription_created`, `woocommerce_subscription_renewal_payment_complete` en `…_failed`, plus `save_post` van een abonnement in wp-admin.
-- Versturen gaat via een losse WP-cron-taak (`wp_schedule_single_event`, 1 minuut), zodat de checkout nooit wacht op de beheerapp. Mislukt het, dan pakt de nachtelijke run hem op.
+- Versturen gaat via een losse WP-cron-taak (`wp_schedule_single_event`, direct), zodat de checkout nooit wacht op de beheerapp. Mislukt het, dan pakt de nachtelijke run hem op. WP-cron draait bij het volgende paginabezoek; voor "binnen een minuut" op een stille site is een echte cron bij Vimexx nodig (staat al op de toegangslijst).
+- Beveiliging: de bestaande WordPress-sleutel in de header `X-Grovia-Sleutel` (HTTPS), zoals bij GRO-112 en GRO-132. Geen aparte HMAC-ondertekening.
 - Melding in wp-admin als de laatste geslaagde verzending ouder is dan twee dagen, zoals bij GRO-132.
 
 ## Buiten deze stap
