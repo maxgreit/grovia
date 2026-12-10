@@ -115,11 +115,30 @@ async function foutTekst(a: Response): Promise<string> {
   }
 }
 
+function idUitAdres(): number | null {
+  const m = /^#abonnementen\/(\d+)$/.exec(window.location.hash);
+  return m ? Number(m[1]) : null;
+}
+
 export default function AbonnementenScherm() {
   const [weergave, setWeergave] = useState<"abonnementen" | "deelnemers">("abonnementen");
   const [academie, setAcademie] = useState("");
   const [q, setQ] = useState("");
-  const [gekozen, setGekozen] = useState<number | null>(null);
+  const [gekozen, setGekozen] = useState<number | null>(idUitAdres);
+
+  // Een link als #abonnementen/12 (vanaf het dashboard) opent dat abonnement.
+  useEffect(() => {
+    const opWissel = () => {
+      const id = idUitAdres();
+      if (id !== null) setGekozen(id);
+    };
+    window.addEventListener("hashchange", opWissel);
+    return () => window.removeEventListener("hashchange", opWissel);
+  }, []);
+  const sluit = () => {
+    setGekozen(null);
+    if (idUitAdres() !== null) history.replaceState(null, "", "#abonnementen");
+  };
 
   return (
     <>
@@ -160,7 +179,7 @@ export default function AbonnementenScherm() {
       ) : (
         <Deelnemers academie={academie} q={q} kies={setGekozen} />
       )}
-      {gekozen !== null && <AbonnementDetail id={gekozen} sluit={() => setGekozen(null)} kies={setGekozen} />}
+      {gekozen !== null && <AbonnementDetail id={gekozen} sluit={sluit} kies={setGekozen} />}
     </>
   );
 }
