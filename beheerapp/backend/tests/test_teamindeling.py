@@ -4,13 +4,39 @@ from datetime import date, datetime
 import pytest
 from sqlalchemy.orm import Session
 
-from app.modellen import Abonnement, Academie, Cyclus, Inschrijving, Kind, Les, Ouder, Pauze, Periode
+from app.modellen import (
+    Abonnement,
+    Academie,
+    Betaling,
+    Cyclus,
+    IndelingGrens,
+    IndelingGroepsnaam,
+    IndelingSegment,
+    IndelingWeging,
+    Inschrijving,
+    IxlyScore,
+    Kind,
+    Les,
+    Ouder,
+    Pauze,
+    Periode,
+)
 from app.teamindeling import (
+    GEWOGEN_KOLOMMEN,
     SEIZOENKAART,
+    bereken_indeling,
+    bewaar_groep,
     cyclus_van_inschrijving,
+    deel_in,
     deelnemers_op,
     dekt_inschrijving,
     eerstvolgende_training,
+    groepsnamen_voor,
+    leeftijdsgroep,
+    rangschik,
+    teamseizoen,
+    totaalscore,
+    verdeel_groottes,
 )
 from app.teamindeling import (
     Periode as CyclusPeriode,
@@ -194,3 +220,160 @@ def test_eerstvolgende_training_slaat_uitval_over(s):
     assert eerstvolgende_training(s, "KA", date(2026, 12, 8)) == date(2026, 12, 16)
     assert eerstvolgende_training(s, "KA", date(2026, 12, 17)) is None
     assert eerstvolgende_training(s, "SU", date(2026, 12, 8)) is None
+
+
+# --- rekenregel (GRO-136), zoals Teams.gs ---------------------------------------------
+
+GELIJK = {kolom: 1.0 for kolom in GEWOGEN_KOLOMMEN[:9]} | {"levels_voltooid": 0.0, "levels_perfect": 0.0}
+
+
+def _scores(waarde: float, **anders) -> dict:
+    return {kolom: waarde for kolom in GEWOGEN_KOLOMMEN} | anders
+
+
+@pytest.mark.parametrize("datum, seizoen", [
+    (date(2026, 12, 9), "2627"), (date(2027, 4, 30), "2627"),
+    (date(2027, 5, 1), "2728"), (date(2099, 1, 1), "9899"), (date(2099, 5, 1), "9900"),
+])
+def test_teamseizoen_met_de_meigrens(datum, seizoen):
+    assert teamseizoen(datum) == seizoen
+
+
+def test_totaalscore_gewogen_en_afgerond():
+    assert totaalscore(_scores(6.0, levels_voltooid=40), GELIJK) == 6.0
+    wegingen = {"blocks_planning": 1.0, "rally_consistentie": 0.5}
+    assert totaalscore(_scores(0, blocks_planning=8, rally_consistentie=5), wegingen) == 7.0
+
+
+def test_totaalscore_zonder_gewogen_schaal_of_gewicht():
+    assert totaalscore(_scores(6.0, rally_kwaliteit=None), GELIJK) is None
+    assert totaalscore(_scores(6.0, levels_perfect=None), GELIJK) == 6.0  # weegt niet mee
+    assert totaalscore(_scores(6.0), {}) is None
+
+
+def test_leeftijdsgroep_academie_gaat_voor_algemeen():
+    grenzen = {(None, "speler"): 2015, ("KA", "speler"): 2016}
+    assert leeftijdsgroep(date(2015, 6, 1), "speler", "SU", grenzen) == "jong"
+    assert leeftijdsgroep(date(2015, 6, 1), "speler", "KA", grenzen) == "oud"
+    assert leeftijdsgroep(date(2015, 6, 1), "keeper", "KA", grenzen) == ""
+    assert leeftijdsgroep(None, "speler", "KA", grenzen) == ""
+
+
+def test_rangschik_gelijke_score_gelijke_ranking():
+    rijen = [{"kind_id": i, "naam": n, "totaalscore": t} for i, (n, t) in enumerate(
+        [("Bram", 7.0), ("Anna", 8.0), ("Cas", 7.0), ("Daan", 6.0)])]
+    uit = rangschik(rijen)
+    assert [(r["naam"], r["ranking"]) for r in uit] == [("Anna", 1), ("Bram", 2), ("Cas", 2), ("Daan", 4)]
+
+
+def test_verdeling_rest_naar_de_bovenste_groepen():
+    assert verdeel_groottes(7, 3) == [3, 2, 2]
+    rijen = [{"n": i} for i in range(5)]
+    deel_in(rijen, ["C3", "C2"])
+    assert [r["voorstel"] for r in rijen] == ["C3", "C3", "C3", "C2", "C2"]
+    deel_in(rijen, [])
+    assert {r["voorstel"] for r in rijen} == {""}
+
+
+def test_groepsnamen_per_segment():
+    alle = ["C3", "C2", "C1"]
+    assert groepsnamen_voor(None, alle) == alle
+    assert groepsnamen_voor(IndelingSegment(aantal=2), alle) == ["C3", "C2"]
+    assert groepsnamen_voor(IndelingSegment(aantal=2, namen="C2a, C2b,C1"), alle) == ["C2a", "C2b", "C1"]
+
+
+@pytest.fixture
+def ingericht(s):
+    for kolom, gewicht in GELIJK.items():
+        s.add(IndelingWeging(kolom=kolom, gewicht=gewicht))
+    s.add_all([IndelingGrens(soort="speler", geboortejaar=2016),
+               IndelingGrens(soort="keeper", geboortejaar=2014)])
+    s.add_all([IndelingGroepsnaam(volgorde=1, naam="C3"), IndelingGroepsnaam(volgorde=2, naam="C2")])
+    for nummer, jaar in [(1, 2017), (2, 2017), (3, 2013), (4, None), (5, 2017), (6, 2017)]:
+        s.get(Kind, nummer).geboortedatum = date(jaar, 3, 1) if jaar else None
+    s.get(Kind, 6).naam_slug = "kind6-t"
+    s.flush()
+    return s
+
+
+def _score(s, waarde, **velden):
+    bron = velden.pop("bron", "api")
+    sleutels = {k: velden.pop(k) for k in ("order_id", "seizoen", "naam_slug") if k in velden}
+    s.add(IxlyScore(bron=bron, **sleutels, **_scores(waarde, **velden)))
+    s.flush()
+
+
+def test_indeling_per_segment_met_scores_uit_orders_en_import(ingericht):
+    s = ingericht
+    _inschrijving(s, 1, "cyclus-2", woo_order_id=501, woo_regel_id=501, soort="speler")
+    _score(s, 8.0, order_id=501)
+    abonnement = _abonnement(s, 2)
+    s.add(Betaling(abonnement_id=abonnement.id, woo_order_id=502, soort="start", bedrag_cent=100,
+                   status="completed", besteld_op=datetime(2026, 10, 1)))
+    _score(s, 6.0, order_id=502)
+    _abonnement(s, 3)
+    _inschrijving(s, 3, "cyclus-2", woo_order_id=503, woo_regel_id=503, soort="speler")
+    _score(s, 7.0, order_id=503)
+    _abonnement(s, 6)
+    _score(s, 9.0, seizoen="2627", naam_slug="kind6-t", bron="import")
+
+    indeling = bereken_indeling(s, "KA", TRAINING)
+
+    assert indeling.seizoen == "2627"
+    jong = indeling.segmenten["jong|speler"]
+    assert [(r["kind_id"], r["ranking"], r["voorstel"]) for r in jong] == [
+        (6, 1, "C3"), (1, 2, "C3"), (2, 3, "C2")]
+    assert [r["kind_id"] for r in indeling.segmenten["oud|speler"]] == [3]
+    assert indeling.zonder_indeling == []
+
+
+def test_score_van_een_ander_seizoen_telt_niet(ingericht):
+    s = ingericht
+    _abonnement(s, 1)
+    _inschrijving(s, 1, "cyclus-1", woo_order_id=601, woo_regel_id=601, besteld_op=datetime(2026, 3, 1),
+                  status="completed")
+    _score(s, 8.0, order_id=601)
+    _score(s, 8.0, seizoen="2526", naam_slug="kind1-t", bron="import")
+    indeling = bereken_indeling(s, "KA", TRAINING)
+    assert [(r["kind_id"], r["reden"]) for r in indeling.zonder_indeling] == [(1, "nog geen score bekend")]
+
+
+def test_redenen_in_zonder_indeling(ingericht):
+    s = ingericht
+    for kind_id, order in [(1, 701), (4, 704), (5, 705)]:
+        _inschrijving(s, kind_id, "cyclus-2", woo_order_id=order, woo_regel_id=order, soort="speler")
+    _score(s, 8.0, order_id=701, rally_kwaliteit=None)
+    _score(s, 8.0, order_id=704)
+    _score(s, 8.0, order_id=705)
+    s.query(IndelingGrens).filter_by(soort="speler").delete()
+    s.add(IndelingGrens(soort="speler", academie_code="SU", geboortejaar=2016))
+    s.get(Kind, 4).geboortedatum = None
+    s.flush()
+    redenen = {r["kind_id"]: r["reden"] for r in bereken_indeling(s, "KA", TRAINING).zonder_indeling}
+    assert redenen == {1: "onvolledige score", 4: "geen geboortejaargrens voor speler",
+                       5: "geen geboortejaargrens voor speler"}
+
+
+def test_handmatige_groep_blijft_staan(ingericht):
+    s = ingericht
+    _inschrijving(s, 1, "cyclus-2", woo_order_id=801, woo_regel_id=801, soort="speler")
+    _score(s, 8.0, order_id=801)
+    bewaar_groep(s, "KA", "2627", 1, " C2 ", "berry@voorbeeld.nl")
+    s.flush()
+    rij = bereken_indeling(s, "KA", TRAINING).segmenten["jong|speler"][0]
+    assert (rij["voorstel"], rij["groep"]) == ("C3", "C2")
+    # Een nieuw kind erbij verandert de handmatige groep niet.
+    _inschrijving(s, 2, "cyclus-2", woo_order_id=802, woo_regel_id=802, soort="speler")
+    _score(s, 9.0, order_id=802)
+    groepen = {r["kind_id"]: r["groep"] for r in bereken_indeling(s, "KA", TRAINING).segmenten["jong|speler"]}
+    assert groepen == {1: "C2", 2: ""}
+    bewaar_groep(s, "KA", "2627", 1, "", "berry@voorbeeld.nl")
+    s.flush()
+    assert bereken_indeling(s, "KA", TRAINING).segmenten["jong|speler"][1]["groep"] == ""
+
+
+def test_meldingen_zonder_cycli_en_wegingen(s):
+    s.query(Cyclus).delete()
+    s.flush()
+    meldingen = bereken_indeling(s, "KA", TRAINING).meldingen
+    assert len(meldingen) == 2

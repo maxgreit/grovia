@@ -26,7 +26,9 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 **Alternatieven:** *Cyclus afleiden uit de lessenkalender* (vast aantal trainingen per cyclus) — Grovia hanteert geen vast aantal en de lesvrije periodes verschuiven het. *De Sheet uitbreiden met cyclusdata en abonnementen* — Max kiest voor de beheerapp; de Sheet stopt met de teamindeling zodra de pagina live is.
 
-**Gevolgen:** Zonder ingevulde cyclusperiodes telt geen enkel cyclusproduct mee; de pagina moet dat melden. Ranking, groepen en de pagina zelf volgen in GRO-114 deel b en c.
+**Rekenregel (GRO-136):** dezelfde als Teams.gs: gewogen Ixly-totaalscore (wegingen in `indeling_weging`, standaard de negen schalen op 1 en de leveltellingen op 0), jong of oud op geboortejaar met een grens per soort en een override per academie (`indeling_grens`), ranking met gelijke plaats bij gelijke score, groepen van sterk naar zwak (`indeling_groepsnaam`, per segment een aantal of eigen namen in `indeling_segment`) met de rest naar de bovenste groepen. Seizoen met de 1-meigrens. De score van een kind komt uit een Ixly-order van dat kind in dat seizoen (via `inschrijving` of `betaling`), anders uit de Sheet-import op seizoen en naam_slug; nooit uit een ander seizoen. De handmatige groep staat per academie, seizoen en kind (`indeling_groep`, migratie 0013) en blijft staan bij herberekenen. Wie niet in te delen is, staat in "Zonder indeling" met de reden.
+
+**Gevolgen:** Zonder ingevulde cyclusperiodes telt geen enkel cyclusproduct mee; de pagina meldt dat. De instellingen uit de Config van de Sheet moeten één keer worden overgenomen (GRO-137 maakt ze bewerkbaar).
 
 ## ADR-032: Pauze als goedgekeurde periode; opzeggen met een maand opzegtermijn
 **Datum:** 2026-12-08
