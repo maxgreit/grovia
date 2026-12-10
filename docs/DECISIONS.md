@@ -41,6 +41,8 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 **Gevolgen:** Zonder ingevulde cyclusperiodes telt geen enkel cyclusproduct mee; de pagina meldt dat. De instellingen uit de Config van de Sheet moeten één keer worden overgenomen (GRO-137 maakt ze bewerkbaar).
 
+---
+
 ## ADR-033: Keten herkent abonnement aan de categorie en verlenging aan Subscriptions
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (V1 en V2 Max, 8 december)
