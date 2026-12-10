@@ -149,7 +149,12 @@ function grovia_abo_kindpagina_url( string $kind_id ): string {
 /** Kaart van een kind (overzicht en Kinderen). */
 function grovia_abo_kindkaart( array $g, bool $met_acties = false, bool $met_abo_blokkade = false ): void {
 	$kind = $g['kind'];
-	echo '<div class="vlak kindkaart">';
+	// Clubkleuren van de academie van het kind (GRO-142).
+	if ( $g['info'] ) {
+		echo '<div class="vlak kindkaart aca" style="' . esc_attr( grovia_abo_academie_css_vars( $g['info']['academie'] ) ) . '">';
+	} else {
+		echo '<div class="vlak kindkaart">';
+	}
 	printf(
 		'<a class="kindkop" href="%s"><span class="avatar">%s</span><span><b>%s</b><span class="klein">%s %s</span></span></a>',
 		esc_url( grovia_abo_kindpagina_url( $kind['id'] ) ),
@@ -194,13 +199,12 @@ function grovia_abo_overzicht_tonen(): void {
 	$incasso  = grovia_abo_volgende_incasso( $gegevens );
 	$lopend   = count( array_filter( $gegevens, fn( $g ) => $g['abonnement'] && $g['abonnement']->has_status( GROVIA_ABO_LOPEND ) ) );
 	$let_op   = array_filter( $gegevens, fn( $g ) => $g['abonnement'] && $g['abonnement']->has_status( array( 'on-hold', 'pending' ) ) );
-	$voornaam = wp_get_current_user()->first_name;
 
+	// De begroeting staat in de titelbalk (GRO-142).
 	echo '<div class="grovia-abo">';
 	echo '<h2 class="titel">Overzicht</h2>';
 	printf(
-		'<p class="sub">%s%s</p>',
-		esc_html( $voornaam ? "Hallo {$voornaam}. " : '' ),
+		'<p class="sub">%s</p>',
 		esc_html( $lopend ? sprintf( '%d %s.', $lopend, 1 === $lopend ? 'lopend abonnement' : 'lopende abonnementen' ) : 'Je hebt nog geen abonnement.' )
 	);
 

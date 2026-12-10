@@ -1,0 +1,170 @@
+/* Mijn account als één geheel (GRO-142), naar docs/mockups-abonnementen/account.html en grovia.css.
+   Alleen op de pagina's van Mijn account (body.grovia-mijnaccount). Licht werkvlak over de hele pagina, een donkere
+   titelbalk onder de kop van de site, een licht menu met de kinderen en dezelfde kaarten op elke pagina, ook op de
+   pagina's van WooCommerce zelf (Abonnementen, Bestellingen, Adressen, Accountgegevens).
+   Met clubkleuren (body.grovia-aca) zet omlijsting-wp.php --oranje, --oranje-hover, --op-accent, --accent-zacht,
+   --tweede en --hero op body. */
+
+body.grovia-mijnaccount {
+	--bg: #F5F4EE;
+	--band: #2C3011;
+	--olijf: #454B1B;
+	--oranje: #FF5C00;
+	--oranje-hover: #E65200;
+	--oranje-tekst: #B84300;
+	--op-accent: #FFFFFF;
+	--accent-zacht: #FFF4EC;
+	--inkt: #171A09;
+	--tekst: #2E3120;
+	--zacht: #6B6E5E;
+	--vlak: #FFFFFF;
+	--vlak-2: #EFEEE6;
+	--rand: #E4E3DA;
+	--rand-sterk: #C9C7BA;
+	--r: 16px;
+	background: var(--bg);
+	overflow-x: clip; /* de titelbalk loopt van rand tot rand */
+}
+body.grovia-mijnaccount.grovia-aca { --bg: #FFFFFF; --vlak-2: #F1F1EC; --oranje-tekst: var(--inkt); }
+/* De clubkleuren komen van body, niet van de vaste waarden in grovia-abonnementen.css. */
+body.grovia-mijnaccount .grovia-abo { --oranje: inherit; --oranje-hover: inherit; background: none; padding: 0; border-radius: 0; }
+
+body.grovia-mijnaccount main#content { padding-top: 0; color: var(--tekst); font-family: "Figtree", system-ui, sans-serif; }
+body.grovia-mijnaccount .page-header { display: none; } /* de titel staat in de titelbalk */
+
+/* ---------- Titelbalk ---------- */
+.grovia-band { grid-column: 1 / -1; width: 100vw; margin: 0 calc(50% - 50vw) 8px; background: var(--band); border-radius: 0 0 28px 28px; position: relative; overflow: hidden; }
+.grovia-band .in { max-width: 1240px; margin: 0 auto; padding: 150px 24px 44px; position: relative; box-sizing: border-box; }
+.grovia-band h1 { color: #fff; font-family: "Figtree", system-ui, sans-serif; font-size: 45px; line-height: 1.05; font-weight: 600; letter-spacing: -.01em; margin: 0; }
+.grovia-band p { color: rgba(255,255,255,.72); margin: 10px 0 0; max-width: 720px; font-size: 15px; }
+.grovia-band .kruimel { font-size: 13px; color: rgba(255,255,255,.65); margin-bottom: 10px; }
+.grovia-band .kruimel a { color: rgba(255,255,255,.65); text-decoration: underline; }
+.grovia-band-logo { display: block; height: 64px; width: auto; max-width: 260px; object-fit: contain; margin-bottom: 14px; background: #fff; border-radius: 14px; padding: 6px 10px; }
+/* Clubkleuren: foto van de academie met tint en ronde onderkant, zoals de academiepagina's. */
+body.grovia-aca .grovia-band { border-radius: 0 0 50px 50px; background: var(--hero, none) center/cover no-repeat, var(--band); }
+body.grovia-aca .grovia-band::before { content: ""; position: absolute; inset: 0; background: radial-gradient(at 0% 100%, #000 0%, var(--tweede) 100%); opacity: .6; }
+body.grovia-aca .grovia-band p { color: #fff; }
+
+/* ---------- Raster: menu links, inhoud rechts ---------- */
+body.grovia-mijnaccount.logged-in .woocommerce { display: grid; grid-template-columns: 240px minmax(0, 1fr); column-gap: 28px; row-gap: 28px; align-items: start; max-width: 1240px; margin: 0 auto 60px; }
+body.grovia-mijnaccount .woocommerce::before, body.grovia-mijnaccount .woocommerce::after { display: none; } /* clearfix van WooCommerce telt anders mee in het raster */
+body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-navigation { grid-column: 1; }
+body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-content { grid-column: 2; }
+
+/* ---------- Menu ---------- */
+.grovia-menu { float: none; width: auto; display: grid; gap: 4px; position: sticky; top: 16px; font-family: "Figtree", system-ui, sans-serif; }
+.grovia-menu a { text-decoration: none; color: var(--zacht); font-weight: 600; font-size: 15px; padding: 11px 14px; border-radius: 12px; display: block; }
+.grovia-menu a:hover { background: var(--vlak-2); color: var(--inkt); }
+.grovia-menu a.aan { background: var(--vlak-2); color: var(--inkt); box-shadow: inset 3px 0 0 var(--oranje); }
+.grovia-menu .kindlink { padding-left: 26px; font-weight: 500; }
+.grovia-menu .sep { height: 1px; background: var(--rand); margin: 8px 0; }
+
+/* ---------- Inhoud: geen eigen vlak meer, dezelfde kaarten als de mock-up ---------- */
+body.grovia-mijnaccount .woocommerce-MyAccount-content { float: none; width: auto; min-width: 0; background: none; padding: 0; border-radius: 0; color: var(--tekst); font: 15px/1.55 "Figtree", system-ui, sans-serif; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content h2,
+body.grovia-mijnaccount .woocommerce-MyAccount-content h3,
+body.grovia-mijnaccount .woocommerce-MyAccount-content legend { color: var(--inkt); font-family: "Figtree", system-ui, sans-serif; font-weight: 600; letter-spacing: -.01em; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content > h2,
+body.grovia-mijnaccount .woocommerce-MyAccount-content > h3 { font-size: 22px; margin: 24px 0 10px; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content > p { color: var(--zacht); }
+body.grovia-mijnaccount .woocommerce-MyAccount-content a:not(.button):not(.knop) { color: var(--oranje-tekst); }
+body.grovia-mijnaccount .woocommerce-MyAccount-content mark { background: none; color: var(--inkt); font-weight: 600; }
+
+/* Knoppen in de clubkleur: tekst in de kleur die op het accent leesbaar is (zwart op geel). */
+body.grovia-mijnaccount .grovia-abo .knop:not(.licht):not(.gevaar),
+body.grovia-mijnaccount .grovia-abo .melding .knop { color: var(--op-accent); }
+body.grovia-mijnaccount .woocommerce-MyAccount-content .button,
+body.grovia-mijnaccount .woocommerce-MyAccount-content button[type="submit"]:not(.knop) { background: var(--oranje); color: var(--op-accent); border: 0; border-radius: 12px; padding: 10px 16px; font: 700 14px/1.3 "Figtree", system-ui, sans-serif; text-decoration: none; display: inline-block; cursor: pointer; margin: 2px 4px 2px 0; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content .button:hover,
+body.grovia-mijnaccount .woocommerce-MyAccount-content button[type="submit"]:not(.knop):hover { background: var(--oranje-hover); color: var(--op-accent); }
+/* Opzeggen en dergelijke van Subscriptions: rustig, niet de hoofdactie. */
+body.grovia-mijnaccount .woocommerce-MyAccount-content .button.cancel,
+body.grovia-mijnaccount .woocommerce-MyAccount-content .button.suspend { background: #fff; border: 1px solid #E8B6A4; color: #B23A12; font-weight: 600; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content .button.view,
+body.grovia-mijnaccount .woocommerce-MyAccount-content .button.reactivate,
+body.grovia-mijnaccount .woocommerce-MyAccount-content .button.change_payment_method { background: #fff; border: 1px solid var(--rand-sterk); color: var(--inkt); font-weight: 600; }
+
+/* Tabellen (Abonnementen, Bestellingen, detail van een abonnement): als een kaart. */
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table,
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.woocommerce-table { width: 100%; background: var(--vlak); border: 1px solid var(--rand); border-radius: var(--r); border-collapse: separate; border-spacing: 0; overflow: hidden; margin: 0 0 16px; font-size: 14px; box-shadow: 0 1px 2px rgba(23,26,9,.04); }
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table th,
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table td { background: none; border: 0; border-top: 1px solid var(--rand); padding: 12px 14px; text-align: left; vertical-align: top; color: var(--tekst); }
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table thead th { border-top: 0; color: var(--zacht); font-weight: 600; font-size: 13px; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table tbody tr:first-child > * { border-top: 0; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table thead + tbody tr:first-child > * { border-top: 1px solid var(--rand); }
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table tr:nth-child(2n) td { background: none; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table td b,
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table td strong,
+body.grovia-mijnaccount .woocommerce-MyAccount-content table.shop_table tfoot th { color: var(--inkt); }
+
+/* Adressen en formulieren (Accountgegevens, Adressen). */
+body.grovia-mijnaccount .woocommerce-Addresses { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+body.grovia-mijnaccount .woocommerce-Addresses::before, body.grovia-mijnaccount .woocommerce-Addresses::after { display: none; }
+body.grovia-mijnaccount .woocommerce-Addresses .woocommerce-Address,
+body.grovia-mijnaccount .woocommerce-MyAccount-content form.woocommerce-EditAccountForm,
+body.grovia-mijnaccount .woocommerce-MyAccount-content form:not(.grovia-kindform):not(.grovia-formulier):has(.woocommerce-address-fields) { float: none; width: auto; background: var(--vlak); border: 1px solid var(--rand); border-radius: var(--r); padding: 18px 20px; box-shadow: 0 1px 2px rgba(23,26,9,.04); }
+body.grovia-mijnaccount .woocommerce-MyAccount-content form.woocommerce-EditAccountForm { max-width: 640px; }
+body.grovia-mijnaccount .woocommerce-Address-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+body.grovia-mijnaccount .woocommerce-Address-title h2, body.grovia-mijnaccount .woocommerce-Address-title h3 { font-size: 18px; margin: 0; }
+body.grovia-mijnaccount .woocommerce-Address address { font-style: normal; color: var(--tekst); margin-top: 8px; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content .form-row { margin: 0 0 12px; padding: 0; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content label { color: var(--inkt); font-weight: 600; font-size: 14px; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content .input-text,
+body.grovia-mijnaccount .woocommerce-MyAccount-content select,
+body.grovia-mijnaccount .woocommerce-MyAccount-content textarea { width: 100%; background: #fff; border: 1px solid var(--rand); border-radius: 14px; color: var(--inkt); padding: 12px 14px; font: inherit; box-sizing: border-box; }
+body.grovia-mijnaccount .woocommerce-MyAccount-content fieldset { border: 1px solid var(--rand); border-radius: 14px; padding: 12px 16px; margin: 16px 0; }
+
+/* Meldingen van WooCommerce als meldingen uit de mock-up. */
+body.grovia-mijnaccount .woocommerce-message,
+body.grovia-mijnaccount .woocommerce-info,
+body.grovia-mijnaccount .woocommerce-error { background: var(--accent-zacht); border: 1px solid var(--oranje); border-radius: 14px; color: var(--inkt); padding: 12px 14px; margin: 0 0 16px; font-size: 14px; list-style: none; }
+body.grovia-mijnaccount .woocommerce-message::before,
+body.grovia-mijnaccount .woocommerce-info::before,
+body.grovia-mijnaccount .woocommerce-error::before { display: none; }
+body.grovia-mijnaccount .woocommerce-error { background: #FDECEA; border-color: #E8B6A4; color: #8A2A0E; }
+body.grovia-mijnaccount .woocommerce-message .button,
+body.grovia-mijnaccount .woocommerce-info .button { float: right; margin: -4px 0 0 12px; }
+
+/* Clubkleuren in de kaarten van de mock-up (body.aca in grovia.css). */
+body.grovia-aca .grovia-abo .incasso,
+body.grovia-aca .grovia-abo .melding:not(.rustig) { background: var(--accent-zacht); border-color: var(--oranje); }
+body.grovia-aca .grovia-abo .badge.oranje { background: var(--accent-zacht); border-color: var(--oranje); color: var(--inkt); }
+body.grovia-aca .grovia-abo .melding a:not(.knop) { color: var(--inkt); }
+/* Kindkaart: avatar en een streep in de kleur van de academie van het kind. */
+body.grovia-mijnaccount .grovia-abo .kindkaart.aca { border-top: 4px solid var(--oranje); }
+body.grovia-mijnaccount .grovia-abo .kindkaart.aca .avatar { background: var(--oranje); color: var(--op-accent); }
+
+/* ---------- Niet ingelogd: inlogformulier op het lichte vlak ---------- */
+body.grovia-mijnaccount:not(.logged-in) .woocommerce { max-width: 1240px; margin: 0 auto 60px; }
+body.grovia-mijnaccount:not(.logged-in) .woocommerce form.login,
+body.grovia-mijnaccount:not(.logged-in) .woocommerce form.register,
+body.grovia-mijnaccount .woocommerce form.lost_reset_password { max-width: 480px; background: var(--vlak); border: 1px solid var(--rand); border-radius: var(--r); padding: 22px; margin: 24px 0; color: var(--tekst); font-family: "Figtree", system-ui, sans-serif; }
+body.grovia-mijnaccount:not(.logged-in) .woocommerce h2 { color: var(--inkt); font-family: "Figtree", system-ui, sans-serif; font-size: 22px; margin-top: 24px; }
+body.grovia-mijnaccount .woocommerce form.login label,
+body.grovia-mijnaccount .woocommerce form.register label,
+body.grovia-mijnaccount .woocommerce form.lost_reset_password label { color: var(--inkt); font-weight: 600; font-size: 14px; }
+body.grovia-mijnaccount .woocommerce form.login .input-text,
+body.grovia-mijnaccount .woocommerce form.register .input-text,
+body.grovia-mijnaccount .woocommerce form.lost_reset_password .input-text { width: 100%; background: #fff; border: 1px solid var(--rand); border-radius: 14px; color: var(--inkt); padding: 12px 14px; font: inherit; box-sizing: border-box; }
+body.grovia-mijnaccount .woocommerce form.login .button,
+body.grovia-mijnaccount .woocommerce form.register .button,
+body.grovia-mijnaccount .woocommerce form.lost_reset_password .button { background: var(--oranje); color: #fff; border: 0; border-radius: 12px; padding: 12px 20px; font: 700 15px/1.3 "Figtree", system-ui, sans-serif; cursor: pointer; }
+body.grovia-mijnaccount .woocommerce form.login a,
+body.grovia-mijnaccount .woocommerce form.lost_reset_password a { color: var(--oranje-tekst); }
+
+/* ---------- Telefoon (390 breed) ---------- */
+@media (max-width: 860px) {
+	.grovia-band .in { padding: 120px 16px 32px; }
+	.grovia-band h1 { font-size: 32px; }
+	body.grovia-aca .grovia-band { border-radius: 0 0 32px 32px; }
+	.grovia-band-logo { height: 48px; }
+	body.grovia-mijnaccount.logged-in .woocommerce { grid-template-columns: minmax(0, 1fr); row-gap: 20px; padding: 0 16px; }
+	body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-navigation,
+	body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-content { grid-column: 1; }
+	.grovia-menu { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+	.grovia-menu a { padding: 8px 12px; background: var(--vlak); border: 1px solid var(--rand); font-size: 14px; }
+	.grovia-menu a.aan { box-shadow: none; border-color: var(--oranje); }
+	.grovia-menu .sep, .grovia-menu .kindlink { display: none; }
+	body.grovia-mijnaccount .woocommerce-Addresses { grid-template-columns: minmax(0, 1fr); }
+	body.grovia-mijnaccount:not(.logged-in) .woocommerce { padding: 0 16px; }
+}

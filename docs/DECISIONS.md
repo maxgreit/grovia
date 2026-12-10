@@ -16,6 +16,16 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-039: Mijn account in de clubkleuren, menu via de hook in plaats van een sjabloon
+**Datum:** 2026-12-10
+**Status:** Geaccepteerd
+
+**Context:** Mijn account voelde als een scherm in een scherm: een licht vlak op de donkere site, een donker menu en standaardpagina's van WooCommerce in een andere stijl (GRO-142). Max wil de kleuren per club, zoals de mock-up van 1 december.
+
+**Beslissing:** Op alle pagina's van Mijn account is de hele pagina licht, met een donkere titelbalk onder de kop van de site, een licht menu met de kinderen eronder en dezelfde kaarten, ook op Abonnementen, Bestellingen, Adressen en Accountgegevens (alleen CSS). De clubkleuren: op een kindpagina die van de academie van het kind; elders die van de academie als alle lopende abonnementen van de ouder bij één academie horen, anders de Grovia-huisstijl. De kleuren staan in `academiestijl.php`, gedeeld met de abonnementspagina (GRO-141). Het menu vervangt `navigation.php` via de hook `woocommerce_account_navigation`, niet door het sjabloon te overschrijven.
+
+**Consequenties:** Geen sjabloon van WooCommerce dat bij een update kan breken (alleen `dashboard.php`, al sinds GRO-111). De stijl van de standaardpagina's hangt af van klassen van WooCommerce en Subscriptions; na een grote update even nakijken.
+
 ## ADR-038: Overstap maand → jaar als eigen wissel op hetzelfde abonnement
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (besluiten Max, 10 december; GRO-139)
