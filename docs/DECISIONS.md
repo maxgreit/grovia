@@ -16,7 +16,7 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
-## ADR-036: Mislukte incasso: niet opnieuw proberen, ouder betaalt via de betaallink
+## ADR-037: Mislukte incasso: niet opnieuw proberen, ouder betaalt via de betaallink
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (V1–V5 Max, 10 december)
 

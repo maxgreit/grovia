@@ -54,7 +54,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
    - *First billing behavior*: **Charge on the next billing date**. De eerste betaling is dan alleen de start-up fee; de eerste verlenging volgt op de 1e.
    - *Accept manual renewals*: **uit** (anders verschijnen ook betaalmethoden zonder incasso).
    - *Early renewal*: **uit** (een vroege verlenging zou het bedrag van de verkeerde maand rekenen).
-   - *Retry failed payments*: **uit** (ADR-036; de plugin zet het retry-systeem ook zelf uit).
+   - *Retry failed payments*: **uit** (ADR-037; de plugin zet het retry-systeem ook zelf uit).
    - **WooCommerce → Instellingen → E-mails**: *Customer Renewal Invoice* **aan** (de mail met betaallink bij een mislukte incasso).
 3. Productcategorie **Abonnement** (slug `abonnement`).
 4. Per academie (KA, SU, SVW) twee eenvoudige, virtuele producten: "Abonnement speler – …" en "Abonnement keeper – …".
@@ -138,7 +138,7 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 
 **Opzeggen.** De ouder zegt zelf op met een maand opzegtermijn per de 1e: wie in december opzegt, betaalt januari nog en stopt per 1 februari. Dat wordt de einddatum van het abonnement; Subscriptions laat het dan verlopen. Valt de volgende incasso op of na de einddatum (startmaand al betaald), dan vervalt die. Intrekken kan tot de einddatum; een vervallen incassodatum komt dan terug. De opzeg- en schorsknoppen van Subscriptions zelf staan uit voor abonnementen van deze plugin.
 
-## Mislukte incasso (GRO-110, ADR-036)
+## Mislukte incasso (GRO-110, ADR-037)
 
 - **Mislukt.** Mollie meldt een mislukte SEPA-incasso na enkele dagen. De verlengingsorder gaat op *Mislukt*, het abonnement op *In de wacht*: er volgt geen incasso meer tot de ouder betaald heeft. Subscriptions probeert niet opnieuw.
 - **Storno.** Boekt de ouder een geslaagde incasso terug, dan zet Mollie de order op *In de wacht*; de plugin zet hem op *Mislukt* (`_grovia_storno` op de order), zodat hij weer te betalen is en hetzelfde verloopt.
