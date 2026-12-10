@@ -58,7 +58,8 @@ function grovia_generate_ixly_tag( $data ) {
     $log[]       = 'Seizoencode: ' . $season_code;
 
     // Schoolcode — gebaseerd op productcategorie slug
-    // Nieuwe school toevoegen: 'categorie-slug' => 'XX',
+    // Nieuwe school toevoegen: 'categorie-slug' => 'XX', én de code in
+    // GROVIA_SCHOOLCODES (grovia-keten.php), anders negeert de router de tag.
     $school_map = [
         'schagen-united'   => 'SU',
         'kolping-academie' => 'KA',
@@ -315,7 +316,7 @@ function grovia_seizoen_vorige_order( $order ) {
 
     $gerelateerd = [];
     foreach ( wcs_get_subscriptions_for_renewal_order( $order ) as $abonnement ) {
-        foreach ( $abonnement->get_related_orders( 'ids', [ 'parent', 'renewal' ] ) as $id ) {
+        foreach ( $abonnement->get_related_orders( 'ids', [ 'parent', 'renewal', 'switch' ] ) as $id ) {
             $o = wc_get_order( $id );
             if ( $o && $o->get_date_created() ) {
                 $gerelateerd[ (int) $id ] = [

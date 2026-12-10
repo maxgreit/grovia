@@ -128,6 +128,13 @@ function upsertDeelnemers(bestaandeRijen, orders, mapping) {
     const seizoen = bepaalInschrijfSeizoen(order.datum);
     const sleutel = seizoen + '|' + slug;
 
+    // Een verlenging van een abonnement telt niet als nieuwe inschrijving: alleen in
+    // een seizoen waarin het kind nog geen rij heeft (de eerste verlenging in een nieuw
+    // seizoen, die ook de test start) komt er een rij (GRO-113, ADR-033).
+    if (order.verlenging && index[sleutel] !== undefined) {
+      return;
+    }
+
     if (index[sleutel] === undefined) {
       rijen.push({
         seizoen: seizoen,

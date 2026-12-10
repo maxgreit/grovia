@@ -144,15 +144,45 @@ function metNepWoo(orders, fn) {
   }
 }
 
-test('haalOrders en haalOrderRegels slaan verlengingen over, eerste abonnementsorder niet', () => {
+test('haalOrders markeert verlengingen, haalOrderRegels slaat ze over', () => {
   const orders = [
     order({ id: 1838, created_via: 'checkout' }),
     order({ id: 1840, created_via: 'subscription', meta_data: [{ key: 'Naam kind', value: 'Kick Govers' }, { key: '_subscription_renewal', value: '1839' }] }),
-    order({ id: 1841, meta_data: [{ key: '_subscription_renewal', value: '1839' }] }),
     order({ id: 1240 })
   ];
-  const ids = metNepWoo(orders, () => haalOrders('2026-12-01').map((o) => o.order_id));
-  assert.deepStrictEqual(ids, ['1838', '1240']);
+  const genormaliseerd = metNepWoo(orders, () => haalOrders('2026-12-01'));
+  assert.deepStrictEqual(genormaliseerd.map((o) => [o.order_id, o.verlenging]), [['1838', false], ['1840', true], ['1240', false]]);
   const regelIds = metNepWoo(orders, () => haalOrderRegels('2026-12-01').map((r) => r.order_id));
   assert.deepStrictEqual(regelIds, ['1838', '1240']);
+});
+
+const { _perKind } = require('../../google-apps-script/deelnemers/Woo.gs');
+
+function tweeKinderen() {
+  return order({
+    id: 1841,
+    total: '76.50',
+    meta_data: [],
+    line_items: [
+      { name: 'Abonnement SU', product_id: 1808, total: '38.25', meta_data: [{ key: 'Naam kind', value: 'Lisa Jansen' }] },
+      { name: 'Abonnement SU', product_id: 1808, total: '38.25', meta_data: [{ key: 'Naam kind', value: 'Tom Jansen' }] }
+    ]
+  });
+}
+
+test('_perKind splitst twee kinderen in één order in twee orders met eigen naam en bedrag', () => {
+  const delen = _perKind(tweeKinderen()).map((o) => _normaliseer(o, {}));
+  assert.deepStrictEqual(delen.map((o) => [o.order_id, o.naam_kind, o.bedrag]), [['1841', 'Lisa Jansen', 38.25], ['1841', 'Tom Jansen', 38.25]]);
+});
+
+test('_perKind laat een order met naam op orderniveau of één regelnaam heel', () => {
+  assert.strictEqual(_perKind(order()).length, 1);
+  const een = _perKind(order({ meta_data: [], line_items: [{ name: 'A', product_id: 1, total: '38.25', meta_data: [{ key: 'Naam kind', value: 'Lisa Jansen' }] }] }));
+  assert.deepStrictEqual([een.length, _normaliseer(een[0], {}).naam_kind, _normaliseer(een[0], {}).bedrag], [1, 'Lisa Jansen', 160]);
+  assert.strictEqual(_perKind(order({ meta_data: [] })).length, 1);
+});
+
+test('haalOrderRegels neemt de naam kind van de orderregel', () => {
+  const namen = metNepWoo([tweeKinderen()], () => haalOrderRegels('2026-12-01').map((r) => r.naam_kind));
+  assert.deepStrictEqual(namen, ['Lisa Jansen', 'Tom Jansen']);
 });
