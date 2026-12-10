@@ -123,7 +123,7 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 **Code:** `plugins/grovia-automations/grovia-keten.php`, `grovia-automations.php`, `grovia-assessment-router.php`, `google-apps-script/deelnemers/Woo.gs`
 **Commit:** branch `GRO-113`
 **FunnelKit-automations op live (gelezen 2026-12-10, alleen lezen):**
-- *Welkomstmail* (#1) — order-status → In behandeling, elke order; vertakt op categorie (Schagen United, MiniMove, Proeftraining, Kolping, SVW'27) naar een welkomstmail. **Reageert ook op verlengingen**; FunnelKit heeft de voorwaarde "Is Renewal" om dat uit te sluiten (beslissing Max, zie GRO-113/GRO-106).
+- *Welkomstmail* (#1) — order-status → In behandeling, elke order; vertakt op categorie (Schagen United, MiniMove, Proeftraining, Kolping, SVW'27) naar een welkomstmail. Reageerde ook op verlengingen. Op 2026-12-10 is op live (met akkoord van Max) bovenaan één voorwaarde toegevoegd: *Is Renewal = Yes* → *Exit Automation*; *No* loopt door naar de bestaande categorie-vertakking, die ongewijzigd is.
 - *Product Tagging* (#2) — order-status → In behandeling, elke order; custom callback `grovia_generate_ixly_tag`. Verlengingen worden in PHP afgehandeld (ADR-033).
 - *Test Router* (#3) — Tag is Added; custom callback `grovia_test_router`.
 - *Groepsapp Uitnodiging* (#6) — Tag is Added; vertakt op `WA_*`-tags naar een HTTP POST naar de Azure-functie `whatsapp-uitnodiging`.
