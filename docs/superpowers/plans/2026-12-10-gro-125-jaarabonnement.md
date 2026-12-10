@@ -11,7 +11,7 @@
 - **V1** In één keer vooraf (iDEAL). Het mandaat wordt SEPA voor de verlenging.
 - **V2** Automatisch verlengen als jaarabonnement, tegen 40 × de jaarprijs van dat moment.
 - **V3** Tussentijds stoppen kan niet, niets terug. Opzeggen = niet verlengen, uiterlijk een maand voor de verlengdatum.
-- **V4** Overstap maand → jaar: apart ticket GRO-135.
+- **V4** Overstap maand → jaar: apart ticket GRO-139.
 - **V5** Geen pauze bij een jaarabonnement.
 
 ## Aanpak
