@@ -1,4 +1,4 @@
-"""abonnement, abonnement_gebeurtenis, betaling, inschrijving en kind.wp_uuid: koppeling met WooCommerce (GRO-117)
+"""abonnement, abonnement_gebeurtenis, betaling, inschrijving, kind.wp_uuid: koppeling WooCommerce (GRO-117)
 
 Revision ID: 0011
 Revises: 0010
