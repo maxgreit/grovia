@@ -12,6 +12,9 @@ if ( ! defined( 'GROVIA_FUNNELKIT_API_KEY' ) ) {
     define( 'GROVIA_FUNNELKIT_API_KEY', '' );
 }
 
+// Pure functies voor abonnement, verlenging en tagbasis (GRO-113)
+require_once plugin_dir_path( __FILE__ ) . 'grovia-keten.php';
+
 // Koppelt de functie aan Funnelkit's callback systeem
 add_action( 'grovia_generate_ixly_tag', 'grovia_generate_ixly_tag' );
 
@@ -292,13 +295,6 @@ function grovia_mail_log( $log ) {
 function grovia_seizoen_code( $jaar, $maand ) {
     $start = $maand >= 5 ? $jaar : $jaar - 1;
     return substr( (string) $start, 2 ) . substr( (string) ( $start + 1 ), 2 );
-}
-
-function grovia_naam_slug( $naam ) {
-    $naam = iconv( 'UTF-8', 'ASCII//TRANSLIT//IGNORE', $naam );
-    $naam = strtolower( $naam );
-    $naam = preg_replace( '/[^a-z0-9]+/', '-', $naam );
-    return trim( $naam, '-' );
 }
 
 /**
