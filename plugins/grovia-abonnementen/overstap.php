@@ -42,11 +42,11 @@ function grovia_abo_overstap_blokkade( array $s ): ?string {
 	if ( $s['open'] ) {
 		return 'Er staat nog een betaling open. Betaal die eerst; daarna kun je overstappen.';
 	}
-	if ( 'active' !== $s['status'] ) {
-		return 'Overstappen kan alleen bij een actief abonnement.';
-	}
 	if ( $s['opgezegd'] ) {
 		return 'Dit abonnement is opgezegd. Trek de opzegging eerst in als je wilt overstappen.';
+	}
+	if ( 'active' !== $s['status'] ) {
+		return 'Overstappen kan alleen bij een actief abonnement.';
 	}
 	if ( $s['pauze'] ) {
 		return 'Er loopt een pauze of pauzeaanvraag. Overstappen kan als die voorbij is.';

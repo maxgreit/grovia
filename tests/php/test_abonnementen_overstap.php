@@ -37,7 +37,7 @@ gelijk( true, is_string( grovia_abo_overstap_blokkade( array( 'opgezegd' => true
 gelijk( true, is_string( grovia_abo_overstap_blokkade( array( 'pauze' => true ) + $goed ) ), 'pauze blokkeert' );
 gelijk( true, is_string( grovia_abo_overstap_blokkade( array( 'open' => true, 'status' => 'on-hold' ) + $goed ) ), 'open betaling blokkeert' );
 gelijk( 'Er staat nog een betaling open. Betaal die eerst; daarna kun je overstappen.', grovia_abo_overstap_blokkade( array( 'open' => true, 'status' => 'on-hold' ) + $goed ), 'open betaling gaat voor status' );
-gelijk( true, is_string( grovia_abo_overstap_blokkade( array( 'status' => 'pending-cancel' ) + $goed ) ), 'pending-cancel blokkeert' );
+gelijk( 'Dit abonnement is opgezegd. Trek de opzegging eerst in als je wilt overstappen.', grovia_abo_overstap_blokkade( array( 'status' => 'pending-cancel', 'opgezegd' => true ) + $goed ), 'opgezegd (pending-cancel) noemt de opzegging' );
 gelijk( true, is_string( grovia_abo_overstap_blokkade( array( 'status' => 'pending' ) + $goed ) ), 'eerste betaling niet binnen blokkeert' );
 gelijk( true, is_string( grovia_abo_overstap_blokkade( array( 'volgende' => '' ) + $goed ) ), 'geen volgende incasso blokkeert' );
 gelijk( true, is_string( grovia_abo_overstap_blokkade( array( 'overstap' => true ) + $goed ) ), 'tweede keer overstappen blokkeert' );

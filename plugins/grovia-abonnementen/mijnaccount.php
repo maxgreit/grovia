@@ -385,13 +385,16 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 	if ( ! $orders ) {
 		echo '<p class="sub">Nog geen betalingen.</p>';
 	}
+	$overstap = $sub->get_meta( '_grovia_overstap' ); // GRO-139: orders van vóór de overstap waren maandbetalingen
+	$jaar_na  = is_array( $overstap ) ? (int) $overstap['order'] : 0;
 	foreach ( $orders as $order ) {
 		$is_start = (int) $order->get_id() === (int) $sub->get_parent_id();
+		$als_jaar = ! empty( $info['jaar'] ) && ( ! $jaar_na || (int) $order->get_id() >= $jaar_na );
 		$cent     = grovia_abo_order_cent_voor_kind( $order, $kind['id'] );
 		$omschr   = $is_start ? 'startbedrag' : grovia_abo_maand_naam( $order->get_date_created()->date_i18n( 'Y-m' ) );
 		if ( $order->get_meta( '_grovia_overstap' ) ) {
 			$omschr = 'overstap naar jaarabonnement'; // GRO-139
-		} elseif ( ! empty( $info['jaar'] ) ) {
+		} elseif ( $als_jaar ) {
 			$omschr = $is_start ? 'jaarabonnement' : 'verlenging jaarabonnement'; // GRO-125
 		} elseif ( $info['prijs_cent'] > 0 && $cent > 0 ) {
 			$n       = (int) round( $cent / $info['prijs_cent'] );

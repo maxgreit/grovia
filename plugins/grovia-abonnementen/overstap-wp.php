@@ -50,7 +50,7 @@ function grovia_abo_overstap_staat( $abonnement, array $info ): array {
 	return array(
 		'status'   => (string) $abonnement->get_status(),
 		'jaar'     => ! empty( $info['jaar'] ),
-		'opgezegd' => '' !== grovia_abo_opgezegd_per( $abonnement ),
+		'opgezegd' => '' !== grovia_abo_opgezegd_per( $abonnement ) || $abonnement->has_status( 'pending-cancel' ),
 		'pauze'    => $pauze,
 		'open'     => null !== grovia_abo_open_order( $abonnement ),
 		'volgende' => $volgende ? wp_date( 'Y-m-d', $volgende ) : '',
@@ -88,7 +88,8 @@ function grovia_abo_overstap_voorstel( $abonnement, array $info ): array {
 
 /** Blok op de kindpagina: overstappen naar een jaarabonnement, met het overzicht vóór het bevestigen. */
 function grovia_abo_overstap_tonen( $abonnement, array $info ): void {
-	if ( ! empty( $info['jaar'] ) || ! grovia_abo_overstap_aangeboden( $abonnement ) ) {
+	// Niet bij een jaarabonnement, een gestopt abonnement of een product zonder jaarplan.
+	if ( ! empty( $info['jaar'] ) || ! $abonnement->has_status( GROVIA_ABO_LOPEND ) || ! grovia_abo_overstap_aangeboden( $abonnement ) ) {
 		return;
 	}
 	$v = grovia_abo_overstap_voorstel( $abonnement, $info );
@@ -100,8 +101,9 @@ function grovia_abo_overstap_tonen( $abonnement, array $info ): void {
 	}
 	echo '<details class="grovia-uitklap grovia-overstap"><summary>Bekijk de overstap</summary>';
 	printf(
-		'<p class="klein">Met een jaarabonnement betaal je 40 trainingen per jaar vooraf, tegen de lagere jaarprijs. Het jaar begint op %s. Tot die dag loopt het maandabonnement zoals het nu is; die maand is al betaald.</p>',
-		esc_html( grovia_abo_datum_lang( $v['jaarstart'] ) )
+		'<p class="klein">Met een jaarabonnement betaal je 40 trainingen per jaar vooraf, tegen de lagere jaarprijs. Het jaar begint op %s. Tot die dag loopt het maandabonnement zoals het nu is; %s is al betaald.</p>',
+		esc_html( grovia_abo_datum_lang( $v['jaarstart'] ) ),
+		esc_html( grovia_abo_maand_naam( substr( $v['lopend_tot'], 0, 7 ) ) )
 	);
 	printf( '<div class="lijn"><span>Jaarabonnement (%d × %s)</span><b>%s</b></div>', (int) GROVIA_ABO_JAAR_TRAININGEN, esc_html( grovia_abo_euro( $v['jaarprijs'] ) ), esc_html( grovia_abo_euro( $b['jaar'] ) ) );
 	if ( $b['korting'] > 0 ) {
@@ -175,6 +177,11 @@ function grovia_abo_overstap_uitvoeren( $abonnement, array $info, int $verwacht_
 		return 'De overstap is vastgelegd, maar de betaling kon niet worden aangemaakt. Grovia neemt contact met je op.';
 	}
 	$order->update_meta_data( '_grovia_overstap', 1 );
+	// Zoals Subscriptions bij een gewone verlenging: de betaalmethode van het abonnement op de order (anders incasseert niemand).
+	if ( ! $abonnement->is_manual() ) {
+		$order->set_payment_method( $abonnement->get_payment_method() );
+		$order->set_payment_method_title( $abonnement->get_payment_method_title() );
+	}
 	if ( $v['bedragen']['korting'] > 0 ) {
 		$regel = new WC_Order_Item_Fee();
 		$regel->set_name( $v['korting_tekst'] );
