@@ -3,13 +3,16 @@ import AcademiesScherm from "./AcademiesScherm";
 import IxlyScherm from "./IxlyScherm";
 import PauzesScherm from "./PauzesScherm";
 import ProjectScherm from "./ProjectScherm";
+import TeamindelingScherm from "./TeamindelingScherm";
 
 type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
-type Scherm = "start" | "ixly" | "project" | "academies" | "pauzes";
+type Scherm = "start" | "ixly" | "project" | "academies" | "pauzes" | "teamindeling";
 
 function schermUitAdres(): Scherm {
   const hash = window.location.hash.slice(1);
-  return hash === "ixly" || hash === "project" || hash === "academies" || hash === "pauzes" ? hash : "start";
+  return hash === "ixly" || hash === "project" || hash === "academies" || hash === "pauzes" || hash === "teamindeling"
+    ? hash
+    : "start";
 }
 type Health = { status: string; database: "ok" | "fout" };
 
@@ -24,6 +27,8 @@ const MENU: { naam: string; scherm?: Scherm; later?: string }[] = [
   { naam: "Academies", scherm: "academies" },
   // Pauzeaanvragen van ouders (GRO-112).
   { naam: "Pauzes", scherm: "pauzes" },
+  // Teamindeling voor de eerstvolgende training (GRO-114); iedereen ziet, beheerder wijzigt.
+  { naam: "Teamindeling", scherm: "teamindeling" },
   // Voortgang, uren en facturen van het werk voor Grovia (GRO-130); voor iedereen met een rol.
   { naam: "Project", scherm: "project" },
 ];
@@ -59,7 +64,7 @@ export default function App() {
   const toonScherm: Scherm =
     scherm === "ixly" && ik?.voorproef
       ? "ixly"
-      : (scherm === "project" || scherm === "academies" || scherm === "pauzes") && ik
+      : (scherm === "project" || scherm === "academies" || scherm === "pauzes" || scherm === "teamindeling") && ik
         ? scherm
         : "start";
 
@@ -112,6 +117,8 @@ export default function App() {
           <AcademiesScherm />
         ) : toonScherm === "pauzes" ? (
           <PauzesScherm />
+        ) : toonScherm === "teamindeling" ? (
+          <TeamindelingScherm beheerder={ik?.rol === "beheerder"} />
         ) : (
           <>
             <div className="kop">
