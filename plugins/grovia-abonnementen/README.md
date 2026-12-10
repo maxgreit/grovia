@@ -130,6 +130,7 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 - **Ouder.** Krijgt de mail *Customer Renewal Invoice* van Subscriptions met een betaallink. In Mijn account: badge "Niet betaald", op het overzicht en de kindpagina "De incasso van <maand> (€ x) is mislukt" met de knop **Nu betalen** (iDEAL). Na betalen is het abonnement weer actief. Opzeggen kan ook in deze toestand, een pauze aanvragen niet.
 - **Grovia.** Eén mail per mislukte order naar `GROVIA_PAUZE_MAIL` (anders het beheerdersadres), met kind, academie, bedrag en links naar abonnement en order; ook een notitie op het abonnement. In WooCommerce → Abonnementen staan ze onder het filter *In de wacht*.
 - **Nabellen** doet Grovia zelf; het abonnement stopt nooit automatisch.
+- **Child theme:** Subscriptions zet bij *Nu betalen* het product zelf in de winkelwagen, zonder formulier. De controle op Vereniging en Team in `hello-elementor-child/functions.php` slaat dat over (`pay_for_order`, `resubscribe`); anders werd de winkelwagen leeg en kwam de ouder op de homepage (gevonden in de test van 10 december).
 
 ## Bekende grenzen
 
