@@ -35,15 +35,20 @@ function grovia_abo_kind_abonnement( int $user_id, string $kind_id ) {
 	return $gevonden;
 }
 
-/** Academie, soort en prijs van het abonnementsproduct in een abonnement. */
+/** Academie, soort en prijs van het abonnementsproduct in een abonnement, en of het een jaarabonnement is (GRO-125). */
 function grovia_abo_abonnement_info( $abonnement ): ?array {
 	foreach ( $abonnement->get_items() as $item ) {
 		$abo = grovia_abo_product( $item->get_product() );
 		if ( null !== $abo ) {
-			return $abo;
+			return $abo + array( 'jaar' => grovia_abo_is_jaar( $abonnement ) );
 		}
 	}
 	return null;
+}
+
+/** Prijs als tekst: "€ 12,75 per training, elke 1e van de maand" of "€ 460,00 per jaar (40 × € 11,50)". */
+function grovia_abo_prijs_tekst_voor( array $abo, bool $jaar ): string {
+	return $jaar ? grovia_abo_jaar_tekst( $abo ) : grovia_abo_prijs_per_maand_tekst( $abo['prijs_cent'] );
 }
 
 /** De gekozen startdatum (Y-m-d, GRO-134), anders de startdatum van het abonnement; '' als er geen is. */
@@ -69,8 +74,17 @@ function grovia_abo_kind_gegevens( int $user_id, array $kind ): array {
 		$ts = $abonnement->get_time( 'next_payment' );
 		if ( $ts ) {
 			$volgende = wp_date( 'Y-m-d', $ts );
-			// Trainingen in een goedgekeurde pauze tellen niet mee (GRO-112).
-			$verwacht = grovia_abo_verwacht( grovia_abo_lessen_voor( $abonnement, $info['academie'] ), $info['academie'], substr( $volgende, 0, 7 ), $info['prijs_cent'] );
+			if ( ! empty( $info['jaar'] ) ) {
+				// Jaarabonnement (GRO-125): de verlenging is 40 × de jaarprijs.
+				$verwacht = array(
+					'aantal' => GROVIA_ABO_JAAR_TRAININGEN,
+					'cent'   => grovia_abo_jaar_cent( $info ),
+					'tekst'  => grovia_abo_jaar_tekst( $info ),
+				);
+			} else {
+				// Trainingen in een goedgekeurde pauze tellen niet mee (GRO-112).
+				$verwacht = grovia_abo_verwacht( grovia_abo_lessen_voor( $abonnement, $info['academie'] ), $info['academie'], substr( $volgende, 0, 7 ), $info['prijs_cent'] );
+			}
 		}
 	}
 	// De lopende of eerstvolgende goedgekeurde pauze, zodat de ouder hem overal ziet.
@@ -120,7 +134,8 @@ function grovia_abo_kind_regel( array $g ): string {
 	if ( ! $g['info'] ) {
 		return 'Nog geen abonnement';
 	}
-	return sprintf( '%s · %s · %s', ucfirst( $g['info']['soort'] ), GROVIA_ABO_ACADEMIE_NAMEN[ $g['info']['academie'] ] ?? $g['info']['academie'], grovia_abo_prijs_tekst( $g['info']['prijs_cent'] ) );
+	$prijs = empty( $g['info']['jaar'] ) ? grovia_abo_prijs_tekst( $g['info']['prijs_cent'] ) : grovia_abo_jaar_tekst( $g['info'] );
+	return sprintf( '%s · %s · %s', ucfirst( $g['info']['soort'] ), GROVIA_ABO_ACADEMIE_NAMEN[ $g['info']['academie'] ] ?? $g['info']['academie'], $prijs );
 }
 
 function grovia_abo_badge( array $status ): string {
@@ -152,7 +167,7 @@ function grovia_abo_kindkaart( array $g, bool $met_acties = false, bool $met_abo
 		echo '<span class="klein">' . esc_html( grovia_abo_incasso_tekst( $g['open']['maand'], $g['open']['cent'], $g['open']['storno'] ) ) . '</span>';
 	}
 	if ( $g['volgende'] ) {
-		echo '<span class="klein">Volgende incasso ' . esc_html( grovia_abo_datum_lang( $g['volgende'] ) ) . ', verwacht ' . esc_html( grovia_abo_euro( $g['verwacht']['cent'] ) ) . '</span>';
+		echo '<span class="klein">' . esc_html( empty( $g['info']['jaar'] ) ? 'Volgende incasso' : 'Verlenging' ) . ' ' . esc_html( grovia_abo_datum_lang( $g['volgende'] ) ) . ', verwacht ' . esc_html( grovia_abo_euro( $g['verwacht']['cent'] ) ) . '</span>';
 	}
 	echo '<div class="acties">';
 	if ( $g['open'] ) {
@@ -200,7 +215,10 @@ function grovia_abo_overzicht_tonen(): void {
 			$uitleg = $v['aantal'] ? sprintf( '%d %s × %s', $v['aantal'], 1 === $v['aantal'] ? 'training' : 'trainingen', grovia_abo_euro( intdiv( $v['cent'], $v['aantal'] ) ) ) : $v['tekst'];
 			printf( '<div class="lijn"><span>%s · %s</span><b>%s</b></div>', esc_html( $r['naam'] ), esc_html( $uitleg ), esc_html( grovia_abo_euro( $v['cent'] ) ) );
 		}
-		echo '</div><p class="klein" style="margin-top:8px">Het bedrag volgt het aantal trainingen in de maand. Valt een training uit, dan kan het nog lager worden.</p>';
+		echo '</div>';
+		if ( array_filter( $incasso['regels'], fn( $r ) => empty( $r['info']['jaar'] ) ) ) {
+			echo '<p class="klein" style="margin-top:8px">Het bedrag volgt het aantal trainingen in de maand. Valt een training uit, dan kan het nog lager worden.</p>';
+		}
 	} else {
 		echo '<div class="groot">' . esc_html( grovia_abo_euro( 0 ) ) . '</div><span class="sub">Er staat geen incasso gepland.</span>';
 	}
@@ -283,14 +301,19 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 	echo '<div class="vlak"><div class="kopregel"><h2>Abonnement</h2>' . grovia_abo_badge( $g['status'] ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 	if ( $sub && $info ) {
 		$start  = grovia_abo_startdatum_van( $sub );
+		$jaar   = ! empty( $info['jaar'] );
 		$regels = array(
 			'Academie' => GROVIA_ABO_ACADEMIE_NAMEN[ $info['academie'] ] ?? $info['academie'],
-			'Soort'    => ucfirst( $info['soort'] ) . ', per maand',
-			'Prijs'    => grovia_abo_prijs_tekst( $info['prijs_cent'] ),
+			'Soort'    => ucfirst( $info['soort'] ) . ( $jaar ? ', per jaar' : ', per maand' ),
+			'Prijs'    => $jaar ? grovia_abo_jaar_tekst( $info ) : grovia_abo_prijs_tekst( $info['prijs_cent'] ),
 			// Een start in de toekomst (GRO-134) heet "Start", anders "Sinds".
 			( $start > wp_date( 'Y-m-d' ) ? 'Start' : 'Sinds' ) => $start ? grovia_abo_datum_lang( $start ) : '',
 		);
-		if ( $g['volgende'] ) {
+		if ( $g['volgende'] && $jaar ) {
+			// GRO-125: het jaar loopt tot de verlengdatum; opzeggen kan tot een maand ervoor.
+			$regels['Loopt tot']  = grovia_abo_datum_lang( $g['volgende'] );
+			$regels['Verlenging'] = grovia_abo_euro( $g['verwacht']['cent'] ) . ' op ' . grovia_abo_datum_lang( $g['volgende'] );
+		} elseif ( $g['volgende'] ) {
 			$regels['Volgende incasso'] = grovia_abo_datum_lang( $g['volgende'] );
 			$regels['Verwacht']         = $g['verwacht']['tekst'];
 		}
@@ -360,7 +383,9 @@ function grovia_abo_kindpagina_tonen( array $kind ): void {
 		$is_start = (int) $order->get_id() === (int) $sub->get_parent_id();
 		$cent     = grovia_abo_order_cent_voor_kind( $order, $kind['id'] );
 		$omschr   = $is_start ? 'startbedrag' : grovia_abo_maand_naam( $order->get_date_created()->date_i18n( 'Y-m' ) );
-		if ( $info['prijs_cent'] > 0 && $cent > 0 ) {
+		if ( ! empty( $info['jaar'] ) ) {
+			$omschr = $is_start ? 'jaarabonnement' : 'verlenging jaarabonnement'; // GRO-125
+		} elseif ( $info['prijs_cent'] > 0 && $cent > 0 ) {
 			$n       = (int) round( $cent / $info['prijs_cent'] );
 			$omschr .= sprintf( ', %d %s', $n, 1 === $n ? 'training' : 'trainingen' );
 		}
@@ -388,7 +413,7 @@ add_filter(
 	'woocommerce_subscriptions_product_price_string',
 	function ( $tekst, $product ) {
 		$abo = grovia_abo_product( $product );
-		return null === $abo ? $tekst : esc_html( grovia_abo_prijs_per_maand_tekst( $abo['prijs_cent'] ) );
+		return null === $abo ? $tekst : esc_html( grovia_abo_prijs_tekst_voor( $abo, grovia_abo_is_jaar( $product ) ) );
 	},
 	20,
 	2
@@ -430,7 +455,7 @@ add_filter(
 	'woocommerce_get_formatted_subscription_total',
 	function ( $tekst, $abonnement ) {
 		$abo = is_object( $abonnement ) ? grovia_abo_abonnement_info( $abonnement ) : null;
-		return null === $abo ? $tekst : esc_html( grovia_abo_prijs_per_maand_tekst( $abo['prijs_cent'] ) );
+		return null === $abo ? $tekst : esc_html( grovia_abo_prijs_tekst_voor( $abo, ! empty( $abo['jaar'] ) ) );
 	},
 	20,
 	2
@@ -443,7 +468,7 @@ add_filter(
 		foreach ( $cart->get_cart() as $regel ) {
 			$abo = isset( $regel['data'] ) ? grovia_abo_product( $regel['data'] ) : null;
 			if ( null !== $abo ) {
-				return esc_html( grovia_abo_prijs_per_maand_tekst( $abo['prijs_cent'] ) );
+				return esc_html( grovia_abo_prijs_tekst_voor( $abo, grovia_abo_is_jaar( $regel ) ) );
 			}
 		}
 		return $html;
@@ -459,7 +484,7 @@ add_filter(
 		foreach ( is_object( $cart ) ? $cart->get_cart() : array() as $regel ) {
 			$abo = isset( $regel['data'] ) ? grovia_abo_product( $regel['data'] ) : null;
 			if ( null !== $abo ) {
-				$details['grovia_prijs_cent'] = $abo['prijs_cent'];
+				$details['grovia_prijs_tekst'] = grovia_abo_prijs_tekst_voor( $abo, grovia_abo_is_jaar( $regel ) );
 				break;
 			}
 		}
@@ -473,7 +498,7 @@ add_filter(
 add_filter(
 	'woocommerce_subscription_price_string',
 	function ( $tekst, $details ) {
-		return isset( $details['grovia_prijs_cent'] ) ? esc_html( grovia_abo_prijs_per_maand_tekst( (int) $details['grovia_prijs_cent'] ) ) : $tekst;
+		return isset( $details['grovia_prijs_tekst'] ) ? esc_html( (string) $details['grovia_prijs_tekst'] ) : $tekst;
 	},
 	20,
 	2

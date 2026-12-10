@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Grovia Abonnementen
- * Description: Maandabonnementen per training (GRO-107): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand.
- * Version: 0.11.0
+ * Description: Maand- en jaarabonnementen per training (GRO-107, GRO-125): het maandbedrag volgt het aantal trainingen, met een start-up fee voor de rest van de lopende maand; het jaarabonnement is 40 trainingen vooraf.
+ * Version: 0.13.0
  * Author: Grovia
  * Requires Plugins: woocommerce, woocommerce-subscriptions
  */
@@ -15,6 +15,7 @@ require_once __DIR__ . '/rooster.php';
 require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/verrekening.php';
 require_once __DIR__ . '/pauze.php';
+require_once __DIR__ . '/jaar.php';
 require_once __DIR__ . '/kind.php';
 require_once __DIR__ . '/profielen.php';
 require_once __DIR__ . '/account.php';
@@ -29,6 +30,7 @@ require_once __DIR__ . '/incasso.php';
 require_once __DIR__ . '/incasso-wp.php';
 require_once __DIR__ . '/beheer-opname.php';
 require_once __DIR__ . '/beheer-sync-wp.php';
+require_once __DIR__ . '/jaar-wp.php';
 
 /*
  * Startwaarde zolang de optie grovia_abo_lessen leeg is. GRO-132 vult die optie vanuit de beheerapp (Azure SQL).
@@ -99,6 +101,12 @@ add_filter(
 			if ( null === $abo ) {
 				continue;
 			}
+			// Jaarabonnement (GRO-125): 40 × de jaarprijs, geen verrekening.
+			if ( grovia_abo_is_jaar( $subscription ) ) {
+				grovia_abo_jaar_verlenging( $order, $item, $abo );
+				$gewijzigd = true;
+				continue;
+			}
 			// Trainingen in een goedgekeurde pauze van dit abonnement tellen niet mee (GRO-112).
 			$lessen = grovia_abo_lessen_voor( $subscription, $abo['academie'] );
 			$aantal = grovia_abo_trainingen( $lessen, $abo['academie'], $maand );
@@ -164,6 +172,9 @@ add_filter(
 		if ( null === $abo ) {
 			return $fee;
 		}
+		if ( grovia_abo_is_jaar( $product ) ) {
+			return 0; // jaarabonnement: het hele jaar is de eerste betaling (GRO-125)
+		}
 		return grovia_abo_bedrag( grovia_abo_startup_voor( $abo, grovia_abo_keuze_van( $product ) )['aantal'], $abo['prijs_cent'] );
 	},
 	10,
@@ -182,6 +193,9 @@ add_filter(
 		if ( null === $abo || ! is_string( $datum ) ) {
 			return $datum;
 		}
+		if ( grovia_abo_is_jaar( $product ) ) {
+			return grovia_abo_jaar_eerste_verlenging( grovia_abo_keuze_van( $product ) ); // twaalf maanden na de start (GRO-125)
+		}
 		return grovia_abo_volgende_betaling( $datum, grovia_abo_startup_voor( $abo, grovia_abo_keuze_van( $product ) )['maand'] ) ?? $datum;
 	},
 	20,
@@ -196,6 +210,12 @@ add_action(
 			$abo = grovia_abo_product( $item->get_product() );
 			if ( null === $abo ) {
 				continue;
+			}
+			if ( grovia_abo_is_jaar( $subscription ) ) {
+				$nieuw = grovia_abo_jaar_eerste_verlenging( (string) ( $item->get_meta( '_grovia_start_keuze' ) ?: 'nu' ) );
+				$subscription->update_dates( array( 'next_payment' => $nieuw ) );
+				$subscription->add_order_note( sprintf( 'Grovia: jaarabonnement, eerste verlenging op %s.', substr( $nieuw, 0, 10 ) ) );
+				return;
 			}
 			$gedekt = grovia_abo_startup_voor( $abo, (string) ( $item->get_meta( '_grovia_start_keuze' ) ?: 'nu' ) )['maand'];
 			$nieuw  = grovia_abo_volgende_betaling( (string) $subscription->get_date( 'next_payment' ), $gedekt );

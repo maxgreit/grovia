@@ -42,6 +42,19 @@ function grovia_abo_opgezegd_per( $abonnement ): string {
 	return $eind ? wp_date( 'Y-m-d', $eind ) : '';
 }
 
+/**
+ * Einddatum bij opzeggen vandaag. Maand: een maand opzegtermijn per de 1e. Jaar (GRO-125): de verlengdatum als het
+ * uiterlijk een maand ervoor is, anders een jaar later.
+ */
+function grovia_abo_opzeg_einde_voor( $abonnement, array $info, string $vandaag ): string {
+	if ( empty( $info['jaar'] ) ) {
+		return grovia_abo_opzeg_einde( $vandaag );
+	}
+	$volgende = $abonnement->get_time( 'next_payment' );
+	$verleng  = $volgende ? wp_date( 'Y-m-d', $volgende ) : grovia_abo_jaar_einde( grovia_abo_startdatum_van( $abonnement ) );
+	return grovia_abo_jaar_opzeg_einde( $vandaag, $verleng );
+}
+
 /** De pauzeaanvraag naar de beheerapp sturen. Geeft de pauze terug, of een foutmelding (string). */
 function grovia_abo_pauze_aanmelden( array $aanvraag ) {
 	if ( ! grovia_abo_koppeling_aan() ) {
@@ -95,6 +108,9 @@ add_action(
 			$fout  = grovia_abo_pauze_fout( $van, $weken, $vandaag, grovia_abo_lessen()[ $info['academie'] ] ?? array() );
 			if ( null === $fout && ! in_array( $reden, array( 'blessure', 'omstandigheden', 'anders' ), true ) ) {
 				$fout = 'Kies een reden.';
+			}
+			if ( ! empty( $info['jaar'] ) ) {
+				$fout = 'Een jaarabonnement kun je niet pauzeren.'; // besluit Max, 10 december (GRO-125)
 			}
 			if ( null === $fout && ! $abonnement->has_status( 'active' ) ) {
 				$fout = 'Een pauze kun je pas aanvragen als het abonnement actief is.';
@@ -153,7 +169,7 @@ add_action(
 			);
 			wc_add_notice( 'Je pauzeaanvraag is verstuurd. Grovia laat je weten of hij is goedgekeurd.', 'success' );
 		} elseif ( 'opzeggen' === $actie ) {
-			$einde = grovia_abo_opzeg_einde( $vandaag );
+			$einde = grovia_abo_opzeg_einde_voor( $abonnement, $info, $vandaag );
 			// Ook bij In de wacht na een mislukte incasso (GRO-110).
 			if ( grovia_abo_opgezegd_per( $abonnement ) || ! $abonnement->has_status( array( 'active', 'on-hold' ) ) ) {
 				wc_add_notice( 'Dit abonnement is al opgezegd.', 'error' );
@@ -217,7 +233,8 @@ function grovia_abo_pauze_en_opzeggen_tonen( $abonnement, array $info ): void {
 	$opgezegd = grovia_abo_opgezegd_per( $abonnement );
 	$open     = array_filter( $pauzes, fn( $p ) => 'aangevraagd' === $p['status'] );
 
-	echo '<div class="vlak" style="margin-top:12px"><h2>Pauze en opzeggen</h2>';
+	$jaar = ! empty( $info['jaar'] );
+	echo '<div class="vlak" style="margin-top:12px"><h2>' . esc_html( $jaar ? 'Opzeggen' : 'Pauze en opzeggen' ) . '</h2>';
 	foreach ( $pauzes as $p ) {
 		$fase  = grovia_abo_pauze_fase( $p, $vandaag );
 		$label = array(
@@ -251,8 +268,8 @@ function grovia_abo_pauze_en_opzeggen_tonen( $abonnement, array $info ): void {
 		return;
 	}
 
-	// Pauze aanvragen (niet bij In de wacht na een mislukte incasso).
-	if ( ! $open && $abonnement->has_status( 'active' ) ) {
+	// Pauze aanvragen; niet bij een jaarabonnement (GRO-125) en niet bij In de wacht na een mislukte incasso (GRO-110).
+	if ( ! $open && ! $jaar && $abonnement->has_status( 'active' ) ) {
 		$trainingen = array_values( array_filter( grovia_abo_lessen()[ $info['academie'] ] ?? array(), fn( $d ) => $d >= $vandaag && $d <= wp_date( 'Y-m-d', strtotime( '+120 days' ) ) ) );
 		echo '<details class="grovia-uitklap"><summary>Pauze aanvragen</summary>';
 		echo '<p class="klein">Bij een langdurige blessure of bijzondere omstandigheden kun je het abonnement pauzeren, hoogstens 13 weken. Grovia beoordeelt je aanvraag. In de pauze wordt er niets afgeschreven.</p>';
@@ -276,14 +293,29 @@ function grovia_abo_pauze_en_opzeggen_tonen( $abonnement, array $info ): void {
 	}
 
 	// Opzeggen.
-	$einde       = grovia_abo_opzeg_einde( $vandaag );
-	$laatste     = ( new DateTimeImmutable( $einde ) )->modify( '-1 month' )->format( 'Y-m' );
+	$einde = grovia_abo_opzeg_einde_voor( $abonnement, $info, $vandaag );
 	echo '<details class="grovia-uitklap"><summary>Abonnement opzeggen</summary>';
-	printf(
-		'<p class="klein">Er geldt een opzegtermijn van een maand, per de 1e. Zeg je nu op, dan betaal je nog voor %s en stopt het abonnement per %s.</p>',
-		esc_html( grovia_abo_maand_naam( $laatste ) ),
-		esc_html( grovia_abo_datum_lang( $einde ) )
-	);
+	$volgende = $abonnement->get_time( 'next_payment' ) ? wp_date( 'Y-m-d', $abonnement->get_time( 'next_payment' ) ) : '';
+	if ( $jaar && $volgende && $einde === $volgende ) {
+		printf(
+			'<p class="klein">Een jaarabonnement loopt het hele jaar; tussentijds stoppen kan niet en er wordt niets terugbetaald. Zeg je uiterlijk %s op, dan wordt het niet verlengd en stopt het per %s.</p>',
+			esc_html( grovia_abo_datum_lang( grovia_abo_jaar_opzeg_deadline( $volgende ) ) ),
+			esc_html( grovia_abo_datum_lang( $einde ) )
+		);
+	} elseif ( $jaar ) {
+		printf(
+			'<p class="klein">Een jaarabonnement zeg je uiterlijk een maand voor de verlenging op. Die termijn is voorbij: op %s wordt het nog één keer met een jaar verlengd. Zeg je nu op, dan stopt het per %s.</p>',
+			esc_html( $volgende ? grovia_abo_datum_lang( $volgende ) : '' ),
+			esc_html( grovia_abo_datum_lang( $einde ) )
+		);
+	} else {
+		$laatste = ( new DateTimeImmutable( $einde ) )->modify( '-1 month' )->format( 'Y-m' );
+		printf(
+			'<p class="klein">Er geldt een opzegtermijn van een maand, per de 1e. Zeg je nu op, dan betaal je nog voor %s en stopt het abonnement per %s.</p>',
+			esc_html( grovia_abo_maand_naam( $laatste ) ),
+			esc_html( grovia_abo_datum_lang( $einde ) )
+		);
+	}
 	echo '<form method="post" onsubmit="return confirm(\'Abonnement opzeggen?\')">';
 	wp_nonce_field( 'grovia_abo_opzeggen', 'grovia_abo_nonce' );
 	printf( '<input type="hidden" name="grovia_abo_actie" value="opzeggen"><input type="hidden" name="grovia_abonnement" value="%d">', (int) $abonnement->get_id() );

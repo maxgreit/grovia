@@ -136,3 +136,11 @@ Append-only door `/handoff`. Geleegd door `/dag-afsluiting` in dezelfde commit a
 - *Groepsapp Uitnodiging* (#6) — Tag is Added; vertakt op `WA_*`-tags naar een HTTP POST naar de Azure-functie `whatsapp-uitnodiging`.
 Router en plugin op live zijn gelijk aan `main` vóór GRO-113 (sha256 gelijk).
 **Voorgestelde plek:** ARCHITECTURE (FunnelKit-keten met bovenstaande inventaris, tagformaat met SVW en AB); README (sectie Tests).
+
+## 2026-12-10 — GRO-125 — ARCHITECTURE.md
+
+**Wat:** Jaarabonnement als tweede plan (jaarlijks) op de abonnementsproducten; herkenning aan facturatieperiode `year`; prijs 40 × jaarprijs in winkelwagen en verlenging; geen start-up fee, verrekening of pauze; opzeggen uiterlijk een maand voor de verlengdatum. ADR-036.
+**Code:** `plugins/grovia-abonnementen/jaar.php`, `jaar-wp.php`, `grovia-abonnementen.php`, `academiepagina.php`, `templates/abonnement.php`, `mijnaccount.php`, `pauze-wp.php`, `verrekening-wp.php`
+**Commit:** branch `claude/project-thread-1omr17`
+**Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, afrekenen); GLOSSARY: term "Jaarabonnement" en "Jaarplan".
+
