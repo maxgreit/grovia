@@ -26,6 +26,7 @@ export default function Staafgrafiek({
   gekozen,
   kies,
   kolommen,
+  breedte: B = 560,
 }: {
   reeks: Staaf[];
   naam: string;
@@ -34,14 +35,15 @@ export default function Staafgrafiek({
   gekozen?: string;
   kies?: (sleutel: string) => void;
   kolommen?: { kop: string; waarde: (s: Staaf) => string }[];
+  breedte?: number; // breedte van het tekenvlak; smaller = grotere letters in een smalle kolom
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const [tabel, setTabel] = useState(false);
   const max = Math.max(1, ...reeks.map((m) => m.waarde));
   const stap = rondeStap(max);
   const top = stap * Math.ceil(max / stap);
-  const B = 560, H = 200, links = 48, onder = 22, boven = 8;
-  const breedte = (B - links) / reeks.length;
+  const H = 200, links = 48, onder = 22, boven = 8;
+  const kolom = (B - links) / reeks.length;
   const y = (v: number) => boven + (H - boven - onder) * (1 - v / top);
   if (tabel)
     return (
@@ -90,8 +92,8 @@ export default function Staafgrafiek({
           </g>
         ))}
         {reeks.map((m, i) => {
-          const x = links + i * breedte + breedte * 0.2;
-          const w = breedte * 0.6;
+          const x = links + i * kolom + kolom * 0.2;
+          const w = kolom * 0.6;
           const hoog = Math.max(0, H - onder - y(m.waarde));
           const r = Math.min(4, w / 2, hoog);
           const aan = hover === i || gekozen === m.sleutel;
@@ -103,7 +105,7 @@ export default function Staafgrafiek({
               onClick={kies ? () => kies(m.sleutel) : undefined}
               style={kies ? { cursor: "pointer" } : undefined}
             >
-              <rect x={links + i * breedte} y={boven} width={breedte} height={H - boven} fill="transparent" />
+              <rect x={links + i * kolom} y={boven} width={kolom} height={H - boven} fill="transparent" />
               {hoog > 0 && (
                 <path
                   className={`dash-staaf ${aan ? "aan" : ""}`}
@@ -111,7 +113,7 @@ export default function Staafgrafiek({
                 />
               )}
               <text
-                x={links + i * breedte + breedte / 2}
+                x={links + i * kolom + kolom / 2}
                 y={H - 6}
                 textAnchor="middle"
                 className={`dash-as ${gekozen === m.sleutel ? "dash-as-aan" : ""}`}
@@ -125,7 +127,7 @@ export default function Staafgrafiek({
       {h && hover !== null && (
         <div
           className="dash-tip"
-          style={{ left: `${((links + (hover + 0.5) * breedte) / B) * 100}%`, top: `${(y(h.waarde) / H) * 100}%` }}
+          style={{ left: `${((links + (hover + 0.5) * kolom) / B) * 100}%`, top: `${(y(h.waarde) / H) * 100}%` }}
         >
           <b>{h.titel}</b>
           <span>{toon(h.waarde)}</span>

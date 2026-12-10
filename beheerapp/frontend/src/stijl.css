@@ -268,3 +268,5 @@ a.dash-tegel:hover { border-color: #c9c7ba; }
 .fin-totaal td { font-weight: 700; border-top: 1px solid var(--lijn); }
 .fin-ontvangen { margin-top: 12px; }
 a.knop { text-decoration: none; display: inline-block; }
+.fin-raster { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 1100px) { .fin-raster { grid-template-columns: minmax(0, 1fr); } }

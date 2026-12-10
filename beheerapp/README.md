@@ -179,7 +179,8 @@ Scherm **Financieel** (menu, voor iedereen met een rol), per kalendermaand.
 | `GET /api/financieel/export?maand=JJJJ-MM` | iedereen met een rol | CSV voor Excel (puntkomma's, komma als decimaal, UTF-8 met BOM): per academie, en per abonnee de trainingen en afdracht |
 
 - **Ontvangen**: betalingen van abonnementen en losse orders met status `processing` of `completed` en een betaaldatum in de maand, inclusief 9% btw. **Korting en verrekening**: `betaling.korting_cent` (kortingsbonnen en verrekening bij uitval, GRO-121).
-- **Afdracht**: per training per abonnee de `afdracht_cent` van het tarief (academie, soort, vorm) dat op die datum gold. Een abonnee telt voor een training als het abonnement liep, er geen goedgekeurde pauze liep en het niet op betaling wachtte. Trainingen komen uit `les` (niet uitgevallen); van voor de eerste les in die tabel volgen ze uit de trainingsdag min de lesvrije periodes. Losse orders (cycli) tellen niet mee in de afdracht; die blijven in de Sheet.
+- **Afdracht abonnementen**: per training per abonnee de `afdracht_cent` van het tarief (academie, soort, vorm) dat op die datum gold. Een abonnee telt voor een training als het abonnement liep, er geen goedgekeurde pauze liep en het niet op betaling wachtte. Trainingen komen uit `les` (niet uitgevallen); van voor de eerste les in die tabel volgen ze uit de trainingsdag min de lesvrije periodes.
+- **Afdracht cycli**: per betaald cyclusproduct of seizoenkaart (`inschrijving`) en per gedekte cyclus (tabel `cyclus`, regels van de teamindeling) de afdracht per cyclus uit het tarief met vorm `cyclus` (migratie 0014), teruggerekend naar de trainingen in die cyclus. Een maand krijgt het deel van zijn trainingen, afgerond zodat de maanden samen precies het bedrag per cyclus geven.
 
 ## Academies en tarieven (GRO-129)
 

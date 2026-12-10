@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import Staafgrafiek from "./Staafgrafiek";
 
 // Financieel en afdracht per academie (GRO-123). Per kalendermaand: ontvangen (abonnementen en losse
-// orders), korting en verrekening bij uitval, en de afdracht aan de vereniging per training per abonnee
-// volgens het tarief. Met een export naar CSV voor Excel.
+// orders), korting en verrekening bij uitval, en de afdracht aan de vereniging: per training per abonnee
+// volgens het tarief, en voor cycli het bedrag per cyclus teruggerekend naar de trainingen in de maand.
+// Met een export naar CSV voor Excel.
 
 type Academie = {
   code: string;
@@ -16,6 +17,8 @@ type Academie = {
   trainingen_berekend: boolean;
   abonnees: number;
   afdracht_cent: number;
+  afdracht_abonnementen_cent: number;
+  afdracht_cycli_cent: number;
   trainingen_zonder_tarief: number;
 };
 type Financieel = {
@@ -70,8 +73,9 @@ export default function FinancieelScherm() {
       <div className="kop">
         <h1>Financieel</h1>
         <p>
-          Per maand: wat er binnenkwam, wat er verrekend is en wat naar de verenigingen gaat. Afdracht per training per
-          abonnee, volgens het tarief bij Academies.
+          Per maand: wat er binnenkwam, wat er verrekend is en wat naar de verenigingen gaat. De afdracht volgt het
+          tarief bij Academies: per training voor abonnementen, per cyclus voor cycli en seizoenkaarten (verdeeld over
+          de trainingen in de cyclus).
         </p>
       </div>
       <div className="balk">
@@ -115,7 +119,10 @@ export default function FinancieelScherm() {
             <div className="kaart dash-tegel">
               <div className="label">Afdracht verenigingen</div>
               <div className="waarde">{euro(d.afdracht_cent)}</div>
-              <small className="stil">Per training per abonnee</small>
+              <small className="stil">
+                {euro(d.per_academie.reduce((s, a) => s + a.afdracht_abonnementen_cent, 0))} abonnementen ·{" "}
+                {euro(d.per_academie.reduce((s, a) => s + a.afdracht_cycli_cent, 0))} cycli
+              </small>
             </div>
           </div>
           {(zonderTarief.length > 0 || berekend.length > 0) && (
@@ -123,7 +130,7 @@ export default function FinancieelScherm() {
               {zonderTarief.map((a) => (
                 <div key={a.code}>
                   {a.naam}: {a.trainingen_zonder_tarief} trainingen zonder tarief (soort of vorm ontbreekt bij
-                  Academies). Die tellen niet mee in de afdracht.
+                  Academies, ook de vorm Cyclus voor cyclusproducten). Die tellen niet mee in de afdracht.
                 </div>
               ))}
               {berekend.length > 0 && (
@@ -134,7 +141,7 @@ export default function FinancieelScherm() {
               )}
             </div>
           )}
-          <div className="dash-raster">
+          <div className="dash-raster fin-raster">
             <div className="paneel">
               <h2 className="paneel-kop">Ontvangen per maand</h2>
               <p className="stil klein dash-uitleg">Inclusief btw. Klik op een maand om die te kiezen.</p>
@@ -149,6 +156,7 @@ export default function FinancieelScherm() {
                 }))}
                 toon={euro}
                 asLabel={euroRond}
+                breedte={420}
                 gekozen={d.maand}
                 kies={setMaand}
                 kolommen={[
@@ -172,7 +180,9 @@ export default function FinancieelScherm() {
                     <tr>
                       <th>Vereniging</th>
                       <th className="getal">Trainingen</th>
-                      <th className="getal">Abonnees</th>
+                      <th className="getal">Deelnemers</th>
+                      <th className="getal">Abonnementen</th>
+                      <th className="getal">Cycli</th>
                       <th className="getal">Afdracht</th>
                     </tr>
                   </thead>
@@ -182,6 +192,8 @@ export default function FinancieelScherm() {
                         <td>{a.naam}</td>
                         <td className="getal">{a.trainingen}</td>
                         <td className="getal">{a.abonnees}</td>
+                        <td className="getal">{euro(a.afdracht_abonnementen_cent)}</td>
+                        <td className="getal">{euro(a.afdracht_cycli_cent)}</td>
                         <td className="getal">{euro(a.afdracht_cent)}</td>
                       </tr>
                     ))}
@@ -189,6 +201,8 @@ export default function FinancieelScherm() {
                       <td>Totaal</td>
                       <td />
                       <td className="getal">{d.per_academie.reduce((s, a) => s + a.abonnees, 0)}</td>
+                      <td className="getal">{euro(d.per_academie.reduce((s, a) => s + a.afdracht_abonnementen_cent, 0))}</td>
+                      <td className="getal">{euro(d.per_academie.reduce((s, a) => s + a.afdracht_cycli_cent, 0))}</td>
                       <td className="getal">{euro(d.afdracht_cent)}</td>
                     </tr>
                   </tbody>

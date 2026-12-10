@@ -43,6 +43,7 @@ from .modellen import (
     Periode,
     Tarief,
 )
+from .teamindeling import SEIZOENKAART, cycli_van, cyclus_van_inschrijving, gedekte_cycli
 
 BTW = 9  # procent, op voetbaltraining
 MAANDEN_IN_OVERZICHT = 12
@@ -52,30 +53,38 @@ def excl_btw(cent: int) -> int:
     return round(cent * 100 / (100 + BTW))
 
 
-def _trainingen(s: Session, academie: Academie, maand: date) -> tuple[list[date], bool]:
-    """De trainingsdatums van de academie in de maand, en of er berekende bij zitten.
+def _trainingen_tussen(s: Session, academie: Academie, van: date, tot: date) -> tuple[list[date], bool]:
+    """De trainingsdatums van de academie van t/m tot, en of er berekende bij zitten.
 
     Een les in de tabel `les` gaat voor. Van voor de eerste les in die tabel (de kalender bestaat sinds
-    GRO-122) volgen de trainingen uit de trainingsdag min de lesvrije periodes.
+    GRO-122) volgen de trainingen uit de trainingsdag min de lesvrije periodes, behalve in maanden die
+    niet gefactureerd worden (zomerstop in `periode`).
     """
-    eind = _volgende_maand(maand) - timedelta(days=1)
     lessen = list(
-        s.scalars(
-            select(Les).where(Les.academie_code == academie.code, Les.datum >= maand, Les.datum <= eind)
-        )
+        s.scalars(select(Les).where(Les.academie_code == academie.code, Les.datum >= van, Les.datum <= tot))
     )
     datums = {les.datum for les in lessen if les.status != "uitgevallen"}
     eerste_les = s.scalar(select(func.min(Les.datum)).where(Les.academie_code == academie.code))
-    periode = s.scalar(select(Periode).where(Periode.maand == maand))
     berekend: set[date] = set()
-    if academie.trainingsdag and (periode is None or periode.factureren):
+    if academie.trainingsdag and (eerste_les is None or van < eerste_les):
+        geen_factuur = set(
+            s.scalars(
+                select(Periode.maand).where(
+                    Periode.maand >= van.replace(day=1), Periode.maand <= tot, Periode.factureren.is_(False)
+                )
+            )
+        )
         vrij = [(p.van, p.tot) for p in lesvrij_voor(s, academie.code)]
         berekend = {
             d
-            for d in lesdatums(academie.trainingsdag, maand, eind, vrij)
-            if eerste_les is None or d < eerste_les
+            for d in lesdatums(academie.trainingsdag, van, tot, vrij)
+            if (eerste_les is None or d < eerste_les) and d.replace(day=1) not in geen_factuur
         }
     return sorted(datums | berekend), bool(berekend)
+
+
+def _trainingen(s: Session, academie: Academie, maand: date) -> tuple[list[date], bool]:
+    return _trainingen_tussen(s, academie, maand, _volgende_maand(maand) - timedelta(days=1))
 
 
 def _tarief(tarieven: list[Tarief], a: Abonnement, op: date) -> Tarief | None:
@@ -151,14 +160,91 @@ def _afdracht(s: Session, academie: Academie, maand: date) -> dict:
                 "afdracht_cent": cent,
             }
         )
+    cyclus = _afdracht_cycli(s, academie, maand, tarieven)
+    regels += cyclus["regels"]
+    zonder_tarief += cyclus["zonder_tarief"]
     return {
         "trainingen": len(datums),
         "trainingen_berekend": berekend,
         "abonnees": len(regels),
+        "afdracht_abonnementen_cent": sum(r["afdracht_cent"] for r in regels if r["vorm"] != "cyclus"),
+        "afdracht_cycli_cent": sum(r["afdracht_cent"] for r in regels if r["vorm"] == "cyclus"),
         "afdracht_cent": sum(r["afdracht_cent"] for r in regels),
         "trainingen_zonder_tarief": zonder_tarief,
         "regels": sorted(regels, key=lambda r: r["kind"]),
     }
+
+
+def _kindnaam(ins: Inschrijving) -> str:
+    return f"{ins.kind.voornaam} {ins.kind.achternaam}".strip() if ins.kind else "Onbekend kind"
+
+
+def _afdracht_cycli(s: Session, academie: Academie, maand: date, tarieven: list[Tarief]) -> dict:
+    """Afdracht voor cyclusproducten en seizoenkaarten in de maand.
+
+    Per gedekte cyclus geldt de afdracht per cyclus uit het tarief (vorm cyclus) dat bij het begin van de
+    cyclus gold. Die wordt teruggerekend naar de trainingen in de cyclus: de maand krijgt het deel dat bij
+    zijn trainingen hoort. Afgerond op de som tot en met de maand, zodat de maanden samen precies het
+    bedrag per cyclus geven.
+    """
+    eind = _volgende_maand(maand) - timedelta(days=1)
+    cycli = cycli_van(s, academie.code)
+    inschrijvingen = list(
+        s.scalars(
+            select(Inschrijving).where(
+                Inschrijving.academie_code == academie.code,
+                Inschrijving.status.in_(BETAALD),
+                Inschrijving.inschrijving.is_not(None),
+            )
+        )
+    )
+    trainingen_cache: dict[tuple[date, date], list[date]] = {}
+    regels: dict[int, dict] = {}
+    zonder_tarief = 0
+    for ins in inschrijvingen:
+        for c in gedekte_cycli(ins.inschrijving, ins.besteld_op.date(), cycli):
+            if c.tot < maand or c.van > eind:
+                continue
+            if (c.van, c.tot) not in trainingen_cache:
+                trainingen_cache[(c.van, c.tot)] = _trainingen_tussen(s, academie, c.van, c.tot)[0]
+            alle = trainingen_cache[(c.van, c.tot)]
+            in_maand = sum(maand <= d <= eind for d in alle)
+            if not alle or not in_maand:
+                continue
+            soort = ins.soort or "speler"
+            geldig = [
+                t for t in tarieven if t.soort == soort and t.vorm == "cyclus" and t.geldig_vanaf <= c.van
+            ]
+            if not geldig:
+                zonder_tarief += in_maand
+                cent = 0
+            else:
+                per_cyclus = max(geldig, key=lambda t: t.geldig_vanaf).afdracht_cent
+                tot_en_met = sum(d <= eind for d in alle)
+                cent = round(per_cyclus * tot_en_met / len(alle)) - round(
+                    per_cyclus * (tot_en_met - in_maand) / len(alle)
+                )
+            regel = regels.setdefault(
+                ins.id,
+                {
+                    "abonnement_id": None,
+                    "woo_abonnement_id": None,
+                    "woo_order_id": ins.woo_order_id,
+                    "kind": f"{ins.kind.voornaam} {ins.kind.achternaam}".strip()
+                    if ins.kind
+                    else "Onbekend kind",
+                    "soort": soort,
+                    "vorm": "cyclus",
+                    "cyclus": c.code
+                    if cyclus_van_inschrijving(ins.inschrijving) != SEIZOENKAART
+                    else "seizoen",
+                    "trainingen": 0,
+                    "afdracht_cent": 0,
+                },
+            )
+            regel["trainingen"] += in_maand
+            regel["afdracht_cent"] += cent
+    return {"regels": list(regels.values()), "zonder_tarief": zonder_tarief}
 
 
 def _ontvangen_per_academie(s: Session, maand: date) -> dict[str | None, dict]:
@@ -255,6 +341,8 @@ def export_csv(gegevens: dict) -> str:
             "Trainingen",
             "Abonnees",
             "Afdracht",
+            "Waarvan abonnementen",
+            "Waarvan cycli",
         ]
     )
     for r in gegevens["per_academie"]:
@@ -269,6 +357,8 @@ def export_csv(gegevens: dict) -> str:
                 r["trainingen"],
                 r["abonnees"],
                 _euro(r["afdracht_cent"]),
+                _euro(r["afdracht_abonnementen_cent"]),
+                _euro(r["afdracht_cycli_cent"]),
             ]
         )
     if gegevens["zonder_academie_cent"]:
@@ -284,20 +374,28 @@ def export_csv(gegevens: dict) -> str:
             "",
             "",
             _euro(gegevens["afdracht_cent"]),
+            _euro(sum(r["afdracht_abonnementen_cent"] for r in gegevens["per_academie"])),
+            _euro(sum(r["afdracht_cycli_cent"] for r in gegevens["per_academie"])),
         ]
     )
     w.writerow([])
-    w.writerow(["Afdracht per abonnee"])
-    w.writerow(["Academie", "Abonnement", "Kind", "Soort", "Vorm", "Trainingen", "Afdracht"])
+    w.writerow(["Afdracht per abonnee en cyclusproduct"])
+    w.writerow(["Academie", "Abonnement of order", "Kind", "Soort", "Vorm", "Trainingen", "Afdracht"])
     for r in gegevens["per_academie"]:
         for regel in r.get("regels", []):
+            if regel["vorm"] == "cyclus":
+                nummer = f"order #{regel['woo_order_id']}"
+                vorm = "seizoenkaart" if regel["cyclus"] == "seizoen" else f"cyclus {regel['cyclus']}"
+            else:
+                nummer = f"#{regel['woo_abonnement_id']}" if regel["woo_abonnement_id"] else ""
+                vorm = regel["vorm"]
             w.writerow(
                 [
                     r["naam"],
-                    f"#{regel['woo_abonnement_id']}" if regel["woo_abonnement_id"] else "",
+                    nummer,
                     regel["kind"],
                     regel["soort"],
-                    regel["vorm"],
+                    vorm,
                     regel["trainingen"],
                     _euro(regel["afdracht_cent"]),
                 ]

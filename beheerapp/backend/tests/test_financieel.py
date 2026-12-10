@@ -147,11 +147,49 @@ def test_export_opent_in_excel_met_dezelfde_getallen(c):
     tekst = r.content.decode("utf-8")
     assert tekst.startswith("﻿")
     rijen = list(csv.reader(io.StringIO(tekst.lstrip("﻿")), delimiter=";"))
-    su = next(rij for rij in rijen if rij and rij[0] == "Schagen United Academie" and len(rij) == 9)
+    su = next(rij for rij in rijen if rij and rij[0] == "Schagen United Academie" and len(rij) == 11)
     assert su[1] == "188,25"  # ontvangen
     assert su[5] == "12,75"  # korting en verrekening
     assert su[8] == "40,00"  # afdracht
     totaal = next(rij for rij in rijen if rij and rij[0] == "Totaal")
     assert totaal[1] == "188,25" and totaal[8] == "40,00"
+    assert su[9:] == ["40,00", "0,00"]  # abonnementen, cycli (nog geen cyclustarief)
     abonnees = [rij for rij in rijen if len(rij) == 7 and rij[1].startswith("#")]
     assert {rij[1]: rij[6] for rij in abonnees} == {"#1835": "20,00", "#1837": "20,00", "#1838": "0,00"}
+
+
+def test_afdracht_voor_cycli_teruggerekend_naar_trainingen(c):
+    # C2 loopt van november t/m januari; de losse order (cyclus-2, speler, SU) is in december betaald.
+    _post(
+        c,
+        "/api/teamindeling/SU/cycli",
+        {"seizoen": "2627", "code": "C2", "van": "2026-11-01", "tot": "2027-01-31"},
+    )
+    _post(
+        c,
+        "/api/academies/SU/tarieven",
+        {
+            "soort": "speler",
+            "vorm": "cyclus",
+            "bedrag": "150",
+            "afdracht": "26,00",
+            "geldig_vanaf": "2026-01-01",
+        },
+    )
+    per_maand = {}
+    for maand in ("2026-11", "2026-12", "2027-01"):
+        su = next(r for r in _get(c, f"/api/financieel?maand={maand}")["per_academie"] if r["code"] == "SU")
+        per_maand[maand] = su["afdracht_cycli_cent"]
+    # 13 woensdagen in C2 (4 in november, 5 in december, 4 in januari): € 2 per training.
+    assert per_maand == {"2026-11": 800, "2026-12": 1000, "2027-01": 800}
+    assert sum(per_maand.values()) == 2600
+
+    su = next(r for r in _get(c, "/api/financieel")["per_academie"] if r["code"] == "SU")
+    assert su["afdracht_abonnementen_cent"] == 4 * 500 + 5 * 400
+    assert su["afdracht_cent"] == 4 * 500 + 5 * 400 + 1000
+    assert su["abonnees"] == 4
+
+    r = c.get("/api/financieel/export?maand=2026-12", headers=principal_header(LEZER))
+    rijen = list(csv.reader(io.StringIO(r.content.decode("utf-8").lstrip("﻿")), delimiter=";"))
+    order = next(rij for rij in rijen if len(rij) == 7 and rij[1] == "order #1500")
+    assert order[4:] == ["cyclus C2", "5", "10,00"]
