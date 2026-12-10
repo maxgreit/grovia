@@ -7,10 +7,10 @@
 - **Project Type:** Coding
 - **Status:** MVP in progress
 - **GitHub:** `git@GreitMax:maxgreit/grovia.git` (SSH-alias: GreitMax)
-- **Notion Coding Project:** https://app.notion.com/p/361b8e171c1381c984b7f9a63c4d5a25
+- **Notion Coding Project:** https://app.notion.com/p/729693b72ec6832586a801e0e7aae74c
 - **Notion Project (Automatisering):** https://app.notion.com/p/331b8e171c1380a18f8afd2a6ba3132c
 - **Notion Workspace:** greit
-- **Notion-connector:** Aard'g (de Greit-omgeving, met eigen databases voor Taken, Areas, Projecten en Resources). Gebruik niet de finnit-connector.
+- **Notion-connector:** finnit (de Greit-databases met de GRO-tickets staan in de finnit-workspace; config in `.claude/notion.md`). De Aard'g-connector heeft alleen een oudere kopie.
 - **Build:** `func start` (Azure Functions)
 - **Run:** `func start`
 

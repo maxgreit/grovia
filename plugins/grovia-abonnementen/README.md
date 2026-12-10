@@ -21,6 +21,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 | `pauze-wp.php` | Pauze aanvragen (naar de beheerapp, mail naar Grovia), opzeggen en intrekken op de kindpagina; de opzegknop van Subscriptions is weg. |
 | `incasso.php` | Puur rekendeel voor een mislukte incasso (GRO-110): storno herkennen, tekst voor de ouder, mail aan Grovia. Getest in `tests/php/test_abonnementen_incasso.php`. |
 | `incasso-wp.php` | Mislukte incasso en storno: retry uit, storno naar Mislukt, mail aan Grovia, openstaande order voor Mijn account. |
+| `beheer-opname.php` | Puur rekendeel voor de koppeling naar de beheerapp (GRO-117): academie, soort, kind, datums, bedragen, porties. Getest in `tests/php/test_abonnementen_beheer.php`. |
+| `beheer-sync-wp.php` | Abonnementen en losse orders naar de beheerapp (GRO-117): bij elke wijziging, elke nacht alles, knop "Alles naar de beheerapp". |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -32,6 +34,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_overzicht.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_incasso.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_pagina.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_beheer.php
 ```
 
 ## Lesdata en tarieven
@@ -48,7 +51,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
    - *First billing behavior*: **Charge on the next billing date**. De eerste betaling is dan alleen de start-up fee; de eerste verlenging volgt op de 1e.
    - *Accept manual renewals*: **uit** (anders verschijnen ook betaalmethoden zonder incasso).
    - *Early renewal*: **uit** (een vroege verlenging zou het bedrag van de verkeerde maand rekenen).
-   - *Retry failed payments*: **uit** (ADR-034; de plugin zet het retry-systeem ook zelf uit).
+   - *Retry failed payments*: **uit** (ADR-036; de plugin zet het retry-systeem ook zelf uit).
    - **WooCommerce → Instellingen → E-mails**: *Customer Renewal Invoice* **aan** (de mail met betaallink bij een mislukte incasso).
 3. Productcategorie **Abonnement** (slug `abonnement`).
 4. Per academie (KA, SU, SVW) twee eenvoudige, virtuele producten: "Abonnement speler – …" en "Abonnement keeper – …".
@@ -102,6 +105,15 @@ De plugin haalt de lessen (die doorgaan: zonder lesvrije periodes, zomerstop en 
 - **Wanneer:** elk uur (WP-cron), en vlak voor een verlenging als de kopie ouder is dan 6 uur (hoogstens één poging per 15 minuten). Knop "Nu synchroniseren" in WooCommerce → Instellingen → Abonnementen, met de stand.
 - **Vangnet:** een leeg of onvolledig antwoord wordt geweigerd; de laatste goede kopie blijft staan. Een academie zonder lessen of tarief in de beheerapp krijgt de startwaarde uit de plugin. Melding in wp-admin als de kopie ouder is dan 2 dagen of als de lessen van een academie binnen 60 dagen aflopen (volgend seizoen: `python -m app.beheer startdata 2728` in de beheerapp).
 
+## Abonnementen en orders naar de beheerapp (GRO-117)
+
+WordPress stuurt de stand naar de beheerapp; de beheerapp haalt niets op via de WooCommerce-API (WAF van Vimexx). Zelfde instellingen in `wp-config.php` als hierboven.
+
+- **Abonnementen** (`POST /api/intern/wordpress/abonnementen`): stand, academie, soort, vorm, datums, ouder, kind (uuid uit het profiel, anders naam en geboortedatum van de regel) en de start- en verlengingsorders met de korting bij uitval.
+- **Losse orders** (`POST /api/intern/wordpress/orders`): elke order die niet bij een abonnement hoort (cyclus, strippenkaart, seizoenkaart, proeftraining, evenement), per regel het product, `pa_inschrijving`, academie, speler of keeper, bedrag en kind (Naam kind en Geboortedatum kind van de order, Vereniging en Team van de regel). Nodig voor de teamindeling (GRO-114).
+- **Wanneer:** bij een nieuw abonnement, een statuswissel, een verlenging en elke wijziging van een orderstatus een losse WP-cron-taak die meteen draait (de checkout wacht niet). WP-cron draait bij het volgende paginabezoek. Elke nacht om 03:00 alle abonnementen en de losse orders van de laatste 400 dagen. Knop "Alles naar de beheerapp" in WooCommerce → Instellingen → Abonnementen voor de eerste vulling.
+- **Fouten:** wat de beheerapp weigert, staat met alleen het id in de PHP-log; melding in wp-admin als de laatste volledige run ouder is dan 2 dagen.
+
 ## Verrekening bij uitval (GRO-121)
 
 Valt een training uit (in de beheerapp: "Training laat niet doorgaan" of een lesvrije periode), dan:
@@ -123,7 +135,7 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 
 **Opzeggen.** De ouder zegt zelf op met een maand opzegtermijn per de 1e: wie in december opzegt, betaalt januari nog en stopt per 1 februari. Dat wordt de einddatum van het abonnement; Subscriptions laat het dan verlopen. Valt de volgende incasso op of na de einddatum (startmaand al betaald), dan vervalt die. Intrekken kan tot de einddatum; een vervallen incassodatum komt dan terug. De opzeg- en schorsknoppen van Subscriptions zelf staan uit voor abonnementen van deze plugin.
 
-## Mislukte incasso (GRO-110, ADR-034)
+## Mislukte incasso (GRO-110, ADR-036)
 
 - **Mislukt.** Mollie meldt een mislukte SEPA-incasso na enkele dagen. De verlengingsorder gaat op *Mislukt*, het abonnement op *In de wacht*: er volgt geen incasso meer tot de ouder betaald heeft. Subscriptions probeert niet opnieuw.
 - **Storno.** Boekt de ouder een geslaagde incasso terug, dan zet Mollie de order op *In de wacht*; de plugin zet hem op *Mislukt* (`_grovia_storno` op de order), zodat hij weer te betalen is en hetzelfde verloopt.
