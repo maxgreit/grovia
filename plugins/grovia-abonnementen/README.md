@@ -1,6 +1,6 @@
 # Grovia Abonnementen
 
-WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het maandbedrag is het aantal trainingen in die maand × de prijs per training. Wie halverwege de maand start, betaalt een start-up fee voor de resterende trainingen van die maand.
+WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en het jaarabonnement (GRO-125, ADR-036). Het maandbedrag is het aantal trainingen in die maand × de prijs per training. Wie halverwege de maand start, betaalt een start-up fee voor de resterende trainingen van die maand. Het jaarabonnement is 40 trainingen × de jaarprijs, in één keer vooraf.
 
 ## Bestanden
 
@@ -19,6 +19,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027). Het 
 | `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`). |
 | `pauze.php` | Puur rekendeel voor pauze en opzeggen (GRO-112): einddatum pauze, controle aanvraag, trainingen in een pauze, opzegdatum. Getest in `tests/php/test_abonnementen_pauze.php`. |
 | `pauze-wp.php` | Pauze aanvragen (naar de beheerapp, mail naar Grovia), opzeggen en intrekken op de kindpagina; de opzegknop van Subscriptions is weg. |
+| `jaar.php` | Puur rekendeel voor het jaarabonnement (GRO-125): einde en verlengdatum, opzegdeadline, opzegdatum, trainingen in het jaar. Getest in `tests/php/test_abonnementen_jaar.php`. |
+| `jaar-wp.php` | Jaarabonnement herkennen (plan of facturatieperiode `year`), prijs in de winkelwagen, verlenging en eerste verlengdatum. |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -29,6 +31,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_profielen.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_overzicht.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_pagina.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_jaar.php
 ```
 
 ## Lesdata en tarieven
@@ -85,7 +88,7 @@ Op test: producten #1806–#1811.
 - **Eén pagina per academie:** de productpagina van het spelerproduct. De link van het keeperproduct stuurt door naar die pagina met `?soort=keeper`.
 - **Inhoud** (naar de mock-up): titelband, drie stappen, "Wat betaal je per maand?" met tabel of agenda (zes maanden vanaf nu, uit de lesdata), uitleg over uitval, negen veelgestelde vragen, en rechts het bestelpaneel.
 - **Bestelpaneel:** speler of keeper, per maand of per jaar, startbedrag en "Nu te betalen", en daaronder het gewone bestelformulier van WooCommerce (kindkeuze, vereniging en team). Speler/keeper zet in de browser het product en het plan in het formulier (`add-to-cart`, `convert_to_sub_<id>`); de server controleert alles zoals voorheen.
-- **Per jaar:** toont € 460 (speler) of € 540 (keeper), 40 trainingen × € 11,50 / € 13,50, met "kun je binnenkort afsluiten". Er is nog geen jaarproduct; het formulier is dan verborgen.
+- **Per jaar:** toont € 460 (speler) of € 540 (keeper), 40 trainingen × € 11,50 / € 13,50, en zet het jaarplan in het formulier (GRO-125). Heeft een product (nog) geen jaarplan, dan staat er "kun je binnenkort afsluiten" en is het formulier bij "per jaar" verborgen.
 - Andere producten houden het sjabloon van het thema.
 
 ## Koppeling met de beheerapp (GRO-132)
@@ -143,3 +146,19 @@ De keuze gaat mee per winkelwagenregel (`grovia_abo_start`, gecontroleerd tegen 
 - **Pauze afwijzen na goedkeuren** kan niet in de beheerapp; een goedgekeurde pauze aanpassen ook niet (nieuwe aanvraag of handmatig in de database).
 - **Opzeggen tijdens een pauze** kan; de pauze blijft gelden tot de einddatum.
 - **Pauze vlak voor een incasso:** een pauze die minder dan 6 uur voor de verlenging is goedgekeurd, staat mogelijk nog niet in de kopie; de trainingen worden dan gefactureerd en bij de volgende incasso verrekend.
+
+## Jaarabonnement (GRO-125)
+
+Besluiten: Grovia 1–2 december (ADR-025) en Max 10 december. Ontwerp: ADR-036.
+
+- **Vorm:** een tweede abonnementsplan op dezelfde speler- en keeperproducten: **jaarlijks, elke 1 jaar, niet uitgelijnd** (geen *Align billing*), prijs **van het product** (niet overschrijven). Een abonnement is een jaarabonnement als zijn facturatieperiode `year` is.
+- **Bedrag:** 40 × de jaarprijs per training uit de beheerapp (`grovia_abo_jaartarieven`, startwaarde speler 1150, keeper 1350 cent). De plugin zet de prijs in de (terugkerende) winkelwagen en bij elke verlenging; een prijswijziging in de beheerapp werkt dus door.
+- **Betalen:** in één keer vooraf bij het afrekenen, geen start-up fee. Startkeuze zoals GRO-134; het jaar loopt twaalf maanden vanaf de gekozen start, de eerste verlenging is start + 12 maanden.
+- **Verlengen:** automatisch, met SEPA-incasso, tegen de jaarprijs van die dag. Geen verrekening bij uitval; jaarabonnementen komen nooit in "Tegoed uit uitval".
+- **Opzeggen:** op de kindpagina. Tussentijds stoppen kan niet, er wordt niets terugbetaald. Uiterlijk een maand voor de verlengdatum: het stopt op de verlengdatum en de verlenging vervalt. Later: het wordt nog één keer verlengd en stopt een jaar later. Intrekken zoals bij het maandabonnement.
+- **Pauze:** niet bij een jaarabonnement (de knop staat er niet, de server weigert een aanvraag).
+- **Mijn account:** "per jaar", "€ 460,00 per jaar (40 × € 11,50)", "Loopt tot" en "Verlenging"; betalingen heten "jaarabonnement" en "verlenging jaarabonnement".
+- **Keten (ADR-033):** de eerste jaarbestelling gaat de gewone route; een verlenging krijgt geen groepsapp-uitnodiging en alleen een Ixly-test als het seizoen anders is dan bij de vorige betaling.
+- **Inrichten:** per product in het tabblad abonnementsplannen een tweede plan toevoegen (zie hierboven). Daarna toont de academiepagina het bestelformulier ook bij "per jaar".
+- Overstappen van maand naar jaar: GRO-135.
+

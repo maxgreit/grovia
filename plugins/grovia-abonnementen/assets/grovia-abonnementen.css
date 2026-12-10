@@ -197,6 +197,8 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 .grovia-abo-pagina .bestellen .single_add_to_cart_button { width: 100% !important; background: var(--oranje) !important; color: #fff !important; border: 0 !important; border-radius: 16px !important; padding: 15px 22px !important; font: 900 16px "Figtree", system-ui, sans-serif !important; cursor: pointer; float: none !important; }
 .grovia-abo-pagina .bestellen .single_add_to_cart_button:hover { background: var(--oranje-hover) !important; }
 .grovia-abo-pagina .bestellen .required { color: #B23A12 !important; }
+/* Plan kiezen gaat via de knoppen van de pagina (GRO-125); zonder JavaScript blijft de keuze van Subscriptions zichtbaar. */
+.grovia-abo-pagina.met-js .bestellen .wcsatt-options-wrapper { display: none !important; }
 /* Gekozen soort en periode */
 .grovia-abo-pagina[data-soort=speler] [data-alleen-soort=keeper],
 .grovia-abo-pagina[data-soort=keeper] [data-alleen-soort=speler],

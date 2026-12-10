@@ -101,10 +101,16 @@ add_action(
 	}
 );
 
-/* Startbedrag: vastleggen welke lessen het abonnement bij het afsluiten betaalt (na de verschuiving van de 1e verlenging). */
+/*
+ * Startbedrag: vastleggen welke lessen het abonnement bij het afsluiten betaalt (na de verschuiving van de 1e verlenging).
+ * Niet bij een jaarabonnement: daar wordt uitval niet verrekend (GRO-125), dus komt het ook nooit in "Tegoed uit uitval".
+ */
 add_action(
 	'woocommerce_checkout_subscription_created',
 	function ( $subscription ) {
+		if ( grovia_abo_is_jaar( $subscription ) ) {
+			return;
+		}
 		foreach ( $subscription->get_items() as $item ) {
 			$abo = grovia_abo_product( $item->get_product() );
 			if ( null === $abo ) {

@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-036: Jaarabonnement als tweede plan op hetzelfde product
+**Datum:** 2026-12-10
+**Status:** Geaccepteerd (besluiten V1–V5 Max, 10 december; GRO-125)
+
+**Context:** Grovia biedt naast het maandabonnement een jaarabonnement: 40 trainingen × € 11,50 / € 13,50, twaalf maanden vanaf de start, geen verrekening bij uitval (ADR-025). Max besloot op 10 december: in één keer vooraf (V1), automatisch verlengen (V2), opzeggen = niet verlengen, uiterlijk een maand voor de verlengdatum, niets terug (V3), overstap maand → jaar apart in GRO-135 (V4), geen pauze (V5).
+
+**Beslissing:** Het jaarabonnement is een tweede abonnementsplan (jaarlijks, niet uitgelijnd, prijs van het product) op de bestaande speler- en keeperproducten. De plugin herkent het aan de facturatieperiode `year` (abonnement) of het gekozen plan (winkelwagen) en zet het bedrag zelf: 40 × de jaarprijs uit de beheerapp, bij het afrekenen en bij elke verlenging. Alle maandlogica (start-up fee, verlenging op de 1e, verrekening, pauze) stapt vroeg uit voor een jaarabonnement. Het rekendeel staat in `jaar.php` (getest).
+
+**Alternatieven:** *Aparte jaarproducten per academie en soort* — zes extra producten, en de keten, de koppeling en de kindcontrole zouden twee producten per academie en soort moeten kennen. *De jaarprijs vast in het plan* — dan werkt een prijswijziging in de beheerapp niet door en lopen pagina en afrekenen uit elkaar. *Gespreid betalen* — afgewezen (V1).
+
+**Gevolgen:** Elk product moet een jaarplan krijgen (bij de livegang ook op grovia.nl, GRO-106). Zonder jaarplan toont de pagina "binnenkort" zoals voorheen. Een jaarverlenging valt altijd in een ander seizoen en start dus een Ixly-test (ADR-033), geen groepsapp. De koppeling met de beheerapp (GRO-117) moet de vorm `jaar` meesturen.
+
+---
+
 ## ADR-033: Keten herkent abonnement aan de categorie en verlenging aan Subscriptions
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (V1 en V2 Max, 8 december)
