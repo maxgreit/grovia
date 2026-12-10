@@ -35,7 +35,7 @@ function haalOrders(sinds) {
       break;
     }
 
-    batch.forEach(function (order) {
+    batch.filter(function (order) { return !_isVerlenging(order); }).forEach(function (order) {
       orders.push(_normaliseer(order, producten));
     });
 
@@ -86,7 +86,7 @@ function haalOrderRegels(sinds) {
       break;
     }
 
-    batch.forEach(function (order) {
+    batch.filter(function (order) { return !_isVerlenging(order); }).forEach(function (order) {
       const datum = String(order.date_created || '').slice(0, 10);
       const naamKindVeld = (order.meta_data || []).filter(function (m) {
         return m.key === 'Naam kind';
@@ -120,6 +120,23 @@ function haalOrderRegels(sinds) {
   }
 
   return regels;
+}
+
+/**
+ * Is deze order een verlenging van een abonnement (GRO-113)? Een verlengingsorder
+ * neemt 'Naam kind' over van het abonnement en zou anders als nieuwe inschrijving
+ * tellen. De eerste abonnementsorder (via de checkout) telt wel.
+ *
+ * @param {Object} order ruwe order uit de WooCommerce REST API
+ * @return {boolean}
+ */
+function _isVerlenging(order) {
+  if (order.created_via === 'subscription') {
+    return true;
+  }
+  return (order.meta_data || []).some(function (m) {
+    return m.key === '_subscription_renewal' && String(m.value || '').trim() !== '';
+  });
 }
 
 /**
@@ -251,7 +268,13 @@ function _normaliseer(order, producten) {
 
 // Alleen voor `node --test`; Apps Script kent `module` niet en slaat dit over.
 if (typeof module !== 'undefined') {
-  module.exports = { _normaliseer: _normaliseer, normaliseerGeboortedatum: normaliseerGeboortedatum };
+  module.exports = {
+    _normaliseer: _normaliseer,
+    normaliseerGeboortedatum: normaliseerGeboortedatum,
+    _isVerlenging: _isVerlenging,
+    haalOrders: haalOrders,
+    haalOrderRegels: haalOrderRegels
+  };
 }
 
 // Een herkenbare, niet-generieke User-Agent -- de standaard Apps Script-UA lijkt op

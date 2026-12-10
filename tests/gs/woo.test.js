@@ -104,3 +104,55 @@ test('_normaliseer levert geboortedatum_kind als yyyy-MM-dd, ook bij Nederlandse
   ] }), {});
   assert.strictEqual(o.geboortedatum_kind, '2015-10-23');
 });
+
+// --- GRO-113: verlengingen van een abonnement tellen niet als nieuwe inschrijving ---
+
+const { _isVerlenging, haalOrders, haalOrderRegels } = require('../../google-apps-script/deelnemers/Woo.gs');
+
+test('_isVerlenging herkent created_via subscription', () => {
+  assert.strictEqual(_isVerlenging(order({ created_via: 'subscription' })), true);
+});
+
+test('_isVerlenging herkent de meta _subscription_renewal', () => {
+  assert.strictEqual(_isVerlenging(order({ meta_data: [{ key: '_subscription_renewal', value: '1839' }] })), true);
+});
+
+test('_isVerlenging: gewone order en eerste abonnementsorder zijn geen verlenging', () => {
+  assert.strictEqual(_isVerlenging(order()), false);
+  assert.strictEqual(_isVerlenging(order({ created_via: 'checkout' })), false);
+  assert.strictEqual(_isVerlenging(order({ meta_data: [{ key: '_subscription_renewal', value: '' }] })), false);
+});
+
+function metNepWoo(orders, fn) {
+  const oud = {
+    leesGeheimen: global.leesGeheimen, UrlFetchApp: global.UrlFetchApp,
+    CacheService: global.CacheService, Utilities: global.Utilities
+  };
+  global.leesGeheimen = () => ({ woo_basis_url: 'https://test', woo_key: 'k', woo_secret: 's' });
+  global.Utilities = { sleep: () => {} };
+  global.CacheService = { getScriptCache: () => ({ get: () => '{}', put: () => {} }) };
+  global.UrlFetchApp = {
+    fetch: (url) => ({
+      getResponseCode: () => 200,
+      getContentText: () => JSON.stringify(/page=1&/.test(url) && /orders/.test(url) ? orders : [])
+    })
+  };
+  try {
+    return fn();
+  } finally {
+    Object.assign(global, oud);
+  }
+}
+
+test('haalOrders en haalOrderRegels slaan verlengingen over, eerste abonnementsorder niet', () => {
+  const orders = [
+    order({ id: 1838, created_via: 'checkout' }),
+    order({ id: 1840, created_via: 'subscription', meta_data: [{ key: 'Naam kind', value: 'Kick Govers' }, { key: '_subscription_renewal', value: '1839' }] }),
+    order({ id: 1841, meta_data: [{ key: '_subscription_renewal', value: '1839' }] }),
+    order({ id: 1240 })
+  ];
+  const ids = metNepWoo(orders, () => haalOrders('2026-12-01').map((o) => o.order_id));
+  assert.deepStrictEqual(ids, ['1838', '1240']);
+  const regelIds = metNepWoo(orders, () => haalOrderRegels('2026-12-01').map((r) => r.order_id));
+  assert.deepStrictEqual(regelIds, ['1838', '1240']);
+});
