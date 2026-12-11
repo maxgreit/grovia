@@ -2,6 +2,7 @@
    Alleen op de pagina's van Mijn account (body.grovia-mijnaccount). Licht werkvlak over de hele pagina, een donkere
    titelbalk onder de kop van de site, een licht menu met de kinderen en dezelfde kaarten op elke pagina, ook op de
    pagina's van WooCommerce zelf (Abonnementen, Bestellingen, Adressen, Accountgegevens).
+   Heel Mijn account heeft één kleur: die van de academie van het eerste kind op alfabet met een abonnement.
    Met clubkleuren (body.grovia-aca) zet omlijsting-wp.php --oranje, --oranje-hover, --op-accent, --accent-zacht,
    --tweede en --hero op body. */
 
@@ -130,9 +131,25 @@ body.grovia-aca .grovia-abo .incasso,
 body.grovia-aca .grovia-abo .melding:not(.rustig) { background: var(--accent-zacht); border-color: var(--oranje); }
 body.grovia-aca .grovia-abo .badge.oranje { background: var(--accent-zacht); border-color: var(--oranje); color: var(--inkt); }
 body.grovia-aca .grovia-abo .melding a:not(.knop) { color: var(--inkt); }
-/* Kindkaart: avatar en een streep in de kleur van de academie van het kind. */
-body.grovia-mijnaccount .grovia-abo .kindkaart.aca { border-top: 4px solid var(--oranje); }
-body.grovia-mijnaccount .grovia-abo .kindkaart.aca .avatar { background: var(--oranje); color: var(--op-accent); }
+/* Kindkaart: avatar en een streep in de clubkleur. */
+body.grovia-aca .grovia-abo .kindkaart { border-top: 4px solid var(--oranje); }
+body.grovia-aca .grovia-abo .kindkaart .avatar { background: var(--oranje); color: var(--op-accent); }
+
+/* ---------- Kop en voet van de site in de clubkleur (alleen op Mijn account) ----------
+   De kop en voet zijn Elementor-templates; we passen ze niet aan, maar kleuren ze hier over: achtergrond in de
+   tweede clubkleur, knoppen en actieve menu-items in het clubaccent, een accentlijn boven de voet. */
+body.grovia-aca .elementor-location-header,
+body.grovia-aca .elementor-location-footer { background-color: var(--tweede) !important; background-image: none !important; }
+body.grovia-aca .elementor-location-header :is(.e-con, .elementor-section, .elementor-container, .elementor-column, .elementor-widget-wrap),
+body.grovia-aca .elementor-location-footer :is(.e-con, .elementor-section, .elementor-container, .elementor-column, .elementor-widget-wrap) { background-color: transparent !important; background-image: none !important; }
+body.grovia-aca .elementor-location-footer { border-top: 6px solid var(--oranje); }
+body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-button { background-color: var(--oranje) !important; color: var(--op-accent) !important; border-color: var(--oranje) !important; }
+body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-button:hover { background-color: var(--oranje-hover) !important; }
+body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-button :is(.elementor-button-text, .elementor-button-icon svg) { color: var(--op-accent) !important; fill: var(--op-accent) !important; }
+body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) :is(a:hover, .elementor-item-active, .elementor-item.highlighted) { color: var(--oranje) !important; }
+body.grovia-aca .elementor-location-header .elementor-item::after { background-color: var(--oranje) !important; }
+/* Grovia-knop uit de kop (GRO-140) in de clubkleur. */
+body.grovia-aca .grovia-accountknop-avatar { background: var(--oranje) !important; color: var(--op-accent) !important; }
 
 /* ---------- Niet ingelogd: inlogformulier op het lichte vlak ---------- */
 body.grovia-mijnaccount:not(.logged-in) .woocommerce { max-width: 1240px; margin: 0 auto 60px; }

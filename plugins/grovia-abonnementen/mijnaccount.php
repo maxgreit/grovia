@@ -149,12 +149,7 @@ function grovia_abo_kindpagina_url( string $kind_id ): string {
 /** Kaart van een kind (overzicht en Kinderen). */
 function grovia_abo_kindkaart( array $g, bool $met_acties = false, bool $met_abo_blokkade = false ): void {
 	$kind = $g['kind'];
-	// Clubkleuren van de academie van het kind (GRO-142).
-	if ( $g['info'] ) {
-		echo '<div class="vlak kindkaart aca" style="' . esc_attr( grovia_abo_academie_css_vars( $g['info']['academie'] ) ) . '">';
-	} else {
-		echo '<div class="vlak kindkaart">';
-	}
+	echo '<div class="vlak kindkaart">'; // kleuren van het hele account (GRO-142), niet per kind
 	printf(
 		'<a class="kindkop" href="%s"><span class="avatar">%s</span><span><b>%s</b><span class="klein">%s %s</span></span></a>',
 		esc_url( grovia_abo_kindpagina_url( $kind['id'] ) ),

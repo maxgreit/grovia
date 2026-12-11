@@ -20,12 +20,13 @@ function gelijk( $verwacht, $uitkomst, string $omschrijving ): void {
 	echo "FOUT {$omschrijving}: verwacht " . var_export( $verwacht, true ) . ', kreeg ' . var_export( $uitkomst, true ) . "\n";
 }
 
-// Welke clubkleuren.
-gelijk( 'SU', grovia_abo_account_academie( array( 'SU', 'SU' ) ), 'alle abonnementen bij één academie' );
-gelijk( '', grovia_abo_account_academie( array( 'SU', 'KA' ) ), 'twee academies: Grovia-huisstijl' );
-gelijk( '', grovia_abo_account_academie( array() ), 'geen abonnement: Grovia-huisstijl' );
-gelijk( 'KA', grovia_abo_account_academie( array( 'SU', 'KA' ), 'KA' ), 'kindpagina: academie van het kind' );
-gelijk( 'SVW', grovia_abo_account_academie( array( '', 'SVW' ) ), 'lege code telt niet mee' );
+// Welke clubkleuren: die van het eerste kind op alfabet met een abonnement.
+gelijk( 'SU', grovia_abo_account_academie( array( 'Sem' => 'KA', 'Mila' => 'SU' ) ), 'eerste kind op alfabet' );
+gelijk( 'KA', grovia_abo_account_academie( array( 'Anna' => '', 'Mila' => 'KA', 'Sem' => 'SU' ) ), 'eerste kind zonder abonnement telt niet' );
+gelijk( 'SU', grovia_abo_account_academie( array( 'daan' => 'SU', 'Mila' => 'KA' ) ), 'alfabet zonder hoofdletters' );
+gelijk( 'KA', grovia_abo_account_academie( array( 'Kind 10' => 'SU', 'Kind 9' => 'KA' ) ), 'natuurlijke volgorde' );
+gelijk( '', grovia_abo_account_academie( array( 'Mila' => '' ) ), 'geen abonnement: Grovia-huisstijl' );
+gelijk( '', grovia_abo_account_academie( array() ), 'geen kinderen: Grovia-huisstijl' );
 
 // Menu met kinderen.
 $items    = array( 'dashboard' => 'Overzicht', 'kinderen' => 'Kinderen', 'subscriptions' => 'Abonnementen', 'customer-logout' => 'Uitloggen' );

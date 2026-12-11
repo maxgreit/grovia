@@ -10,7 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Wat de omlijsting van deze pagina nodig heeft: de kinderen, het kind op de kindpagina en de academie van de kleuren.
+ * Wat de omlijsting van deze pagina nodig heeft: de kinderen, het kind op de kindpagina en de academie van de kleuren
+ * (die van het eerste kind op alfabet met een abonnement, op elke pagina dezelfde).
  *
  * @return array{kinderen:array,kind:?array,academie:string}
  */
@@ -25,25 +26,17 @@ function grovia_abo_omlijsting(): array {
 	if ( is_wc_endpoint_url( 'kinderen' ) && '' !== grovia_abo_invoer( 'kind' ) ) {
 		$kind = grovia_abo_kind_zoek( $kinderen, grovia_abo_invoer( 'kind' ) ); // alleen eigen kinderen
 	}
-	$codes     = array();
-	$kind_code = '';
+	$academies = array();
 	foreach ( $kinderen as $k ) {
 		$abonnement = grovia_abo_kind_abonnement( $user_id, $k['id'] );
 		$info       = $abonnement ? grovia_abo_abonnement_info( $abonnement ) : null;
-		if ( ! $info ) {
-			continue;
-		}
-		if ( $abonnement->has_status( GROVIA_ABO_LOPEND ) ) {
-			$codes[] = $info['academie'];
-		}
-		if ( $kind && $kind['id'] === $k['id'] ) {
-			$kind_code = $info['academie'];
-		}
+		// Naam plus id als sleutel: twee kinderen met dezelfde naam blijven allebei staan.
+		$academies[ $k['naam'] . "\0" . $k['id'] ] = $info ? $info['academie'] : '';
 	}
 	$uit = array(
 		'kinderen' => $kinderen,
 		'kind'     => $kind,
-		'academie' => grovia_abo_account_academie( $codes, $kind_code ),
+		'academie' => grovia_abo_account_academie( $academies ),
 	);
 	return $uit;
 }

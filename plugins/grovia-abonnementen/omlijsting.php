@@ -11,18 +11,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * De academie waarvan Mijn account de kleuren krijgt: op een kindpagina die van het kind, anders de academie waar
- * alle lopende abonnementen van de ouder bij horen. Meerdere academies of geen abonnement: '' (Grovia-huisstijl).
+ * De academie waarvan heel Mijn account de kleuren krijgt (besluit Max 2026-12-11): die van het eerste kind op
+ * alfabet dat een abonnement heeft. Kinderen zitten vrijwel altijd bij één club; zo is elke pagina in één kleur.
+ * Geen kind met een abonnement: '' (Grovia-huisstijl).
  *
- * @param string[] $codes     Academiecodes van de lopende abonnementen van de ouder.
- * @param string   $kind_code Academiecode van het kind op de kindpagina; '' buiten een kindpagina of zonder abonnement.
+ * @param array<string,string> $academies Naam van het kind => academiecode van zijn abonnement ('' zonder abonnement).
  */
-function grovia_abo_account_academie( array $codes, string $kind_code = '' ): string {
-	if ( '' !== $kind_code ) {
-		return $kind_code;
+function grovia_abo_account_academie( array $academies ): string {
+	uksort( $academies, fn( $a, $b ) => strnatcasecmp( (string) $a, (string) $b ) );
+	foreach ( $academies as $code ) {
+		if ( '' !== $code ) {
+			return $code;
+		}
 	}
-	$uniek = array_values( array_unique( array_filter( $codes, 'strlen' ) ) );
-	return 1 === count( $uniek ) ? $uniek[0] : '';
+	return '';
 }
 
 /**
