@@ -858,6 +858,8 @@ add_action('wp_footer', function () {
 			widgets.forEach(function(w){
 				var ouder = w.parentNode;
 				ouder.insertBefore(knop(), w);
+				// Anders schuift de knopwidget naar een tweede regel.
+				ouder.style.flexWrap = 'nowrap';
 				var stijl = window.getComputedStyle(ouder);
 				if(stijl.display !== 'flex' && stijl.display !== 'grid'){
 					ouder.style.display = 'flex';
