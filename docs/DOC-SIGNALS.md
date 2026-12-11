@@ -144,3 +144,10 @@ Router en plugin op live zijn gelijk aan `main` vóór GRO-113 (sha256 gelijk).
 **Commit:** branch `claude/project-thread-1omr17`
 **Voorgestelde plek:** ARCHITECTURE (WordPress-plugin, afrekenen); GLOSSARY: term "Jaarabonnement" en "Jaarplan".
 
+
+## 2026-12-11 — GRO-145 — ARCHITECTURE.md
+
+**Wat:** Nieuwe WordPress-plugin `grovia-export`: pagina WooCommerce → Deelnemers exporteren (per product of academie, xlsx en CSV, alleen beheerders). Bij abonnementen is het abonnement de bron, niet de verlengingsorders (ADR-041).
+**Code:** `plugins/grovia-export/`
+**Commit:** zie PR van GRO-145
+**Voorgestelde plek:** ARCHITECTURE, bij de WordPress-plugins; verwijs naar ADR-041.

@@ -16,6 +16,18 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-041: Deelnemersexport als eigen plugin, abonnementen via het abonnement zelf
+**Datum:** 2026-12-11
+**Status:** Geaccepteerd (GRO-145)
+
+**Context:** Max wil per evenement (cyclus, abonnement, los evenement, filterbaar op academie) een lijst met ouder, kind, contact, adres, vereniging, team, geboortedatum, speler of keeper en klantnotitie, als Excel of CSV. De gegevens staan verspreid: factuurgegevens op de order, kindvelden op de order of de regel, en het kindprofiel bij de ouder (`grovia_kinderen`). Abonnementen hebben elke maand een verlengingsorder met dezelfde regel.
+
+**Beslissing:** Een aparte plugin `grovia-export`, geen module van `grovia-abonnementen`: de export geldt voor alle producten (ook MiniMove en evenementen), staat los van de abonnementslogica en heeft zo een eigen versienummer naast de open PR's. Bij een abonnementsproduct is het abonnement de bron (één regel per kind), niet de start- of verlengingsorder. Het kindprofiel gaat voor op de velden van de regel en de order, net als bij de koppeling met de beheerapp (`beheer-sync-wp.php`). Excel wordt zelf geschreven (minimaal SpreadsheetML met ZipArchive), zonder externe bibliotheek. Alleen beheerders (`manage_options`), met een logboek zonder persoonsgegevens.
+
+**Alternatieven:** *Module in grovia-abonnementen* — dan moet elke exportwijziging mee in de versie van de abonnementsplugin, en de export is niet abonnement-specifiek. *Export via de beheerapp* — die kent alleen wat WordPress stuurt (geen adres, klantnotitie of evenementen), en Max wil het in wp-admin. *PhpSpreadsheet* — zware afhankelijkheid zonder Composer op de hosting.
+
+**Gevolgen:** Kleine dubbeling van de academie- en soortbepaling met `beheer-opname.php` (bewust, zodat de plugins los van elkaar werken). Een nieuwe academie = de categorie toevoegen aan `GROVIA_EXPORT_ACADEMIES`. Zonder PHP-extensie `zip` alleen CSV.
+
 ## ADR-039: Testgegevens in dezelfde beheerapp, herkend aan een eigen sleutel voor test.grovia.nl
 **Datum:** 2026-12-11
 **Status:** Geaccepteerd (keuze Max, 10 en 11 december; GRO-144)
