@@ -331,7 +331,7 @@ function grovia_export_toon_pagina(): void {
 			$aantal   = count( $voorbeeld['deelnemers'] );
 			?>
 			<h2>Voorbeeld</h2>
-			<p><?php echo esc_html( sprintf( '%d %s (uit %d orders en abonnementen).%s', $aantal, 1 === $aantal ? 'deelnemer' : 'deelnemers', $voorbeeld['orders'], $aantal > GROVIA_EXPORT_VOORBEELD ? ' Hieronder de eerste ' . GROVIA_EXPORT_VOORBEELD . '.' : '' ) ); ?></p>
+			<p><?php echo esc_html( sprintf( '%d %s.%s', $aantal, 1 === $aantal ? 'deelnemer' : 'deelnemers', $aantal > GROVIA_EXPORT_VOORBEELD ? ' Hieronder de eerste ' . GROVIA_EXPORT_VOORBEELD . '.' : '' ) ); ?></p>
 			<?php if ( $aantal ) : ?>
 				<div style="overflow-x:auto">
 				<table class="widefat striped" style="width:auto">
