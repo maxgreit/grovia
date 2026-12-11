@@ -40,7 +40,7 @@ body.grovia-mijnaccount .page-header { display: none; } /* de titel staat in de 
 .grovia-band p { color: rgba(255,255,255,.72); margin: 10px 0 0; max-width: 720px; font-size: 15px; }
 .grovia-band .kruimel { font-size: 13px; color: rgba(255,255,255,.65); margin-bottom: 10px; }
 .grovia-band .kruimel a { color: rgba(255,255,255,.65); text-decoration: underline; }
-.grovia-band-logo { display: block; height: 64px; width: auto; max-width: 260px; object-fit: contain; margin-bottom: 14px; background: #fff; border-radius: 14px; padding: 6px 10px; }
+.grovia-band img.grovia-band-logo { display: block; height: 64px; width: auto; max-width: 260px; object-fit: contain; margin-bottom: 14px; background: #fff; border-radius: 14px; padding: 6px 10px; }
 /* Clubkleuren: foto van de academie met tint en ronde onderkant, zoals de academiepagina's. */
 body.grovia-aca .grovia-band { border-radius: 0 0 50px 50px; background: var(--hero, none) center/cover no-repeat, var(--band); }
 body.grovia-aca .grovia-band::before { content: ""; position: absolute; inset: 0; background: radial-gradient(at 0% 100%, #000 0%, var(--tweede) 100%); opacity: .6; }
@@ -53,6 +53,7 @@ body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-navigation { grid-
 body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-content { grid-column: 2; }
 
 /* ---------- Menu ---------- */
+body.grovia-mijnaccount .woocommerce-MyAccount-navigation.grovia-menu { float: none; width: auto; margin: 0; } /* WooCommerce zet 30% en float */
 .grovia-menu { float: none; width: auto; display: grid; gap: 4px; position: sticky; top: 16px; font-family: "Figtree", system-ui, sans-serif; }
 .grovia-menu a { text-decoration: none; color: var(--zacht); font-weight: 600; font-size: 15px; padding: 11px 14px; border-radius: 12px; display: block; }
 .grovia-menu a:hover { background: var(--vlak-2); color: var(--inkt); }
@@ -138,15 +139,17 @@ body.grovia-aca .grovia-abo .kindkaart .avatar { background: var(--oranje); colo
 /* ---------- Kop en voet van de site in de clubkleur (alleen op Mijn account) ----------
    De kop en voet zijn Elementor-templates; we passen ze niet aan, maar kleuren ze hier over: achtergrond in de
    tweede clubkleur, knoppen en actieve menu-items in het clubaccent, een accentlijn boven de voet. */
-body.grovia-aca .elementor-location-header,
 body.grovia-aca .elementor-location-footer { background-color: var(--tweede) !important; background-image: none !important; }
-body.grovia-aca .elementor-location-header :is(.e-con, .elementor-section, .elementor-container, .elementor-column, .elementor-widget-wrap),
 body.grovia-aca .elementor-location-footer :is(.e-con, .elementor-section, .elementor-container, .elementor-column, .elementor-widget-wrap) { background-color: transparent !important; background-image: none !important; }
+/* De kop ligt bovenaan doorzichtig over de titelbalk; na scrollen zet Sticky Header Effects .she-header met een eigen achtergrond. */
+body.grovia-aca .elementor-location-header .she-header { background-color: var(--tweede) !important; background-image: none !important; }
 body.grovia-aca .elementor-location-footer { border-top: 6px solid var(--oranje); }
 body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-button { background-color: var(--oranje) !important; color: var(--op-accent) !important; border-color: var(--oranje) !important; }
 body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-button:hover { background-color: var(--oranje-hover) !important; }
 body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-button :is(.elementor-button-text, .elementor-button-icon svg) { color: var(--op-accent) !important; fill: var(--op-accent) !important; }
 body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) :is(a:hover, .elementor-item-active, .elementor-item.highlighted) { color: var(--oranje) !important; }
+body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-social-icon { background-color: var(--oranje) !important; }
+body.grovia-aca :is(.elementor-location-header, .elementor-location-footer) .elementor-social-icon :is(i, svg) { color: var(--op-accent) !important; fill: var(--op-accent) !important; }
 body.grovia-aca .elementor-location-header .elementor-item::after { background-color: var(--oranje) !important; }
 /* Grovia-knop uit de kop (GRO-140) in de clubkleur. */
 body.grovia-aca .grovia-accountknop-avatar { background: var(--oranje) !important; color: var(--op-accent) !important; }
@@ -174,7 +177,7 @@ body.grovia-mijnaccount .woocommerce form.lost_reset_password a { color: var(--o
 	.grovia-band .in { padding: 120px 16px 32px; }
 	.grovia-band h1 { font-size: 32px; }
 	body.grovia-aca .grovia-band { border-radius: 0 0 32px 32px; }
-	.grovia-band-logo { height: 48px; }
+	.grovia-band img.grovia-band-logo { height: 48px; }
 	body.grovia-mijnaccount.logged-in .woocommerce { grid-template-columns: minmax(0, 1fr); row-gap: 20px; padding: 0 16px; }
 	body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-navigation,
 	body.grovia-mijnaccount .woocommerce > .woocommerce-MyAccount-content { grid-column: 1; }

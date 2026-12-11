@@ -67,7 +67,7 @@ add_action(
 		if ( ! grovia_abo_is_mijnaccount() ) {
 			return;
 		}
-		wp_enqueue_style( 'grovia-mijnaccount', plugins_url( 'assets/mijnaccount.css', __FILE__ ), array( 'grovia-abonnementen' ), '0.16.0' );
+		wp_enqueue_style( 'grovia-mijnaccount', plugins_url( 'assets/mijnaccount.css', __FILE__ ), array( 'grovia-abonnementen' ), (string) filemtime( __DIR__ . '/assets/mijnaccount.css' ) );
 		$academie = is_user_logged_in() ? grovia_abo_omlijsting()['academie'] : '';
 		if ( '' !== $academie ) {
 			$stijl = grovia_abo_academie_stijl( $academie );
