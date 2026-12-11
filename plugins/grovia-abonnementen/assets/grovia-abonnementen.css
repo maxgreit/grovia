@@ -245,7 +245,7 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 @media (max-width: 860px) {
 	.grovia-abo-pagina .in { padding: 0 16px; }
 	.grovia-abo-pagina .hero { border-radius: 0 0 32px 32px; }
-	.grovia-abo-pagina .hero .in { padding-top: 100px; padding-bottom: 48px; }
+	.grovia-abo-pagina .hero .in { padding-top: 124px; padding-bottom: 48px; }
 	.grovia-abo-pagina .hero h1 { font-size: 30px; }
 	.grovia-abo-pagina .hero p { font-size: 15px; }
 	.grovia-abo-pagina .clublogo { height: 36px; margin-bottom: 10px; }
@@ -256,7 +256,10 @@ body.woocommerce-account .woocommerce-MyAccount-content .grovia-abo { background
 	.grovia-abo-pagina .ag-rooster { grid-template-columns: repeat(2, 1fr); }
 	.grovia-abo-pagina .uitklap, .grovia-abo-pagina .faq { padding: 0 16px; }
 }
-@media (max-width: 480px) { .grovia-abo-pagina .ag-rooster { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+	.grovia-abo-pagina .ag-rooster { grid-template-columns: 1fr; }
+	.grovia-abo-pagina .hero p { display: none; } /* zo blijft Bestellen boven de vouw */
+}
 
 /* GRO-139: overstap naar een jaarabonnement */
 .grovia-abo .grovia-overstap .lijn.korting span { color: #1E7A46; }
