@@ -355,7 +355,7 @@ add_action(
 	'wp_enqueue_scripts',
 	function () {
 		if ( ( function_exists( 'is_account_page' ) && is_account_page() ) || ( function_exists( 'is_product' ) && is_product() ) ) {
-			wp_enqueue_style( 'grovia-abonnementen', plugins_url( 'assets/grovia-abonnementen.css', __FILE__ ), array(), '0.15.0' );
+			wp_enqueue_style( 'grovia-abonnementen', plugins_url( 'assets/grovia-abonnementen.css', __FILE__ ), array(), '0.16.0' );
 		}
 	}
 );

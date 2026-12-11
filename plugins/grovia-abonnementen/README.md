@@ -29,6 +29,9 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `overstap.php` | Puur rekendeel voor de overstap van maand naar jaar (GRO-139): startdatum van het jaar, wanneer het niet kan, bedragen met het tegoed. Getest in `tests/php/test_abonnementen_overstap.php`. |
 | `overstap-wp.php` | Overstap op de kindpagina: overzicht vóór bevestigen, abonnement naar periode jaar, verlengingsorder met kortingsregel, direct incasseren; plan wisselen via Subscriptions staat uit. |
 | `checkout-account.php` | Account met eigen wachtwoord bij het afsluiten van een abonnement (GRO-143): blok "Je account" en verplicht wachtwoordveld op de checkout, alleen uitgelogd met een abonnement in de winkelwagen. Getest in `tests/php/test_abonnementen_checkout_account.php`. |
+| `omlijsting.php` | Puur rekendeel voor de omlijsting van Mijn account (GRO-142): welke clubkleuren, menu met de kinderen, bovenliggende pagina. Getest in `tests/php/test_abonnementen_omlijsting.php`. |
+| `omlijsting-wp.php` | Titelbalk, menu met de kinderen (via de hook `woocommerce_account_navigation`, geen sjabloon overschreven) en clubkleuren als CSS-variabelen op alle pagina's van Mijn account. |
+| `assets/mijnaccount.css` | Stijl van Mijn account als één geheel (naar `docs/mockups-abonnementen/account.html`), ook voor de pagina's van WooCommerce zelf. |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
