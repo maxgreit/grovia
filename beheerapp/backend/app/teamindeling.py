@@ -147,13 +147,22 @@ def _gepauzeerd(sessie: Session, abonnement: Abonnement, datum: date) -> bool:
         koppeling.append(Pauze.woo_abonnement_id == abonnement.woo_abonnement_id)
     return sessie.scalar(
         select(Pauze.id)
-        .where(or_(*koppeling), Pauze.status == "goedgekeurd", Pauze.van <= datum, Pauze.tot >= datum)
+        .where(
+            Pauze.test == abonnement.test,
+            or_(*koppeling),
+            Pauze.status == "goedgekeurd",
+            Pauze.van <= datum,
+            Pauze.tot >= datum,
+        )
         .limit(1)
     ) is not None
 
 
-def deelnemers_op(sessie: Session, datum: date, academie_code: str) -> Selectie:
-    """Iedereen die op datum bij een training van de academie kan zijn, één keer per kind."""
+def deelnemers_op(sessie: Session, datum: date, academie_code: str, test: bool = False) -> Selectie:
+    """Iedereen die op datum bij een training van de academie kan zijn, één keer per kind.
+
+    `test`: alleen kinderen van test.grovia.nl in plaats van alleen echte (GRO-144).
+    """
     per_kind: dict[int, Deelnemer] = {}
 
     def voeg_toe(kind_id: int, soort: str | None, bron: str) -> None:
@@ -164,7 +173,11 @@ def deelnemers_op(sessie: Session, datum: date, academie_code: str) -> Selectie:
 
     for abonnement in sessie.scalars(
         select(Abonnement)
-        .where(Abonnement.academie_code == academie_code, Abonnement.status.in_(ABONNEMENT_LOOPT))
+        .where(
+            Abonnement.test == test,
+            Abonnement.academie_code == academie_code,
+            Abonnement.status.in_(ABONNEMENT_LOOPT),
+        )
         .order_by(Abonnement.id)
     ):
         if abonnement_loopt(abonnement, datum) and not _gepauzeerd(sessie, abonnement, datum):
@@ -174,7 +187,11 @@ def deelnemers_op(sessie: Session, datum: date, academie_code: str) -> Selectie:
     zonder_kind: list[int] = []
     for inschrijving in sessie.scalars(
         select(Inschrijving)
-        .where(Inschrijving.academie_code == academie_code, Inschrijving.status.in_(BETAALD))
+        .where(
+            Inschrijving.test == test,
+            Inschrijving.academie_code == academie_code,
+            Inschrijving.status.in_(BETAALD),
+        )
         .order_by(Inschrijving.besteld_op, Inschrijving.id)
     ):
         besteld = _als_datum(inschrijving.besteld_op)
@@ -338,10 +355,10 @@ def _naam(kind: Kind) -> str:
     return f"{kind.voornaam} {kind.achternaam}".strip()
 
 
-def bereken_indeling(sessie: Session, academie_code: str, datum: date) -> Indeling:
+def bereken_indeling(sessie: Session, academie_code: str, datum: date, test: bool = False) -> Indeling:
     """De teamindeling voor een training: selectie (deelnemers_op), score, segment, ranking en voorstel."""
     seizoen = teamseizoen(datum)
-    selectie = deelnemers_op(sessie, datum, academie_code)
+    selectie = deelnemers_op(sessie, datum, academie_code, test)
     kinderen = {k.id: k for k in sessie.scalars(
         select(Kind).where(Kind.id.in_([d.kind_id for d in selectie.deelnemers])))}
     wegingen = {w.kolom: w.gewicht for w in sessie.scalars(select(IndelingWeging))}

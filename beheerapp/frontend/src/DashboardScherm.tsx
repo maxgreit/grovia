@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Staafgrafiek from "./Staafgrafiek";
+import { metTest } from "./testmodus";
 
 // Dashboard met Aandacht nodig (GRO-119). De cijfers komen uit WooCommerce via de koppeling (GRO-117);
 // de statussen zijn die van WooCommerce, zodat ze naast de tellingen daar te leggen zijn.
@@ -68,7 +69,7 @@ export default function DashboardScherm() {
     if (maand) p.set("maand", maand);
     if (academie) p.set("academie", academie);
     let weg = false;
-    fetch(`/api/dashboard?${p}`, { credentials: "same-origin" }).then(async (a) => {
+    fetch(metTest(`/api/dashboard?${p}`), { credentials: "same-origin" }).then(async (a) => {
       if (weg) return;
       if (!a.ok) {
         setFout(a.status === 403 ? "Je hebt nog geen toegang." : `Het dashboard laden lukte niet (${a.status}).`);

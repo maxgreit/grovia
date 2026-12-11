@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { metTest } from "./testmodus";
 
 // Teamindeling (GRO-114, GRO-137): voor de eerstvolgende training (of een gekozen datum) iedereen die
 // kan komen, per segment gerangschikt op de Ixly-score met een groepsvoorstel. Een beheerder past de
@@ -68,7 +69,7 @@ export default function TeamindelingScherm({ beheerder }: { beheerder: boolean }
   const laad = useCallback(() => {
     setData(null);
     const query = gekozen ? `?datum=${gekozen}` : "";
-    fetch(`/api/teamindeling/${academie}${query}`, { credentials: "same-origin" })
+    fetch(metTest(`/api/teamindeling/${academie}${query}`), { credentials: "same-origin" })
       .then(async (a) => {
         if (a.ok) {
           setData((await a.json()) as Indeling);
@@ -149,7 +150,7 @@ export default function TeamindelingScherm({ beheerder }: { beheerder: boolean }
                 </button>
               )}
               {data && (
-                <a className="knop" href={`/api/teamindeling/${academie}/export?datum=${data.datum}`}>
+                <a className="knop" href={metTest(`/api/teamindeling/${academie}/export?datum=${data.datum}`)}>
                   Exporteer voor trainers
                 </a>
               )}

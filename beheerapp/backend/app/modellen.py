@@ -168,6 +168,7 @@ class Ouder(Base):
     __table_args__ = (
         Index(
             "ux_ouder_woo_klant_id",
+            "test",
             "woo_klant_id",
             unique=True,
             mssql_where=text("woo_klant_id IS NOT NULL"),
@@ -177,6 +178,8 @@ class Ouder(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     woo_klant_id: Mapped[int | None] = mapped_column(Integer)
+    # Van test.grovia.nl (GRO-144, ADR-039): telt standaard nergens mee.
+    test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     voornaam: Mapped[str] = mapped_column(String(100), nullable=False)
     achternaam: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
@@ -202,6 +205,7 @@ class Kind(Base):
     __table_args__ = (
         Index(
             "ux_kind_wp_uuid",
+            "test",
             "wp_uuid",
             unique=True,
             mssql_where=text("wp_uuid IS NOT NULL"),
@@ -228,6 +232,8 @@ class Kind(Base):
 
     # Het id van het profiel in WordPress (user meta grovia_kinderen, ADR-029); koppeling sinds GRO-117.
     wp_uuid: Mapped[str | None] = mapped_column(String(36))
+    # Van test.grovia.nl (GRO-144, ADR-039): telt standaard nergens mee.
+    test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     ouder: Mapped[Ouder] = relationship(back_populates="kinderen")
 
@@ -353,6 +359,8 @@ class Pauze(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     woo_abonnement_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    # Van test.grovia.nl (GRO-144, ADR-039): telt standaard nergens mee.
+    test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Gevuld zodra het abonnement via de koppeling (GRO-117) in de beheerapp staat.
     abonnement_id: Mapped[int | None] = mapped_column(ForeignKey("abonnement.id"), index=True)
     academie_code: Mapped[str] = mapped_column(ForeignKey("academie.code"), nullable=False)
@@ -418,6 +426,7 @@ class Abonnement(Base):
     __table_args__ = (
         Index(
             "ux_abonnement_woo_abonnement_id",
+            "test",
             "woo_abonnement_id",
             unique=True,
             mssql_where=text("woo_abonnement_id IS NOT NULL"),
@@ -431,6 +440,8 @@ class Abonnement(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     woo_abonnement_id: Mapped[int | None] = mapped_column(Integer)
+    # Van test.grovia.nl (GRO-144, ADR-039): telt standaard nergens mee.
+    test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     kind_id: Mapped[int] = mapped_column(ForeignKey("kind.id"), nullable=False)
     # De betaler; blijft staan als het kind ooit bij een andere ouder komt.
     ouder_id: Mapped[int] = mapped_column(ForeignKey("ouder.id"), nullable=False, index=True)
@@ -480,6 +491,7 @@ class Betaling(Base):
     __table_args__ = (
         Index(
             "ux_betaling_woo_order_id",
+            "test",
             "woo_order_id",
             unique=True,
             mssql_where=text("woo_order_id IS NOT NULL"),
@@ -491,6 +503,8 @@ class Betaling(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     woo_order_id: Mapped[int | None] = mapped_column(Integer)
+    # Van test.grovia.nl (GRO-144, ADR-039): telt standaard nergens mee.
+    test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     abonnement_id: Mapped[int] = mapped_column(ForeignKey("abonnement.id"), nullable=False, index=True)
     soort: Mapped[str] = mapped_column(String(10), nullable=False)
     bedrag_cent: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -509,7 +523,7 @@ class Inschrijving(Base):
 
     __tablename__ = "inschrijving"
     __table_args__ = (
-        UniqueConstraint("woo_regel_id", name="uq_inschrijving_woo_regel_id"),
+        UniqueConstraint("test", "woo_regel_id", name="uq_inschrijving_woo_regel_id"),
         CheckConstraint(_in("status", BETAALSTATUSSEN), name="ck_inschrijving_status"),
         CheckConstraint(f"soort IS NULL OR {_in('soort', TARIEFSOORTEN)}", name="ck_inschrijving_soort"),
     )
@@ -517,6 +531,8 @@ class Inschrijving(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     woo_order_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     woo_regel_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Van test.grovia.nl (GRO-144, ADR-039): telt standaard nergens mee.
+    test: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     ouder_id: Mapped[int] = mapped_column(ForeignKey("ouder.id"), nullable=False, index=True)
     # Leeg als de order geen kind noemt.
     kind_id: Mapped[int | None] = mapped_column(ForeignKey("kind.id"), index=True)

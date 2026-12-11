@@ -75,7 +75,10 @@ def _pauzes_van(s: Session, a: Abonnement) -> list[Pauze]:
     return list(
         s.scalars(
             select(Pauze)
-            .where(or_(Pauze.abonnement_id == a.id, Pauze.woo_abonnement_id == a.woo_abonnement_id))
+            .where(
+                Pauze.test == a.test,
+                or_(Pauze.abonnement_id == a.id, Pauze.woo_abonnement_id == a.woo_abonnement_id),
+            )
             .order_by(Pauze.van)
         )
     )
@@ -91,8 +94,10 @@ def _laatste_betalingen(s: Session, ids: list[int]) -> dict[int, Betaling]:
     return laatste
 
 
-def _lijst(s: Session, academie: str | None, status_: str | None, q: str | None, vandaag: date) -> dict:
-    voorwaarden = []
+def _lijst(
+    s: Session, academie: str | None, status_: str | None, q: str | None, vandaag: date, test: bool = False
+) -> dict:
+    voorwaarden = [Abonnement.test == test]  # GRO-144: echt of test, nooit door elkaar
     if academie:
         voorwaarden.append(Abonnement.academie_code == academie)
     if q:
@@ -141,6 +146,7 @@ def _lijst(s: Session, academie: str | None, status_: str | None, q: str | None,
     if rijen:
         for p in s.scalars(
             select(Pauze).where(
+                Pauze.test == test,
                 Pauze.status == "goedgekeurd",
                 Pauze.van <= vandaag,
                 Pauze.tot >= vandaag,
@@ -295,7 +301,7 @@ def _detail(s: Session, a: Abonnement, gebruiker: Gebruiker, vandaag: date) -> d
     }
 
 
-def _deelnemers(s: Session, academie: str | None, q: str | None) -> list[dict]:
+def _deelnemers(s: Session, academie: str | None, q: str | None, test: bool = False) -> list[dict]:
     """Eén rij per kind met een abonnement of een losse inschrijving."""
     met_abo = select(Abonnement.kind_id)
     met_inschrijving = select(Inschrijving.kind_id).where(Inschrijving.kind_id.is_not(None))
@@ -305,7 +311,7 @@ def _deelnemers(s: Session, academie: str | None, q: str | None) -> list[dict]:
     basis = (
         select(Kind)
         .join(Ouder, Kind.ouder_id == Ouder.id)
-        .where(or_(Kind.id.in_(met_abo), Kind.id.in_(met_inschrijving)))
+        .where(Kind.test == test, or_(Kind.id.in_(met_abo), Kind.id.in_(met_inschrijving)))
     )
     if q:
         zoek = f"%{q.strip().lower()}%"
@@ -368,12 +374,13 @@ def maak_abonnementen_router() -> APIRouter:
         academie: Annotated[str | None, Query(max_length=10)] = None,
         status_: Annotated[str | None, Query(alias="status", max_length=20)] = None,
         q: Annotated[str | None, Query(max_length=100)] = None,
+        test: bool = False,
         s: Session = Depends(haal_sessie),
         _gebruiker: Gebruiker = Depends(huidige_gebruiker),
     ) -> dict:
         if status_ and status_ not in ABONNEMENTSTATUSSEN:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "onbekende status")
-        return _lijst(s, academie or None, status_ or None, q or None, academies.vandaag())
+        return _lijst(s, academie or None, status_ or None, q or None, academies.vandaag(), test)
 
     @router.get("/abonnementen/{abonnement_id}")
     def detail(
@@ -402,7 +409,7 @@ def maak_abonnementen_router() -> APIRouter:
         if invoer.van < vandaag:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "kies een begindatum vanaf vandaag")
         tot = pauze_tot(invoer.van, invoer.weken)
-        if _overlapt(s, a.woo_abonnement_id, invoer.van, tot):
+        if _overlapt(s, a.woo_abonnement_id, invoer.van, tot, test=a.test):
             raise HTTPException(status.HTTP_409_CONFLICT, "die periode overlapt met een andere pauze")
         nu = datetime.now(UTC).replace(tzinfo=None)
         s.add(
@@ -422,6 +429,7 @@ def maak_abonnementen_router() -> APIRouter:
                 aangevraagd_op=nu,
                 besloten_op=nu,
                 besloten_door=gebruiker.email,
+                test=a.test,
             )
         )
         s.add(
@@ -469,10 +477,11 @@ def maak_abonnementen_router() -> APIRouter:
     def deelnemers(
         academie: Annotated[str | None, Query(max_length=10)] = None,
         q: Annotated[str | None, Query(max_length=100)] = None,
+        test: bool = False,
         s: Session = Depends(haal_sessie),
         _gebruiker: Gebruiker = Depends(huidige_gebruiker),
     ) -> dict:
-        rijen = _deelnemers(s, academie or None, q or None)
+        rijen = _deelnemers(s, academie or None, q or None, test)
         return {"deelnemers": rijen, "afgekapt": len(rijen) == MAX_RIJEN}
 
     return router

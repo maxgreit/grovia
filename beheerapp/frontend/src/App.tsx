@@ -7,6 +7,7 @@ import IxlyScherm from "./IxlyScherm";
 import PauzesScherm from "./PauzesScherm";
 import ProjectScherm from "./ProjectScherm";
 import TeamindelingScherm from "./TeamindelingScherm";
+import { TESTMODUS, zetTestmodus } from "./testmodus";
 
 type Ik = { email: string; naam: string; rol: string; voorproef: boolean };
 type Scherm =
@@ -132,6 +133,17 @@ export default function App() {
             </div>
           ),
         )}
+        {ik && (
+          // GRO-144: alleen de gegevens van test.grovia.nl tonen, in plaats van alleen de echte.
+          <label className="testschakelaar">
+            <input
+              type="checkbox"
+              checked={TESTMODUS}
+              onChange={(e) => zetTestmodus(e.target.checked)}
+            />
+            Toon testgegevens
+          </label>
+        )}
         <div className="voet">
           {ik ? <>Ingelogd als {ik.naam} · </> : null}
           <a href="/.auth/logout">Uitloggen</a>
@@ -139,6 +151,15 @@ export default function App() {
       </aside>
 
       <main className="werk">
+        {TESTMODUS && (
+          <div className="testbalk">
+            Je ziet alleen testgegevens van test.grovia.nl. Deze tellen niet mee
+            in de echte cijfers.{" "}
+            <button type="button" onClick={() => zetTestmodus(false)}>
+              Terug naar echte gegevens
+            </button>
+          </div>
+        )}
         {toonScherm === "dashboard" ? (
           <DashboardScherm />
         ) : toonScherm === "financieel" ? (

@@ -4,6 +4,8 @@
     python -m app.beheer gebruiker-uitzetten berry@voorbeeld.nl
     python -m app.beheer startdata 2627
     python -m app.beheer projectdata
+    python -m app.beheer verwijder-testdata        # toont alleen de aantallen
+    python -m app.beheer verwijder-testdata --ja   # verwijdert ze
 
 Gebruikt dezelfde database-instellingen als de app (GROVIA_*).
 """
@@ -12,12 +14,27 @@ import re
 import sys
 from datetime import date
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, delete, func, select, true
 from sqlalchemy.orm import Session
 
 from .database import maak_engine
 from .instellingen import haal_instellingen
-from .modellen import ROLLEN, Academie, Gebruiker, Periode, Project, ProjectOnderdeel
+from .modellen import (
+    ROLLEN,
+    Abonnement,
+    AbonnementGebeurtenis,
+    Academie,
+    Betaling,
+    Gebruiker,
+    IndelingGroep,
+    Inschrijving,
+    Kind,
+    Ouder,
+    Pauze,
+    Periode,
+    Project,
+    ProjectOnderdeel,
+)
 
 # De academies van nu (codes zoals in de Sheet en de Functions). Trainingsdag, tijd en
 # locatie vult Grovia zelf in de app in; die staan hier bewust niet.
@@ -166,6 +183,41 @@ def zet_projectdata(engine: Engine) -> dict:
     return nieuw
 
 
+def _testrijen() -> list[tuple[str, object, object]]:
+    """(tabel, model, voorwaarde) in de volgorde waarin ze weg kunnen (eerst wat ernaar verwijst)."""
+    test_abonnementen = select(Abonnement.id).where(Abonnement.test == true())
+    test_kinderen = select(Kind.id).where(Kind.test == true())
+    return [
+        ("abonnement_gebeurtenis", AbonnementGebeurtenis,
+         AbonnementGebeurtenis.abonnement_id.in_(test_abonnementen)),
+        ("betaling", Betaling, Betaling.test == true()),
+        ("pauze", Pauze, Pauze.test == true()),
+        ("inschrijving", Inschrijving, Inschrijving.test == true()),
+        ("abonnement", Abonnement, Abonnement.test == true()),
+        ("indeling_groep", IndelingGroep, IndelingGroep.kind_id.in_(test_kinderen)),
+        ("kind", Kind, Kind.test == true()),
+        ("ouder", Ouder, Ouder.test == true()),
+    ]
+
+
+def verwijder_testdata(engine: Engine, uitvoeren: bool) -> dict[str, int]:
+    """Telt de gegevens van test.grovia.nl (GRO-144) en verwijdert ze als `uitvoeren`.
+
+    Alleen rijen met de testvlag, en wat daar direct aan vastzit (gebeurtenissen van testabonnementen,
+    handmatige groepen van testkinderen). Eén transactie: lukt één stap niet, dan blijft alles staan.
+    """
+    with Session(engine) as sessie:
+        aantallen = {
+            naam: sessie.scalar(select(func.count()).select_from(model).where(voorwaarde)) or 0
+            for naam, model, voorwaarde in _testrijen()
+        }
+        if uitvoeren:
+            for _naam, model, voorwaarde in _testrijen():
+                sessie.execute(delete(model).where(voorwaarde).execution_options(synchronize_session=False))
+            sessie.commit()
+    return aantallen
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.beheer")
     sub = parser.add_subparsers(dest="commando", required=True)
@@ -178,9 +230,20 @@ def main(argv: list[str] | None = None) -> int:
     startdata = sub.add_parser("startdata", help="academies en de maanden van een seizoen")
     startdata.add_argument("seizoen", help="bijv. 2627")
     sub.add_parser("projectdata", help="projecten 1 en 2 met hun scope-onderdelen")
+    testdata = sub.add_parser("verwijder-testdata", help="gegevens van test.grovia.nl tellen en verwijderen")
+    testdata.add_argument("--ja", action="store_true", help="echt verwijderen (zonder: alleen tellen)")
     args = parser.parse_args(argv)
 
     engine = maak_engine(haal_instellingen())
+    if args.commando == "verwijder-testdata":
+        aantallen = verwijder_testdata(engine, uitvoeren=args.ja)
+        for naam, aantal in aantallen.items():
+            print(f"{naam}: {aantal}")
+        if args.ja:
+            print(f"verwijderd: {sum(aantallen.values())} rijen")
+        else:
+            print("niets verwijderd; draai opnieuw met --ja om deze rijen te verwijderen")
+        return 0
     if args.commando == "projectdata":
         uitkomst = zet_projectdata(engine)
         print(f"projecten: {uitkomst['projecten']} nieuw, onderdelen: {uitkomst['onderdelen']} nieuw")

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import academies
-from .beveiliging import vereis_wordpress_sleutel
+from .beveiliging import wordpress_is_test
 from .database import haal_sessie
 from .lessen import werk_lessen_bij
 from .modellen import TARIEFSOORTEN, Academie, Les, Tarief
@@ -22,8 +22,8 @@ from .pauzes import voor_wordpress
 def maak_wordpress_router() -> APIRouter:
     router = APIRouter(prefix="/intern", tags=["intern"])
 
-    @router.get("/wordpress", dependencies=[Depends(vereis_wordpress_sleutel)])
-    def wordpress(s: Session = Depends(haal_sessie)) -> dict:
+    @router.get("/wordpress")
+    def wordpress(s: Session = Depends(haal_sessie), test: bool = Depends(wordpress_is_test)) -> dict:
         vandaag = academies.vandaag()
         alle = list(s.scalars(select(Academie).order_by(Academie.code)))
         for academie in alle:  # eerst bijwerken: de kalender schuift elke dag op
@@ -63,7 +63,7 @@ def maak_wordpress_router() -> APIRouter:
             "tarieven": tarieven,
             "jaartarieven": jaartarieven,
             "uitgevallen": uitgevallen,
-            "pauzes": voor_wordpress(s, vandaag),  # GRO-112
+            "pauzes": voor_wordpress(s, vandaag, test),  # GRO-112; alleen die van deze site (GRO-144)
         }
 
     return router

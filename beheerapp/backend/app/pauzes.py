@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from . import academies
 from .academies import _leeg_is_none
-from .beveiliging import huidige_gebruiker, vereis_rol, vereis_wordpress_sleutel
+from .beveiliging import huidige_gebruiker, vereis_rol, wordpress_is_test
 from .database import haal_sessie
 from .modellen import Academie, Gebruiker, Pauze
 
@@ -75,9 +75,12 @@ def _json(p: Pauze) -> dict:
     }
 
 
-def _overlapt(s: Session, abonnement: int, van: date, tot: date, behalve: int | None = None) -> bool:
+def _overlapt(
+    s: Session, abonnement: int, van: date, tot: date, behalve: int | None = None, test: bool = False
+) -> bool:
     """Overlapt deze periode met een open of goedgekeurde pauze van hetzelfde abonnement?"""
     q = select(Pauze).where(
+        Pauze.test == test,
         Pauze.woo_abonnement_id == abonnement,
         Pauze.status.in_(("aangevraagd", "goedgekeurd")),
         Pauze.van <= tot,
@@ -86,9 +89,16 @@ def _overlapt(s: Session, abonnement: int, van: date, tot: date, behalve: int | 
     return any(p.id != behalve for p in s.scalars(q))
 
 
-def voor_wordpress(s: Session, vandaag: date) -> list[dict]:
-    """Pauzes voor de kopie in WordPress: van ruim een jaar terug (verrekening) tot in de toekomst."""
-    q = select(Pauze).where(Pauze.tot >= vandaag - timedelta(days=400)).order_by(Pauze.van)
+def voor_wordpress(s: Session, vandaag: date, test: bool = False) -> list[dict]:
+    """Pauzes voor de kopie in WordPress: van ruim een jaar terug (verrekening) tot in de toekomst.
+
+    Elke site krijgt alleen zijn eigen pauzes (GRO-144): test en live hebben dezelfde abonnementnummers.
+    """
+    q = (
+        select(Pauze)
+        .where(Pauze.test == test, Pauze.tot >= vandaag - timedelta(days=400))
+        .order_by(Pauze.van)
+    )
     return [
         {
             "id": p.id,
@@ -105,16 +115,16 @@ def voor_wordpress(s: Session, vandaag: date) -> list[dict]:
 def maak_wordpress_pauze_router() -> APIRouter:
     router = APIRouter(prefix="/intern/wordpress", tags=["intern"])
 
-    @router.post(
-        "/pauze", dependencies=[Depends(vereis_wordpress_sleutel)], status_code=status.HTTP_201_CREATED
-    )
-    def aanvraag(invoer: AanvraagIn, s: Session = Depends(haal_sessie)) -> dict:
+    @router.post("/pauze", status_code=status.HTTP_201_CREATED)
+    def aanvraag(
+        invoer: AanvraagIn, s: Session = Depends(haal_sessie), test: bool = Depends(wordpress_is_test)
+    ) -> dict:
         if s.get(Academie, invoer.academie_code) is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "academie bestaat niet")
         tot = pauze_tot(invoer.van, invoer.weken)
-        if _overlapt(s, invoer.woo_abonnement_id, invoer.van, tot):
+        if _overlapt(s, invoer.woo_abonnement_id, invoer.van, tot, test=test):
             raise HTTPException(status.HTTP_409_CONFLICT, "er loopt al een pauze of aanvraag in deze periode")
-        pauze = Pauze(**invoer.model_dump(), tot=tot, status="aangevraagd")
+        pauze = Pauze(**invoer.model_dump(), tot=tot, status="aangevraagd", test=test)
         s.add(pauze)
         s.commit()
         return _json(pauze)
@@ -127,9 +137,17 @@ def maak_pauzes_router() -> APIRouter:
 
     @router.get("")
     def overzicht(
-        s: Session = Depends(haal_sessie), gebruiker: Gebruiker = Depends(huidige_gebruiker)
+        test: bool = False,
+        s: Session = Depends(haal_sessie),
+        gebruiker: Gebruiker = Depends(huidige_gebruiker),
     ) -> dict:
-        alle = list(s.scalars(select(Pauze).order_by(Pauze.aangevraagd_op.desc(), Pauze.id.desc())))
+        alle = list(
+            s.scalars(
+                select(Pauze)
+                .where(Pauze.test == test)
+                .order_by(Pauze.aangevraagd_op.desc(), Pauze.id.desc())
+            )
+        )
         return {
             "open": [_json(p) for p in alle if p.status == "aangevraagd"],
             "besloten": [_json(p) for p in alle if p.status != "aangevraagd"][:50],
@@ -153,7 +171,7 @@ def maak_pauzes_router() -> APIRouter:
             if invoer.van and invoer.van < academies.vandaag():
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "kies een begindatum vanaf vandaag")
             tot = pauze_tot(van, weken)
-            if _overlapt(s, pauze.woo_abonnement_id, van, tot, behalve=pauze.id):
+            if _overlapt(s, pauze.woo_abonnement_id, van, tot, behalve=pauze.id, test=pauze.test):
                 raise HTTPException(status.HTTP_409_CONFLICT, "die periode overlapt met een andere pauze")
             pauze.van, pauze.weken, pauze.tot = van, weken, tot
         pauze.status = invoer.besluit

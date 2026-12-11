@@ -22,6 +22,12 @@ a.menu-item:hover:not(.aan) { background: rgba(255,255,255,.06); color: #fff; }
 .menu-item small { font-weight: 500; font-size: 11px; }
 .voet { margin-top: auto; font-size: 12px; color: rgba(255,255,255,.5); padding: 8px 12px; }
 .voet a { color: rgba(255,255,255,.75); }
+/* Testgegevens (GRO-144): schakelaar onderin het menu en een balk boven elk scherm. */
+.testschakelaar { margin-top: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 8px 12px; cursor: pointer; }
+.testschakelaar + .voet { margin-top: 0; }
+.testschakelaar input { accent-color: var(--oranje); }
+.testbalk { background: #fff1e6; color: #8a3200; border: 1px solid #ffc9a3; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-weight: 600; }
+.testbalk button { font: inherit; font-weight: 600; background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
 .werk { padding: 24px 28px 48px; min-width: 0; }
 .kop p { margin: 2px 0 18px; color: var(--grijs); }
 .kop h1 { font-size: 26px; }

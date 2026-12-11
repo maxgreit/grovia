@@ -77,6 +77,8 @@ Allemaal met het voorvoegsel `GROVIA_`:
 | `GROVIA_SQL_SERVER`, `GROVIA_SQL_DATABASE` | Azure | server en database; aanmelden met de managed identity |
 | `GROVIA_SQL_IDENTITEIT_CLIENT_ID` | Azure | client-ID van de user-assigned identity |
 | `GROVIA_INTERN_SLEUTEL` | Azure (secret) | sleutel voor `/api/intern/*`, voor de Azure Functions |
+| `GROVIA_WORDPRESS_SLEUTEL` | Azure (secret) | sleutel van grovia.nl voor `/api/intern/wordpress` (GRO-132) |
+| `GROVIA_WORDPRESS_TEST_SLEUTEL` | Azure (secret) | sleutel van test.grovia.nl; wat daarmee binnenkomt krijgt de testvlag (GRO-144). Leeg = test is losgekoppeld |
 | `GROVIA_LOGIN_ACTIEF` | Azure | `true` zodra de ingebouwde login aan staat; anders telt de login-header niet |
 | `GROVIA_VOORPROEF_GEBRUIKERS` | Azure | komma-gescheiden e-mailadressen die onderdelen in voorproef zien (Ixly-overzicht, GRO-128); de rest krijgt 404 |
 | `GROVIA_PROJECTBEHEER` | Azure | komma-gescheiden e-mailadressen die op de projectpagina uren boeken, onderdelen bijwerken, meerwerk aanmaken en facturen registreren (GRO-130); los van de rollen |
@@ -143,6 +145,16 @@ Ontwerp: `docs/superpowers/specs/2026-12-10-gro-117-woocommerce-koppeling-design
 
 Idempotent: ouder op `woo_klant_id` (of op e-mail als die ouder nog geen account had), kind op `wp_uuid`, abonnement op `woo_abonnement_id`, betaling op `woo_order_id`. Een opname met een oudere `gewijzigd_op` dan de opgeslagen wordt overgeslagen. Statuswissels en verlengingen worden rijen in `abonnement_gebeurtenis`; `on-hold` betekent in Subscriptions "wacht op betaling" (een pauze laat het abonnement actief, ADR-032). Pauzes met hetzelfde `woo_abonnement_id` krijgen `abonnement_id`. Een kind zonder uuid (losse order) wordt herkend op ouder, naam en geboortedatum (ADR-029, punt 3) en krijgt de uuid zodra een abonnement hem meestuurt.
 
+## Testgegevens van test.grovia.nl (GRO-144)
+
+test.grovia.nl en grovia.nl sturen naar dezelfde beheerapp. De **sleutel** zegt welke site het is (ADR-039): test.grovia.nl heeft in `wp-config.php` als `GROVIA_BEHEER_SLEUTEL` een eigen sleutel, die in Azure als `GROVIA_WORDPRESS_TEST_SLEUTEL` staat (Bicep: `wordpressTestSleutel`). Wat met die sleutel binnenkomt, krijgt `test = 1` op `ouder`, `kind`, `abonnement`, `betaling`, `inschrijving` en `pauze` (migratie 0015). De plugin hoeft daarvoor niets te weten.
+
+- **Apart:** test.grovia.nl is een kopie van live, dus klant-, abonnement- en ordernummers en kind-uuid's kunnen op beide gelijk zijn. De unieke sleutels gelden per omgeving (`test`, woo-id): een opname van test raakt nooit een echte rij. `GET /api/intern/wordpress` geeft elke site alleen zijn eigen pauzes.
+- **Schermen:** Dashboard, Abonnementen, Deelnemers, Financieel (en export), Pauzes en Teamindeling tonen standaard alleen echte gegevens. De schakelaar "Toon testgegevens" onderin het menu toont **alleen** testgegevens, met een oranje balk bovenaan (keuze per browser). De API heeft daarvoor `?test=true`.
+- **Bestaande rijen:** migratie 0015 markeert alles van daarvoor als test (tot dan stuurde alleen test.grovia.nl).
+- **Opruimen:** `python -m app.beheer verwijder-testdata` telt per tabel wat er weg zou gaan; met `--ja` verwijdert hij het, in één transactie. Alleen rijen met de testvlag, plus gebeurtenissen van testabonnementen en handmatige groepen van testkinderen.
+- **Koppeling met test verbreken:** het secret `GROVIA_WORDPRESS_TEST_SLEUTEL` weghalen (of `wordpressTestSleutel` leeg laten bij een infra-uitrol); test.grovia.nl krijgt dan 401.
+
 ## Abonnementen en deelnemers (GRO-120)
 
 Scherm Abonnementen: lijst met tellers per status, zoeken (kind, ouder, e-mail of `#nummer`) en filter op academie; een la met de gegevens, de andere kinderen op het account en een tijdlijn (gebeurtenissen, betalingen met korting bij uitval, pauzes). Tab Deelnemers: één rij per kind met een abonnement of een losse inschrijving.
@@ -206,7 +218,7 @@ Academies aanmaken of verwijderen gaat via de startdata.
 | `POST /api/lesvrij` | beheerder | `academie_code` (leeg = alle), `van`, `tot` (t/m), `omschrijving` |
 | `DELETE /api/lesvrij/{id}` | beheerder | periode weg, lessen komen terug |
 
-**WordPress (GRO-132):** `GET /api/intern/wordpress` met de eigen sleutel `GROVIA_WORDPRESS_SLEUTEL` (header `X-Grovia-Sleutel`; de sleutel van de Functions werkt hier niet, en andersom). Geeft per academie de lessen die doorgaan vanaf de 1e van de lopende maand, en het tarief van vandaag per soort voor maand en jaar. In Bicep de parameter `wordpressSleutel`: geef hem bij elke infra-uitrol mee, anders verdwijnt de sleutel en stopt de synchronisatie. "Vandaag" is de datum in Nederland.
+**WordPress (GRO-132):** `GET /api/intern/wordpress` met de eigen sleutel `GROVIA_WORDPRESS_SLEUTEL` (header `X-Grovia-Sleutel`; de sleutel van de Functions werkt hier niet, en andersom). Geeft per academie de lessen die doorgaan vanaf de 1e van de lopende maand, en het tarief van vandaag per soort voor maand en jaar. In Bicep de parameter `wordpressSleutel` (en `wordpressTestSleutel` voor test.grovia.nl, GRO-144): geef ze bij elke infra-uitrol mee, anders verdwijnt de sleutel en stopt de synchronisatie. "Vandaag" is de datum in Nederland.
 
 ## Projectpagina (GRO-130)
 

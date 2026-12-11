@@ -67,3 +67,22 @@ def test_downgrade_0007_met_maand_en_jaar_op_dezelfde_datum(url):
     with create_engine(url).connect() as v:
         assert v.execute(text("SELECT COUNT(*) FROM tarief")).scalar() == 1
     command.downgrade(config, "base")
+
+
+def test_0015_markeert_bestaande_gegevens_als_test(url):
+    """Alles van vóór de testvlag kwam van test.grovia.nl (GRO-144); live stuurde nog niets."""
+    from sqlalchemy import text
+
+    config = _config(url)
+    command.upgrade(config, "0014")
+    with create_engine(url).begin() as v:
+        v.execute(text("INSERT INTO ouder (woo_klant_id, voornaam, achternaam, email) "
+                       "VALUES (77, 'O', 'T', 'o@voorbeeld.nl')"))
+    command.upgrade(config, "head")
+    with create_engine(url).begin() as v:
+        assert v.execute(text("SELECT test FROM ouder")).scalar() in (1, True)
+        # Zelfde klantnummer van live mag er nu naast staan.
+        v.execute(text("INSERT INTO ouder (woo_klant_id, voornaam, achternaam, email, test) "
+                       "VALUES (77, 'O', 'T', 'o@voorbeeld.nl', 0)"))
+        v.execute(text("DELETE FROM ouder WHERE test = 0"))
+    command.downgrade(config, "base")
