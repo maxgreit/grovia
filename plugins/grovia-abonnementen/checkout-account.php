@@ -102,9 +102,10 @@ add_action(
 		wp_enqueue_style( 'grovia-abo-checkout' );
 		wp_add_inline_style(
 			'grovia-abo-checkout',
-			'.grovia-abo-account{margin:30px 0 12px;padding:18px 20px;border:2px solid currentColor;border-radius:8px}'
+			// Kleuren zoals de checkout van Elementor (labels rgba(255,255,255,.85), knop #ff5c00).
+			'.grovia-abo-account{margin:30px 0 12px;padding:18px 20px;border:2px solid #ff5c00;border-radius:12px}'
 			. '.grovia-abo-account h3{margin:0 0 8px}'
-			. '.grovia-abo-account p{margin:0 0 8px}'
+			. '.grovia-abo-account p{margin:0 0 8px;color:rgba(255,255,255,.85)}'
 			. '.grovia-abo-account p:last-child{margin-bottom:0}'
 			. '.grovia-abo-account a{text-decoration:underline;font-weight:600}'
 			. '.woocommerce-account-fields .create-account{display:block!important}'
