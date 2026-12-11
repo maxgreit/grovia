@@ -20,6 +20,7 @@ require_once __DIR__ . '/overstap.php';
 require_once __DIR__ . '/kind.php';
 require_once __DIR__ . '/profielen.php';
 require_once __DIR__ . '/account.php';
+require_once __DIR__ . '/checkout-account.php';
 require_once __DIR__ . '/overzicht.php';
 require_once __DIR__ . '/mijnaccount.php';
 require_once __DIR__ . '/pagina.php';

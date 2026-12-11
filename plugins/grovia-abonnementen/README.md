@@ -16,7 +16,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `templates/dashboard.php` | Vervangt `myaccount/dashboard.php` van WooCommerce. |
 | `pagina.php` | Puur rekendeel voor de abonnementspagina (GRO-133): maandtabel, kalender, jaarprijs. Getest in `tests/php/test_abonnementen_pagina.php`. |
 | `academiepagina.php` | Abonnementspagina per academie: speler- en keeperproduct opzoeken, keeperlink doorsturen, eigen sjabloon kiezen. |
-| `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`). |
+| `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`), in de clubkleuren (GRO-141): hero met foto en logo, eerst de keuzes en Bestellen, daarna kind, start en het formulier. |
+| `academiestijl.php` | Puur: clubkleuren, logo en hero per academie (uit `docs/mockups-abonnementen/academie.js`) en de CSS-variabelen daarvoor. Gedeeld door de abonnementspagina en Mijn account. Getest in `tests/php/test_abonnementen_pagina.php`. |
 | `pauze.php` | Puur rekendeel voor pauze en opzeggen (GRO-112): einddatum pauze, controle aanvraag, trainingen in een pauze, opzegdatum. Getest in `tests/php/test_abonnementen_pauze.php`. |
 | `pauze-wp.php` | Pauze aanvragen (naar de beheerapp, mail naar Grovia), opzeggen en intrekken op de kindpagina; de opzegknop van Subscriptions is weg. |
 | `incasso.php` | Puur rekendeel voor een mislukte incasso (GRO-110): storno herkennen, tekst voor de ouder, mail aan Grovia. Getest in `tests/php/test_abonnementen_incasso.php`. |
@@ -27,6 +28,7 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `jaar-wp.php` | Jaarabonnement herkennen (plan of facturatieperiode `year`), prijs in de winkelwagen, verlenging en eerste verlengdatum. |
 | `overstap.php` | Puur rekendeel voor de overstap van maand naar jaar (GRO-139): startdatum van het jaar, wanneer het niet kan, bedragen met het tegoed. Getest in `tests/php/test_abonnementen_overstap.php`. |
 | `overstap-wp.php` | Overstap op de kindpagina: overzicht vóór bevestigen, abonnement naar periode jaar, verlengingsorder met kortingsregel, direct incasseren; plan wisselen via Subscriptions staat uit. |
+| `checkout-account.php` | Account met eigen wachtwoord bij het afsluiten van een abonnement (GRO-143): blok "Je account" en verplicht wachtwoordveld op de checkout, alleen uitgelogd met een abonnement in de winkelwagen. Getest in `tests/php/test_abonnementen_checkout_account.php`. |
 | `omlijsting.php` | Puur rekendeel voor de omlijsting van Mijn account (GRO-142): welke clubkleuren, menu met de kinderen, bovenliggende pagina. Getest in `tests/php/test_abonnementen_omlijsting.php`. |
 | `omlijsting-wp.php` | Titelbalk, menu met de kinderen (via de hook `woocommerce_account_navigation`, geen sjabloon overschreven) en clubkleuren als CSS-variabelen op alle pagina's van Mijn account. |
 | `assets/mijnaccount.css` | Stijl van Mijn account als één geheel (naar `docs/mockups-abonnementen/account.html`), ook voor de pagina's van WooCommerce zelf. |
@@ -43,6 +45,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_pagina.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_beheer.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_jaar.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_checkout_account.php
 ```
 
 ## Lesdata en tarieven
@@ -82,7 +85,7 @@ Op test: producten #1806–#1811.
 ## Kindprofielen (GRO-109)
 
 - **Opslag:** per ouder in user meta `grovia_kinderen`: `[ id (uuid), naam, geboortedatum (Y-m-d), vereniging, team ]`. De id staat ook als `_grovia_kind_id` op de orderregel en de abonnementsregel. Later wordt de tabel `kind` in de beheerapp de bron en WordPress een kopie (GRO-117).
-- **Account verplicht:** Subscriptions maakt bij een abonnement zelf een account aan bij het afrekenen (instelling *Allow customers to create an account during checkout for subscriptions*, stond al aan; wachtwoord en gebruikersnaam worden gegenereerd). Gasten kunnen andere producten afrekenen zoals voorheen.
+- **Account verplicht:** Subscriptions maakt bij een abonnement zelf een account aan bij het afrekenen (instelling *Allow customers to create an account during checkout for subscriptions*, stond al aan). Sinds GRO-143 (0.15.0) kiest de ouder daarbij zelf een wachtwoord: uitgelogd met een abonnement in de winkelwagen staat onder de factuurgegevens het blok "Je account" (waarom een account, "Al een account? Log in") met een verplicht wachtwoordveld van minstens 8 tekens. De WooCommerce-instelling *generate password* blijft zoals hij is; gasten rekenen andere producten af zoals voorheen.
 - **Productpagina:** ingelogd met kinderen: keuzelijst "Kind" met de eigen kinderen en "+ Nieuw kind"; vereniging en team worden uit het profiel ingevuld. Anders: naam en geboortedatum invullen.
 - **Bij het afrekenen:** een nieuw kind komt in het profiel (ook bij een net aangemaakt account); een gekozen kind krijgt de vereniging en het team van deze bestelling. Zelfde naam en geboortedatum = hetzelfde kind, geen dubbel profiel.
 - **Mijn account → Kinderen** (`/my-account/kinderen/`): kaarten per kind, toevoegen, wijzigen, verwijderen (niet bij een lopend abonnement). Alles met nonce; een id van een andere ouder wordt nooit gevonden.
