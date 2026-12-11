@@ -33,6 +33,10 @@ param internSleutel string
 @secure()
 param wordpressSleutel string = ''
 
+@description('Sleutel van test.grovia.nl (GRO-144): wat daarmee binnenkomt, krijgt de testvlag. Leeg = test is losgekoppeld.')
+@secure()
+param wordpressTestSleutel string = ''
+
 @description('Staat de ingebouwde login (Entra External ID) aan? Pas dan vertrouwt de app de login-header (GRO-118).')
 param loginActief bool = false
 
@@ -202,6 +206,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
       secrets: concat(
         [ { name: 'grovia-intern-sleutel', value: internSleutel } ],
         empty(wordpressSleutel) ? [] : [ { name: 'grovia-wordpress-sleutel', value: wordpressSleutel } ],
+        empty(wordpressTestSleutel) ? [] : [ { name: 'grovia-wordpress-test-sleutel', value: wordpressTestSleutel } ],
         loginActief ? [ { name: 'microsoft-provider-authentication-secret', value: loginClientSecret } ] : []
       )
     }
@@ -220,7 +225,8 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (metApp) {
             { name: 'GROVIA_LOGIN_ACTIEF', value: string(loginActief) }
             { name: 'GROVIA_VOORPROEF_GEBRUIKERS', value: voorproefGebruikers }
             { name: 'GROVIA_PROJECTBEHEER', value: projectBeheer }
-          ], empty(wordpressSleutel) ? [] : [ { name: 'GROVIA_WORDPRESS_SLEUTEL', secretRef: 'grovia-wordpress-sleutel' } ])
+          ], empty(wordpressSleutel) ? [] : [ { name: 'GROVIA_WORDPRESS_SLEUTEL', secretRef: 'grovia-wordpress-sleutel' } ],
+          empty(wordpressTestSleutel) ? [] : [ { name: 'GROVIA_WORDPRESS_TEST_SLEUTEL', secretRef: 'grovia-wordpress-test-sleutel' } ])
           probes: [
             {
               type: 'Liveness'

@@ -16,7 +16,7 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
-## ADR-039: Mijn account in de clubkleuren, menu via de hook in plaats van een sjabloon
+## ADR-040: Mijn account in de clubkleuren, menu via de hook in plaats van een sjabloon
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd
 
@@ -25,6 +25,22 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 **Beslissing:** Op alle pagina's van Mijn account is de hele pagina licht, met een donkere titelbalk onder de kop van de site, een licht menu met de kinderen eronder en dezelfde kaarten, ook op Abonnementen, Bestellingen, Adressen en Accountgegevens (alleen CSS). De clubkleuren (besluit Max 2026-12-11): heel Mijn account in één kleur, die van de academie van het eerste kind op alfabet met een abonnement, ook op de kindpagina's van andere kinderen; geen abonnement = Grovia-huisstijl. Kinderen zitten vrijwel altijd bij één club. De kleuren staan in `academiestijl.php`, gedeeld met de abonnementspagina (GRO-141). Het menu vervangt `navigation.php` via de hook `woocommerce_account_navigation`, niet door het sjabloon te overschrijven.
 
 **Consequenties:** Geen sjabloon van WooCommerce dat bij een update kan breken (alleen `dashboard.php`, al sinds GRO-111). De stijl van de standaardpagina's hangt af van klassen van WooCommerce en Subscriptions; na een grote update even nakijken.
+
+---
+
+## ADR-039: Testgegevens in dezelfde beheerapp, herkend aan een eigen sleutel voor test.grovia.nl
+**Datum:** 2026-12-11
+**Status:** Geaccepteerd (keuze Max, 10 en 11 december; GRO-144)
+
+**Context:** test.grovia.nl en grovia.nl sturen abonnementen, orders en pauzes naar dezelfde beheerapp (ADR-034). Na de livegang mogen testabonnementen niet in de echte cijfers zitten, en ze moeten in één keer weg kunnen. test.grovia.nl is een kopie van live: klant-, abonnement- en ordernummers en kind-uuid's kunnen op beide sites gelijk zijn, dus zonder scheiding zou een testopname een echte rij overschrijven.
+
+**Beslissing:** Een testvlag, geen aparte omgeving (Max, 10 december). De WordPress-**sleutel** bepaalt de omgeving (Max, 11 december): test.grovia.nl krijgt een eigen sleutel (`GROVIA_WORDPRESS_TEST_SLEUTEL`); wat daarmee binnenkomt, krijgt `test = 1` op `ouder`, `kind`, `abonnement`, `betaling`, `inschrijving` en `pauze` (migratie 0015). De unieke sleutels op de WooCommerce-ID's gelden per omgeving (`test`, woo-id), en elke site krijgt alleen zijn eigen pauzes terug. De schermen tonen standaard alleen echte gegevens; de schakelaar "Toon testgegevens" toont alleen testgegevens, nooit door elkaar. `python -m app.beheer verwijder-testdata` telt en verwijdert (met `--ja`) alleen testrijen. Bestaande rijen worden bij de migratie als test gemarkeerd: live stuurde toen nog niets (plugin 0.14 stond alleen op test).
+
+**Alternatieven:** *Aparte omgeving test.intern.grovia.nl* (tweede Container App en database) — dubbele kosten en uitrol; afgewezen door Max. *Header of veld uit `wp-config.php` (`GROVIA_OMGEVING`)* — vraagt een pluginwijziging, en een vergeten regel laat testgegevens als echt binnenkomen; een eigen sleutel faalt veilig (zonder sleutel komt test er niet in).
+
+**Gevolgen:** Geen pluginwijziging; op test.grovia.nl de sleutel in `wp-config.php` vervangen. De koppeling met test verbreken = het secret weghalen. Een ouder of kind van test en dezelfde van live zijn twee rijen. Terugdraaien van migratie 0015 kan pas als er geen testrij meer een nummer deelt met een echte rij (eerst `verwijder-testdata`). Is de aanname over de bestaande rijen fout, dan per tabel `UPDATE … SET test = 0` voor de echte rijen.
+
+---
 
 ## ADR-038: Overstap maand → jaar als eigen wissel op hetzelfde abonnement
 **Datum:** 2026-12-10

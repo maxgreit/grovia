@@ -26,7 +26,7 @@ from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from .academies import _leeg_is_none
-from .beveiliging import vereis_wordpress_sleutel
+from .beveiliging import wordpress_is_test
 from .database import haal_sessie
 from .modellen import (
     Abonnement,
@@ -179,21 +179,22 @@ def soort_bij_statuswissel(van: str | None, naar: str) -> str | None:
     }[naar]
 
 
-def _ouder(s: Session, invoer: OuderIn) -> Ouder:
+def _ouder(s: Session, invoer: OuderIn, test: bool) -> Ouder:
+    """Ouders van test en live zijn nooit dezelfde rij: test.grovia.nl is een kopie met dezelfde klanten."""
     email = invoer.email.lower()
     ouder = None
+    hier = select(Ouder).where(Ouder.test == test)
     if invoer.woo_klant_id:
-        ouder = s.scalar(select(Ouder).where(Ouder.woo_klant_id == invoer.woo_klant_id))
+        ouder = s.scalar(hier.where(Ouder.woo_klant_id == invoer.woo_klant_id))
         if ouder is None:  # misschien al bekend zonder account (gast-checkout, overgang vanuit de Sheet)
-            ouder = s.scalar(select(Ouder).where(Ouder.woo_klant_id.is_(None), Ouder.email == email))
+            ouder = s.scalar(hier.where(Ouder.woo_klant_id.is_(None), Ouder.email == email))
     else:  # gast: liefst de ouder met een account op dit adres
         ouder = s.scalars(
-            select(Ouder)
-            .where(Ouder.email == email)
+            hier.where(Ouder.email == email)
             .order_by(case((Ouder.woo_klant_id.is_(None), 1), else_=0), Ouder.id)
         ).first()
     if ouder is None:
-        ouder = Ouder(voornaam="", achternaam="", email=invoer.email)
+        ouder = Ouder(voornaam="", achternaam="", email=invoer.email, test=test)
         s.add(ouder)
     ouder.woo_klant_id = invoer.woo_klant_id or ouder.woo_klant_id
     ouder.voornaam = invoer.voornaam
@@ -206,11 +207,11 @@ def _ouder(s: Session, invoer: OuderIn) -> Ouder:
 
 
 def _kind(s: Session, invoer: KindIn, ouder: Ouder) -> Kind:
-    kind = s.scalar(select(Kind).where(Kind.wp_uuid == invoer.uuid))
+    kind = s.scalar(select(Kind).where(Kind.test == ouder.test, Kind.wp_uuid == invoer.uuid))
     if kind is None:  # al bekend van een losse order, zonder uuid? Dan dat kind.
         kind = _zelfde_kind(s, ouder, invoer.naam, invoer.geboortedatum, zonder_uuid=True)
     if kind is None:
-        kind = Kind(voornaam="", achternaam="", ouder=ouder)
+        kind = Kind(voornaam="", achternaam="", ouder=ouder, test=ouder.test)
         s.add(kind)
     kind.wp_uuid = invoer.uuid
     kind.voornaam, kind.achternaam = splits_naam(invoer.naam)
@@ -246,7 +247,7 @@ def _kind_zonder_uuid(s: Session, invoer: OrderKindIn, ouder: Ouder) -> Kind:
     kind = _zelfde_kind(s, ouder, invoer.naam, invoer.geboortedatum)
     if kind is None:
         voornaam, achternaam = splits_naam(invoer.naam)
-        kind = Kind(voornaam=voornaam, achternaam=achternaam, ouder=ouder)
+        kind = Kind(voornaam=voornaam, achternaam=achternaam, ouder=ouder, test=ouder.test)
         s.add(kind)
     kind.geboortedatum = kind.geboortedatum or invoer.geboortedatum
     kind.club = invoer.club or kind.club
@@ -271,10 +272,14 @@ def _gebeurtenis(s: Session, abonnement: Abonnement, moment: datetime, soort: st
 
 def _betalingen(s: Session, abonnement: Abonnement, betalingen: list[BetalingIn]) -> None:
     for invoer in betalingen:
-        betaling = s.scalar(select(Betaling).where(Betaling.woo_order_id == invoer.woo_order_id))
+        betaling = s.scalar(
+            select(Betaling).where(
+                Betaling.test == abonnement.test, Betaling.woo_order_id == invoer.woo_order_id
+            )
+        )
         vorige = betaling.status if betaling else None
         if betaling is None:
-            betaling = Betaling(woo_order_id=invoer.woo_order_id)
+            betaling = Betaling(woo_order_id=invoer.woo_order_id, test=abonnement.test)
             s.add(betaling)
         betaling.abonnement_id = abonnement.id
         betaling.soort = invoer.soort
@@ -290,21 +295,28 @@ def _betalingen(s: Session, abonnement: Abonnement, betalingen: list[BetalingIn]
                 _gebeurtenis(s, abonnement, betaling.besteld_op, "mislukt")
 
 
-def verwerk(s: Session, invoer: AbonnementIn) -> str:
-    """Eén momentopname verwerken. Geeft 'nieuw', 'bijgewerkt' of 'overgeslagen'."""
+def verwerk(s: Session, invoer: AbonnementIn, test: bool = False) -> str:
+    """Eén momentopname verwerken. Geeft 'nieuw', 'bijgewerkt' of 'overgeslagen'.
+
+    `test`: van test.grovia.nl (GRO-144); alles wat zo binnenkomt, krijgt de testvlag.
+    """
     if s.get(Academie, invoer.academie_code) is None:
         raise ValueError(f"academie {invoer.academie_code} bestaat niet")
     gewijzigd = _utc(invoer.gewijzigd_op)
-    abonnement = s.scalar(select(Abonnement).where(Abonnement.woo_abonnement_id == invoer.woo_abonnement_id))
+    abonnement = s.scalar(
+        select(Abonnement).where(
+            Abonnement.test == test, Abonnement.woo_abonnement_id == invoer.woo_abonnement_id
+        )
+    )
     if abonnement and abonnement.woo_gewijzigd_op and gewijzigd < abonnement.woo_gewijzigd_op:
         return "overgeslagen"
 
-    ouder = _ouder(s, invoer.ouder)
+    ouder = _ouder(s, invoer.ouder, test)
     kind = _order_kind(s, invoer.kind, ouder)
     nieuw = abonnement is None
     vorige_status = None if nieuw else abonnement.status
     if nieuw:
-        abonnement = Abonnement(woo_abonnement_id=invoer.woo_abonnement_id)
+        abonnement = Abonnement(woo_abonnement_id=invoer.woo_abonnement_id, test=test)
         s.add(abonnement)
     abonnement.kind_id = kind.id
     abonnement.ouder_id = ouder.id
@@ -331,33 +343,36 @@ def verwerk(s: Session, invoer: AbonnementIn) -> str:
     # Pauzes die al naar dit abonnement verwezen (GRO-112), koppelen.
     for pauze in s.scalars(
         select(Pauze).where(
-            Pauze.woo_abonnement_id == invoer.woo_abonnement_id, Pauze.abonnement_id.is_(None)
+            Pauze.test == test,
+            Pauze.woo_abonnement_id == invoer.woo_abonnement_id,
+            Pauze.abonnement_id.is_(None),
         )
     ):
         pauze.abonnement_id = abonnement.id
     return "nieuw" if nieuw else "bijgewerkt"
 
 
-def verwerk_order(s: Session, invoer: OrderIn) -> str:
+def verwerk_order(s: Session, invoer: OrderIn, test: bool = False) -> str:
     """Eén losse order verwerken. Geeft 'nieuw', 'bijgewerkt' of 'overgeslagen'."""
     gewijzigd = _utc(invoer.gewijzigd_op)
-    bestaand = list(s.scalars(select(Inschrijving).where(Inschrijving.woo_order_id == invoer.woo_order_id)))
+    hier = select(Inschrijving).where(Inschrijving.test == test)
+    bestaand = list(s.scalars(hier.where(Inschrijving.woo_order_id == invoer.woo_order_id)))
     if any(r.woo_gewijzigd_op and gewijzigd < r.woo_gewijzigd_op for r in bestaand):
         return "overgeslagen"
     for regel in invoer.regels:
         if regel.academie_code and s.get(Academie, regel.academie_code) is None:
             raise ValueError(f"academie {regel.academie_code} bestaat niet")
 
-    ouder = _ouder(s, invoer.ouder)
+    ouder = _ouder(s, invoer.ouder, test)
     per_regel = {r.woo_regel_id: r for r in bestaand}
     for regel in invoer.regels:
         rij = per_regel.pop(regel.woo_regel_id, None) or s.scalar(
-            select(Inschrijving).where(Inschrijving.woo_regel_id == regel.woo_regel_id)
+            hier.where(Inschrijving.woo_regel_id == regel.woo_regel_id)
         )
         # Eerst het kind: zoeken flusht de sessie, en een halve rij mag dan nog niet in de sessie staan.
         kind_id = _order_kind(s, regel.kind, ouder).id if regel.kind else None
         if rij is None:
-            rij = Inschrijving(woo_regel_id=regel.woo_regel_id)
+            rij = Inschrijving(woo_regel_id=regel.woo_regel_id, test=test)
             s.add(rij)
         rij.woo_order_id = invoer.woo_order_id
         rij.ouder_id = ouder.id
@@ -376,13 +391,13 @@ def verwerk_order(s: Session, invoer: OrderIn) -> str:
     return "bijgewerkt" if bestaand else "nieuw"
 
 
-def _verwerk_portie(s: Session, items: list, verwerker, sleutel: str) -> dict:
+def _verwerk_portie(s: Session, items: list, verwerker, sleutel: str, test: bool) -> dict:
     telling = {"nieuw": 0, "bijgewerkt": 0, "overgeslagen": 0}
     fouten = []
     for item in items:
         id_ = getattr(item, sleutel)
         try:
-            telling[verwerker(s, item)] += 1
+            telling[verwerker(s, item, test)] += 1
             s.commit()
         except ValueError as fout:
             s.rollback()
@@ -398,12 +413,16 @@ def _verwerk_portie(s: Session, items: list, verwerker, sleutel: str) -> dict:
 def maak_wordpress_abonnementen_router() -> APIRouter:
     router = APIRouter(prefix="/intern/wordpress", tags=["intern"])
 
-    @router.post("/abonnementen", dependencies=[Depends(vereis_wordpress_sleutel)])
-    def ontvang(invoer: PortieIn, s: Session = Depends(haal_sessie)) -> dict:
-        return _verwerk_portie(s, invoer.abonnementen, verwerk, "woo_abonnement_id")
+    @router.post("/abonnementen")
+    def ontvang(
+        invoer: PortieIn, s: Session = Depends(haal_sessie), test: bool = Depends(wordpress_is_test)
+    ) -> dict:
+        return _verwerk_portie(s, invoer.abonnementen, verwerk, "woo_abonnement_id", test)
 
-    @router.post("/orders", dependencies=[Depends(vereis_wordpress_sleutel)])
-    def ontvang_orders(invoer: OrderPortieIn, s: Session = Depends(haal_sessie)) -> dict:
-        return _verwerk_portie(s, invoer.orders, verwerk_order, "woo_order_id")
+    @router.post("/orders")
+    def ontvang_orders(
+        invoer: OrderPortieIn, s: Session = Depends(haal_sessie), test: bool = Depends(wordpress_is_test)
+    ) -> dict:
+        return _verwerk_portie(s, invoer.orders, verwerk_order, "woo_order_id", test)
 
     return router

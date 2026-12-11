@@ -92,13 +92,15 @@ def _tarief(tarieven: list[Tarief], a: Abonnement, op: date) -> Tarief | None:
     return max(geldig, key=lambda t: t.geldig_vanaf) if geldig else None
 
 
-def _afdracht(s: Session, academie: Academie, maand: date) -> dict:
+def _afdracht(s: Session, academie: Academie, maand: date, test: bool = False) -> dict:
     """Afdracht van één academie in één maand, met een regel per abonnee."""
     datums, berekend = _trainingen(s, academie, maand)
     abonnementen = list(
         s.scalars(
             select(Abonnement).where(
-                Abonnement.academie_code == academie.code, Abonnement.status != "pending"
+                Abonnement.test == test,
+                Abonnement.academie_code == academie.code,
+                Abonnement.status != "pending",
             )
         )
     )
@@ -108,7 +110,9 @@ def _afdracht(s: Session, academie: Academie, maand: date) -> dict:
     woo = {a.woo_abonnement_id: a.id for a in abonnementen if a.woo_abonnement_id}
     pauzes: dict[int, list[tuple[date, date]]] = {}
     for p in s.scalars(
-        select(Pauze).where(Pauze.status == "goedgekeurd", Pauze.academie_code == academie.code)
+        select(Pauze).where(
+            Pauze.test == test, Pauze.status == "goedgekeurd", Pauze.academie_code == academie.code
+        )
     ):
         abo = p.abonnement_id if p.abonnement_id in ids else woo.get(p.woo_abonnement_id)
         if abo is not None:
@@ -160,7 +164,7 @@ def _afdracht(s: Session, academie: Academie, maand: date) -> dict:
                 "afdracht_cent": cent,
             }
         )
-    cyclus = _afdracht_cycli(s, academie, maand, tarieven)
+    cyclus = _afdracht_cycli(s, academie, maand, tarieven, test)
     regels += cyclus["regels"]
     zonder_tarief += cyclus["zonder_tarief"]
     return {
@@ -179,7 +183,9 @@ def _kindnaam(ins: Inschrijving) -> str:
     return f"{ins.kind.voornaam} {ins.kind.achternaam}".strip() if ins.kind else "Onbekend kind"
 
 
-def _afdracht_cycli(s: Session, academie: Academie, maand: date, tarieven: list[Tarief]) -> dict:
+def _afdracht_cycli(
+    s: Session, academie: Academie, maand: date, tarieven: list[Tarief], test: bool = False
+) -> dict:
     """Afdracht voor cyclusproducten en seizoenkaarten in de maand.
 
     Per gedekte cyclus geldt de afdracht per cyclus uit het tarief (vorm cyclus) dat bij het begin van de
@@ -192,6 +198,7 @@ def _afdracht_cycli(s: Session, academie: Academie, maand: date, tarieven: list[
     inschrijvingen = list(
         s.scalars(
             select(Inschrijving).where(
+                Inschrijving.test == test,
                 Inschrijving.academie_code == academie.code,
                 Inschrijving.status.in_(BETAALD),
                 Inschrijving.inschrijving.is_not(None),
@@ -247,7 +254,7 @@ def _afdracht_cycli(s: Session, academie: Academie, maand: date, tarieven: list[
     return {"regels": list(regels.values()), "zonder_tarief": zonder_tarief}
 
 
-def _ontvangen_per_academie(s: Session, maand: date) -> dict[str | None, dict]:
+def _ontvangen_per_academie(s: Session, maand: date, test: bool = False) -> dict[str | None, dict]:
     begin = datetime.combine(maand, time.min)
     eind = datetime.combine(_volgende_maand(maand), time.min)
     uit: dict[str | None, dict] = {}
@@ -259,7 +266,12 @@ def _ontvangen_per_academie(s: Session, maand: date) -> dict[str | None, dict]:
     for code, bedrag, korting in s.execute(
         select(Abonnement.academie_code, func.sum(Betaling.bedrag_cent), func.sum(Betaling.korting_cent))
         .join(Abonnement, Betaling.abonnement_id == Abonnement.id)
-        .where(Betaling.status.in_(BETAALD), Betaling.betaald_op >= begin, Betaling.betaald_op < eind)
+        .where(
+            Abonnement.test == test,
+            Betaling.status.in_(BETAALD),
+            Betaling.betaald_op >= begin,
+            Betaling.betaald_op < eind,
+        )
         .group_by(Abonnement.academie_code)
     ):
         _bij(code, "abonnementen_cent", bedrag)
@@ -267,7 +279,10 @@ def _ontvangen_per_academie(s: Session, maand: date) -> dict[str | None, dict]:
     for code, bedrag in s.execute(
         select(Inschrijving.academie_code, func.sum(Inschrijving.bedrag_cent))
         .where(
-            Inschrijving.status.in_(BETAALD), Inschrijving.betaald_op >= begin, Inschrijving.betaald_op < eind
+            Inschrijving.test == test,
+            Inschrijving.status.in_(BETAALD),
+            Inschrijving.betaald_op >= begin,
+            Inschrijving.betaald_op < eind,
         )
         .group_by(Inschrijving.academie_code)
     ):
@@ -275,12 +290,13 @@ def _ontvangen_per_academie(s: Session, maand: date) -> dict[str | None, dict]:
     return uit
 
 
-def _maand(s: Session, maand: date, met_regels: bool = False) -> dict:
-    ontvangen = _ontvangen_per_academie(s, maand)
+def _maand(s: Session, maand: date, met_regels: bool = False, test: bool = False) -> dict:
+    """`test`: alleen gegevens van test.grovia.nl in plaats van alleen echte (GRO-144)."""
+    ontvangen = _ontvangen_per_academie(s, maand, test)
     per_academie = []
     for academie in s.scalars(select(Academie).order_by(Academie.naam)):
         o = ontvangen.get(academie.code, {"abonnementen_cent": 0, "los_cent": 0, "korting_cent": 0})
-        af = _afdracht(s, academie, maand)
+        af = _afdracht(s, academie, maand, test)
         if not academie.actief and not af["abonnees"] and not (o["abonnementen_cent"] or o["los_cent"]):
             continue
         rij = {
@@ -410,6 +426,7 @@ def maak_financieel_router() -> APIRouter:
     @router.get("")
     def overzicht(
         maand: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}$")] = None,
+        test: bool = False,
         s: Session = Depends(haal_sessie),
         _gebruiker: Gebruiker = Depends(huidige_gebruiker),
     ) -> dict:
@@ -419,7 +436,7 @@ def maak_financieel_router() -> APIRouter:
             maanden.insert(0, _vorige_maand(maanden[0]))
         reeks = []
         for m in maanden:
-            g = _maand(s, m)
+            g = _maand(s, m, test=test)
             reeks.append(
                 {
                     "maand": g["maand"],
@@ -428,16 +445,17 @@ def maak_financieel_router() -> APIRouter:
                     "afdracht_cent": g["afdracht_cent"],
                 }
             )
-        return {"btw": BTW, **_maand(s, gekozen), "per_maand": reeks}
+        return {"btw": BTW, **_maand(s, gekozen, test=test), "per_maand": reeks}
 
     @router.get("/export")
     def export(
         maand: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}$")] = None,
+        test: bool = False,
         s: Session = Depends(haal_sessie),
         _gebruiker: Gebruiker = Depends(huidige_gebruiker),
     ) -> Response:
         gekozen = _kies_maand(maand)
-        inhoud = export_csv(_maand(s, gekozen, met_regels=True))
+        inhoud = export_csv(_maand(s, gekozen, met_regels=True, test=test))
         return Response(
             content=inhoud.encode("utf-8"),
             media_type="text/csv; charset=utf-8",

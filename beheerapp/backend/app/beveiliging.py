@@ -105,8 +105,22 @@ def vereis_interne_sleutel(
     _controleer_sleutel(request.app.state.instellingen.intern_sleutel, x_grovia_sleutel)
 
 
-def vereis_wordpress_sleutel(
+def wordpress_is_test(
     request: Request, x_grovia_sleutel: str | None = Header(default=None)
-) -> None:
-    """Voor /api/intern/wordpress (GRO-132): alleen de eigen WordPress-sleutel, niet die van de Functions."""
-    _controleer_sleutel(request.app.state.instellingen.wordpress_sleutel, x_grovia_sleutel)
+) -> bool:
+    """Voor /api/intern/wordpress (GRO-132): alleen een WordPress-sleutel, niet die van de Functions.
+
+    De sleutel zegt ook welke site het is (GRO-144, ADR-039): test.grovia.nl heeft een eigen sleutel.
+    True = test, False = live. De koppeling met test verbreken = GROVIA_WORDPRESS_TEST_SLEUTEL weghalen.
+    """
+    instellingen = request.app.state.instellingen
+    try:
+        _controleer_sleutel(instellingen.wordpress_sleutel, x_grovia_sleutel)
+        return False
+    except HTTPException:
+        _controleer_sleutel(instellingen.wordpress_test_sleutel, x_grovia_sleutel)
+        return True
+
+
+def vereis_wordpress_sleutel(is_test: bool = Depends(wordpress_is_test)) -> None:
+    """Live of test, maakt niet uit (bijv. lessen en tarieven)."""

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { metTest } from "./testmodus";
 
 // Abonnementen en deelnemers (GRO-120). De gegevens komen uit WooCommerce via de koppeling (GRO-117).
 // Pauzeren en hervatten maken of korten een goedgekeurde pauze in, net als bij een aanvraag van de ouder
@@ -204,7 +205,7 @@ function Abonnementen({ academie, q, kies }: { academie: string; q: string; kies
     if (academie) p.set("academie", academie);
     if (status !== "alle") p.set("status", status);
     if (zoek.trim()) p.set("q", zoek.trim());
-    fetch(`/api/abonnementen?${p}`, { credentials: "same-origin" })
+    fetch(metTest(`/api/abonnementen?${p}`), { credentials: "same-origin" })
       .then(async (a) => (a.ok ? (setData((await a.json()) as Lijst), setFout(null)) : setFout(`HTTP ${a.status}`)))
       .catch(() => setFout("niet bereikbaar"));
   }, [academie, status, zoek]);
@@ -291,7 +292,7 @@ function Deelnemers({ academie, q, kies }: { academie: string; q: string; kies: 
     const p = new URLSearchParams();
     if (academie) p.set("academie", academie);
     if (zoek.trim()) p.set("q", zoek.trim());
-    fetch(`/api/deelnemers?${p}`, { credentials: "same-origin" })
+    fetch(metTest(`/api/deelnemers?${p}`), { credentials: "same-origin" })
       .then(async (a) => (a.ok ? (setData(await a.json()), setFout(null)) : setFout(`HTTP ${a.status}`)))
       .catch(() => setFout("niet bereikbaar"));
   }, [academie, zoek]);

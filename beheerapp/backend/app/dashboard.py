@@ -59,15 +59,21 @@ def _naam(k: Kind) -> str:
     return f"{k.voornaam} {k.achternaam}".strip()
 
 
-def _ontvangen(s: Session, van: date, tot: date, academie: str | None) -> dict:
+def _ontvangen(s: Session, van: date, tot: date, academie: str | None, test: bool = False) -> dict:
     """Wat in [van, tot) betaald is: abonnementen (start en verlenging) en losse orders."""
     begin, eind = datetime.combine(van, time.min), datetime.combine(tot, time.min)
     q_abo = (
         select(func.coalesce(func.sum(Betaling.bedrag_cent), 0))
         .join(Abonnement, Betaling.abonnement_id == Abonnement.id)
-        .where(Betaling.status.in_(BETAALD), Betaling.betaald_op >= begin, Betaling.betaald_op < eind)
+        .where(
+            Abonnement.test == test,
+            Betaling.status.in_(BETAALD),
+            Betaling.betaald_op >= begin,
+            Betaling.betaald_op < eind,
+        )
     )
     q_los = select(func.coalesce(func.sum(Inschrijving.bedrag_cent), 0)).where(
+        Inschrijving.test == test,
         Inschrijving.status.in_(BETAALD), Inschrijving.betaald_op >= begin, Inschrijving.betaald_op < eind
     )
     if academie:
@@ -108,9 +114,9 @@ def _einden(s: Session, abonnementen: list[Abonnement]) -> dict[int, date | None
     return einden
 
 
-def _per_maand(s: Session, laatste: date, academie: str | None) -> list[dict]:
+def _per_maand(s: Session, laatste: date, academie: str | None, test: bool = False) -> list[dict]:
     """Per maand het aantal abonnementen dat aan het eind van de maand liep, plus nieuw en gestopt."""
-    q = select(Abonnement).where(Abonnement.status != "pending")
+    q = select(Abonnement).where(Abonnement.test == test, Abonnement.status != "pending")
     if academie:
         q = q.where(Abonnement.academie_code == academie)
     abonnementen = list(s.scalars(q))
@@ -134,15 +140,17 @@ def _per_maand(s: Session, laatste: date, academie: str | None) -> list[dict]:
     return reeks
 
 
-def _gepauzeerd_vandaag(s: Session, vandaag: date) -> list[Pauze]:
+def _gepauzeerd_vandaag(s: Session, vandaag: date, test: bool = False) -> list[Pauze]:
     return list(
         s.scalars(
-            select(Pauze).where(Pauze.status == "goedgekeurd", Pauze.van <= vandaag, Pauze.tot >= vandaag)
+            select(Pauze).where(
+                Pauze.test == test, Pauze.status == "goedgekeurd", Pauze.van <= vandaag, Pauze.tot >= vandaag
+            )
         )
     )
 
 
-def _abonnement_bij_pauze(s: Session, pauzes: list[Pauze]) -> dict[int, Abonnement]:
+def _abonnement_bij_pauze(s: Session, pauzes: list[Pauze], test: bool = False) -> dict[int, Abonnement]:
     """Per pauze het abonnement: via de koppeling, anders via het WooCommerce-nummer."""
     ids = {p.abonnement_id for p in pauzes if p.abonnement_id}
     woo = {p.woo_abonnement_id for p in pauzes if not p.abonnement_id}
@@ -150,7 +158,10 @@ def _abonnement_bij_pauze(s: Session, pauzes: list[Pauze]) -> dict[int, Abonneme
     if ids or woo:
         gevonden = list(
             s.scalars(
-                select(Abonnement).where(or_(Abonnement.id.in_(ids), Abonnement.woo_abonnement_id.in_(woo)))
+                select(Abonnement).where(
+                    Abonnement.test == test,
+                    or_(Abonnement.id.in_(ids), Abonnement.woo_abonnement_id.in_(woo)),
+                )
             )
         )
     op_id = {a.id: a for a in gevonden}
@@ -173,10 +184,11 @@ def _item(soort: str, a: Abonnement, tekst: str, toelichting: str) -> dict:
     }
 
 
-def _aandacht(s: Session, vandaag: date, academie: str | None) -> dict:
+def _aandacht(s: Session, vandaag: date, academie: str | None, test: bool = False) -> dict:
     """Wat opgepakt moet worden, per soort; elk item over een abonnement linkt naar dat abonnement."""
 
     def _filter(q):
+        q = q.where(Abonnement.test == test)
         return q.where(Abonnement.academie_code == academie) if academie else q
 
     # Mislukte incasso: het abonnement wacht op betaling, of de laatste betaling is mislukt.
@@ -227,12 +239,16 @@ def _aandacht(s: Session, vandaag: date, academie: str | None) -> dict:
         s.scalars(
             select(Pauze)
             .where(
-                Pauze.status == "goedgekeurd", Pauze.van <= vandaag, Pauze.tot >= vandaag, Pauze.tot <= grens
+                Pauze.test == test,
+                Pauze.status == "goedgekeurd",
+                Pauze.van <= vandaag,
+                Pauze.tot >= vandaag,
+                Pauze.tot <= grens,
             )
             .order_by(Pauze.tot, Pauze.id)
         )
     )
-    bij_pauze = _abonnement_bij_pauze(s, aflopend)
+    bij_pauze = _abonnement_bij_pauze(s, aflopend, test)
     for p in aflopend:
         a = bij_pauze.get(p.id)
         if a is None or (academie and a.academie_code != academie):
@@ -292,7 +308,7 @@ def _aandacht(s: Session, vandaag: date, academie: str | None) -> dict:
         for v in vakanties
     ]
     # Pauzeaanvragen van ouders die nog een besluit nodig hebben (GRO-112).
-    q_aanvragen = select(func.count(Pauze.id)).where(Pauze.status == "aangevraagd")
+    q_aanvragen = select(func.count(Pauze.id)).where(Pauze.test == test, Pauze.status == "aangevraagd")
     if academie:
         q_aanvragen = q_aanvragen.where(Pauze.academie_code == academie)
     return {
@@ -302,9 +318,11 @@ def _aandacht(s: Session, vandaag: date, academie: str | None) -> dict:
     }
 
 
-def _dashboard(s: Session, vandaag: date, maand: date, academie: str | None) -> dict:
+def _dashboard(s: Session, vandaag: date, maand: date, academie: str | None, test: bool = False) -> dict:
+    """`test`: alleen gegevens van test.grovia.nl in plaats van alleen echte (GRO-144)."""
+
     def _telling(*voorwaarden) -> int:
-        q = select(func.count(Abonnement.id)).where(*voorwaarden)
+        q = select(func.count(Abonnement.id)).where(Abonnement.test == test, *voorwaarden)
         if academie:
             q = q.where(Abonnement.academie_code == academie)
         return s.scalar(q) or 0
@@ -312,12 +330,12 @@ def _dashboard(s: Session, vandaag: date, maand: date, academie: str | None) -> 
     per_status = dict(
         s.execute(
             select(Abonnement.academie_code, func.count(Abonnement.id))
-            .where(Abonnement.status == "active")
+            .where(Abonnement.test == test, Abonnement.status == "active")
             .group_by(Abonnement.academie_code)
         ).all()
     )
-    pauzes = _gepauzeerd_vandaag(s, vandaag)
-    bij_pauze = _abonnement_bij_pauze(s, pauzes)
+    pauzes = _gepauzeerd_vandaag(s, vandaag, test)
+    bij_pauze = _abonnement_bij_pauze(s, pauzes, test)
     gepauzeerd = {
         a.id
         for p in pauzes
@@ -329,6 +347,7 @@ def _dashboard(s: Session, vandaag: date, maand: date, academie: str | None) -> 
         select(func.count(AbonnementGebeurtenis.id))
         .join(Abonnement, AbonnementGebeurtenis.abonnement_id == Abonnement.id)
         .where(
+            Abonnement.test == test,
             AbonnementGebeurtenis.soort == "opgezegd",
             AbonnementGebeurtenis.moment >= begin,
             AbonnementGebeurtenis.moment < eind,
@@ -346,10 +365,10 @@ def _dashboard(s: Session, vandaag: date, maand: date, academie: str | None) -> 
             "loopt_af": _telling(Abonnement.status == "pending-cancel"),
             "beeindigd": _telling(Abonnement.status == "cancelled"),
             "opgezegd_in_maand": opgezegd_in_maand or 0,
-            "ontvangen": _ontvangen(s, maand, _volgende_maand(maand), academie),
+            "ontvangen": _ontvangen(s, maand, _volgende_maand(maand), academie, test),
         },
-        "per_maand": _per_maand(s, maand, academie),
-        "aandacht": _aandacht(s, vandaag, academie),
+        "per_maand": _per_maand(s, maand, academie, test),
+        "aandacht": _aandacht(s, vandaag, academie, test),
     }
 
 
@@ -360,6 +379,7 @@ def maak_dashboard_router() -> APIRouter:
     def dashboard(
         maand: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}$")] = None,
         academie: Annotated[str | None, Query(max_length=10)] = None,
+        test: bool = False,
         s: Session = Depends(haal_sessie),
         _gebruiker: Gebruiker = Depends(huidige_gebruiker),
     ) -> dict:
@@ -368,6 +388,6 @@ def maak_dashboard_router() -> APIRouter:
             gekozen = date.fromisoformat(f"{maand}-01") if maand else _eerste_van(vandaag)
         except ValueError as fout:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "onbekende maand") from fout
-        return _dashboard(s, vandaag, gekozen, academie or None)
+        return _dashboard(s, vandaag, gekozen, academie or None, test)
 
     return router
