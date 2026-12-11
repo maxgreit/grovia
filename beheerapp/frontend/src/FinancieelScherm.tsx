@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Staafgrafiek from "./Staafgrafiek";
+import { metTest } from "./testmodus";
 
 // Financieel en afdracht per academie (GRO-123). Per kalendermaand: ontvangen (abonnementen en losse
 // orders), korting en verrekening bij uitval, en de afdracht aan de vereniging: per training per abonnee
@@ -52,7 +53,7 @@ export default function FinancieelScherm() {
 
   useEffect(() => {
     let weg = false;
-    fetch(`/api/financieel?maand=${maand}`, { credentials: "same-origin" }).then(async (a) => {
+    fetch(metTest(`/api/financieel?maand=${maand}`), { credentials: "same-origin" }).then(async (a) => {
       if (weg) return;
       if (!a.ok) {
         setFout(a.status === 403 ? "Je hebt nog geen toegang." : `Het overzicht laden lukte niet (${a.status}).`);
@@ -93,7 +94,7 @@ export default function FinancieelScherm() {
             ›
           </button>
         </div>
-        <a className="knop" href={`/api/financieel/export?maand=${maand}`} download>
+        <a className="knop" href={metTest(`/api/financieel/export?maand=${maand}`)} download>
           Exporteer naar Excel (CSV)
         </a>
       </div>

@@ -199,11 +199,12 @@ def maak_teamindeling_router() -> APIRouter:
         return _instellingen(s)
 
     @router.get("/{code}")
-    def indeling(code: str, datum: date | None = Query(default=None), s: Session = Depends(haal_sessie),
+    def indeling(code: str, datum: date | None = Query(default=None), test: bool = False,
+                 s: Session = Depends(haal_sessie),
                  gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> dict:
         _academie(s, code)
         training = _datum_of_eerstvolgende(s, code, datum)
-        uit = _indeling(bereken_indeling(s, code, training))
+        uit = _indeling(bereken_indeling(s, code, training, test))
         uit["eerstvolgende"] = datum is None
         uit["rechten"] = {"wijzigen": gebruiker.rol == "beheerder"}
         return uit
@@ -219,11 +220,12 @@ def maak_teamindeling_router() -> APIRouter:
         return {"kind_id": invoer.kind_id, "groep": invoer.groep}
 
     @router.get("/{code}/export")
-    def export(code: str, datum: date | None = Query(default=None), s: Session = Depends(haal_sessie),
+    def export(code: str, datum: date | None = Query(default=None), test: bool = False,
+               s: Session = Depends(haal_sessie),
                _gebruiker: Gebruiker = Depends(huidige_gebruiker)) -> Response:
         _academie(s, code)
         training = _datum_of_eerstvolgende(s, code, datum)
-        data = _indeling(bereken_indeling(s, code, training))
+        data = _indeling(bereken_indeling(s, code, training, test))
         buffer = io.StringIO()
         schrijver = csv.writer(buffer, delimiter=";")
         schrijver.writerow(["segment", "ranking", "naam", "geboortedatum", "club", "team", "totaalscore",

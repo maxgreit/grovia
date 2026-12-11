@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { metTest } from "./testmodus";
 
 // Pauzeaanvragen (GRO-112): de ouder vraagt aan in Mijn account, Grovia beslist hier.
 type Pauze = {
@@ -38,7 +39,7 @@ export default function PauzesScherm() {
   const [fout, setFout] = useState<string | null>(null);
 
   const laad = useCallback(() => {
-    fetch("/api/pauzes", { credentials: "same-origin" })
+    fetch(metTest("/api/pauzes"), { credentials: "same-origin" })
       .then(async (a) => (a.ok ? setData((await a.json()) as Overzicht) : setFout(`HTTP ${a.status}`)))
       .catch(() => setFout("niet bereikbaar"));
   }, []);

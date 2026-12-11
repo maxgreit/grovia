@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-039: Testgegevens in dezelfde beheerapp, herkend aan een eigen sleutel voor test.grovia.nl
+**Datum:** 2026-12-11
+**Status:** Geaccepteerd (keuze Max, 10 en 11 december; GRO-144)
+
+**Context:** test.grovia.nl en grovia.nl sturen abonnementen, orders en pauzes naar dezelfde beheerapp (ADR-034). Na de livegang mogen testabonnementen niet in de echte cijfers zitten, en ze moeten in één keer weg kunnen. test.grovia.nl is een kopie van live: klant-, abonnement- en ordernummers en kind-uuid's kunnen op beide sites gelijk zijn, dus zonder scheiding zou een testopname een echte rij overschrijven.
+
+**Beslissing:** Een testvlag, geen aparte omgeving (Max, 10 december). De WordPress-**sleutel** bepaalt de omgeving (Max, 11 december): test.grovia.nl krijgt een eigen sleutel (`GROVIA_WORDPRESS_TEST_SLEUTEL`); wat daarmee binnenkomt, krijgt `test = 1` op `ouder`, `kind`, `abonnement`, `betaling`, `inschrijving` en `pauze` (migratie 0015). De unieke sleutels op de WooCommerce-ID's gelden per omgeving (`test`, woo-id), en elke site krijgt alleen zijn eigen pauzes terug. De schermen tonen standaard alleen echte gegevens; de schakelaar "Toon testgegevens" toont alleen testgegevens, nooit door elkaar. `python -m app.beheer verwijder-testdata` telt en verwijdert (met `--ja`) alleen testrijen. Bestaande rijen worden bij de migratie als test gemarkeerd: live stuurde toen nog niets (plugin 0.14 stond alleen op test).
+
+**Alternatieven:** *Aparte omgeving test.intern.grovia.nl* (tweede Container App en database) — dubbele kosten en uitrol; afgewezen door Max. *Header of veld uit `wp-config.php` (`GROVIA_OMGEVING`)* — vraagt een pluginwijziging, en een vergeten regel laat testgegevens als echt binnenkomen; een eigen sleutel faalt veilig (zonder sleutel komt test er niet in).
+
+**Gevolgen:** Geen pluginwijziging; op test.grovia.nl de sleutel in `wp-config.php` vervangen. De koppeling met test verbreken = het secret weghalen. Een ouder of kind van test en dezelfde van live zijn twee rijen. Terugdraaien van migratie 0015 kan pas als er geen testrij meer een nummer deelt met een echte rij (eerst `verwijder-testdata`). Is de aanname over de bestaande rijen fout, dan per tabel `UPDATE … SET test = 0` voor de echte rijen.
+
+---
+
 ## ADR-038: Overstap maand → jaar als eigen wissel op hetzelfde abonnement
 **Datum:** 2026-12-10
 **Status:** Geaccepteerd (besluiten Max, 10 december; GRO-139)
