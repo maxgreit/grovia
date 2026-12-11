@@ -10,8 +10,10 @@ define( 'ABSPATH', __DIR__ );
 require __DIR__ . '/../../plugins/grovia-abonnementen/rooster.php';
 require __DIR__ . '/../../plugins/grovia-abonnementen/overzicht.php';
 require __DIR__ . '/../../plugins/grovia-abonnementen/pagina.php';
+require __DIR__ . '/../../plugins/grovia-abonnementen/academiestijl.php';
 
 $fouten = 0;
+const GROVIA_ABO_ACADEMIE_NAMEN_TEST = array( 'KA' => 'Kolping Academie', 'SU' => 'Schagen United Academie', 'SVW' => "SVW'27 Academie" ); // zoals mijnaccount.php
 function gelijk( $verwacht, $uitkomst, string $omschrijving ): void {
 	global $fouten;
 	if ( $verwacht === $uitkomst ) {
@@ -47,6 +49,19 @@ gelijk( 3, count( $kal['weken'][4] ) - count( array_filter( $kal['weken'][4] ) )
 // Jaarabonnement (ADR-025): 40 trainingen.
 gelijk( 46000, grovia_abo_jaarbedrag( 1150 ), 'jaar speler € 460' );
 gelijk( 54000, grovia_abo_jaarbedrag( 1350 ), 'jaar keeper € 540' );
+
+// Clubkleuren per academie (GRO-141), uit academie.js van de mock-up.
+gelijk( '#FEDF32', grovia_abo_academie_stijl( 'SU' )['accent'], 'Schagen United geel' );
+gelijk( '#E63812', grovia_abo_academie_stijl( 'KA' )['accent'], 'Kolping rood' );
+gelijk( '#1F3C88', grovia_abo_academie_stijl( 'KA' )['tweede'], 'Kolping tweede kleur blauw' );
+gelijk( '#518F34', grovia_abo_academie_stijl( 'SVW' )['accent'], "SVW'27 groen" );
+gelijk( '#FF5C00', grovia_abo_academie_stijl( 'XX' )['accent'], 'onbekende academie: Grovia-oranje' );
+foreach ( array( 'SU', 'KA', 'SVW' ) as $code ) {
+	$s = grovia_abo_academie_stijl( $code );
+	gelijk( true, str_starts_with( $s['logo'], 'https://grovia.nl/wp-content/uploads/' ) && str_starts_with( $s['hero'], 'https://grovia.nl/wp-content/uploads/' ), "{$code}: logo en hero uit de mediabibliotheek" );
+	gelijk( $s['naam'], GROVIA_ABO_ACADEMIE_NAMEN_TEST[ $code ], "{$code}: naam gelijk aan Mijn account" );
+}
+gelijk( '--oranje:#E63812;--oranje-hover:#C92F0E;--op-accent:#FFFFFF;--accent-zacht:#FDEBE6;--tweede:#1F3C88', grovia_abo_academie_css_vars( 'KA' ), 'CSS-variabelen voor Kolping' );
 
 echo $fouten ? "\n{$fouten} fout(en)\n" : "\nalles groen\n";
 exit( $fouten ? 1 : 0 );

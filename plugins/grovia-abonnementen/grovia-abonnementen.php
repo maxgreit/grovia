@@ -24,6 +24,7 @@ require_once __DIR__ . '/checkout-account.php';
 require_once __DIR__ . '/overzicht.php';
 require_once __DIR__ . '/mijnaccount.php';
 require_once __DIR__ . '/pagina.php';
+require_once __DIR__ . '/academiestijl.php';
 require_once __DIR__ . '/academiepagina.php';
 require_once __DIR__ . '/koppeling.php';
 require_once __DIR__ . '/verrekening-wp.php';
