@@ -199,8 +199,8 @@ add_action('wp_footer', function () {
 	.ka-groep.is-open .ka-groep-pijl{ transform:rotate(90deg); }
 	</style>
 	<script>
-	(function(){
-		const form = document.querySelector('form.variations_form');
+	// Elke cyclusvorm krijgt pillen; de academiepagina (GRO-146) toont er twee (speler en keeper).
+	document.querySelectorAll('form.variations_form').forEach(function(form){
 		if(!form) return;
 
 		const sizesWrap = form.querySelector('.ka-tenue-sizes');
@@ -349,7 +349,7 @@ add_action('wp_footer', function () {
 			});
 		}
 
-		jQuery(document).on('found_variation', function(e, variation){
+		jQuery(form).on('found_variation', function(e, variation){
 			updateActive();
 
 			let needs = false;
@@ -364,7 +364,7 @@ add_action('wp_footer', function () {
 			toggleSizes(needs);
 		});
 
-		jQuery(document).on('reset_data', function(){
+		jQuery(form).on('reset_data', function(){
 			updateActive();
 			toggleSizes(false);
 		});
@@ -376,7 +376,7 @@ add_action('wp_footer', function () {
 
 		updateActive();
 		toggleSizes(needsSizesFromValue(select.value));
-	})();
+	});
 	</script>
 	<?php
 }, 100);

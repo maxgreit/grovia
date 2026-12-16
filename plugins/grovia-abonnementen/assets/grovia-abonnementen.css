@@ -219,6 +219,22 @@
 .grovia-abo-pagina[data-soort=keeper] [data-alleen-soort=speler],
 .grovia-abo-pagina[data-periode=maand] [data-alleen-periode=jaar],
 .grovia-abo-pagina[data-periode=jaar] [data-alleen-periode=maand] { display: none; }
+/* Abonnement of Per cyclus (GRO-146) */
+.grovia-abo-pagina[data-vorm=abonnement] [data-alleen-vorm=cyclus],
+.grovia-abo-pagina[data-vorm=cyclus] [data-alleen-vorm=abonnement] { display: none; }
+.grovia-abo-pagina .vorm-schakel { margin: 4px 0 18px; }
+.grovia-abo-pagina .cyclus > .klein { margin: 0 0 6px; }
+.grovia-abo-pagina .cyclus-bestellen table.variations { width: 100%; border: 0; margin: 0 0 12px; }
+.grovia-abo-pagina .cyclus-bestellen table.variations th { display: none; }
+.grovia-abo-pagina .cyclus-bestellen table.variations td { display: block; padding: 0; border: 0; background: transparent; }
+.grovia-abo-pagina .cyclus-bestellen .ka-hidden-select { display: none !important; }
+.grovia-abo-pagina .cyclus-bestellen .ka-variation-pills { display: flex; flex-direction: column; gap: 8px; }
+.grovia-abo-pagina .cyclus-bestellen .ka-pill { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--vlak-2); color: var(--inkt); border: 1px solid var(--rand); border-radius: 14px; padding: 12px 14px; font: 600 15px "Figtree", system-ui, sans-serif; cursor: pointer; text-align: left; }
+.grovia-abo-pagina .cyclus-bestellen .ka-pill:hover { border-color: var(--oranje); background: var(--vlak-2); color: var(--inkt); }
+.grovia-abo-pagina .cyclus-bestellen .ka-pill.is-active { border-color: var(--oranje); box-shadow: inset 0 0 0 1px var(--oranje); }
+.grovia-abo-pagina .cyclus-bestellen .ka-pill-price { color: var(--zacht); font-weight: 700; }
+.grovia-abo-pagina .cyclus-bestellen .reset_variations { display: none !important; }
+.grovia-abo-pagina .cyclus-bestellen .woocommerce-variation-price { margin: 0 0 10px; font-weight: 800; }
 @media (max-width: 860px) {
 	.grovia-abo-pagina .in { padding: 0 16px; }
 	.grovia-abo-pagina .hero { border-radius: 0 0 32px 32px; }

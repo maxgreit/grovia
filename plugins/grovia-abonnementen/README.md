@@ -15,7 +15,8 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `mijnaccount.php` | Overzicht (vervangt het dashboard), kindpagina, prijs per training op productpagina, winkelwagen, Mijn account en mails, menu. |
 | `templates/dashboard.php` | Vervangt `myaccount/dashboard.php` van WooCommerce. |
 | `pagina.php` | Puur rekendeel voor de abonnementspagina (GRO-133): maandtabel, kalender, jaarprijs. Getest in `tests/php/test_abonnementen_pagina.php`. |
-| `academiepagina.php` | Abonnementspagina per academie: speler- en keeperproduct opzoeken, keeperlink doorsturen, eigen sjabloon kiezen. |
+| `academiepagina.php` | Abonnementspagina per academie: speler- en keeperproduct opzoeken, keeperlink doorsturen, eigen sjabloon kiezen; cyclusproducten opzoeken en doorsturen (GRO-146). |
+| `cyclus.php` | Puur: welke academies de keuze Abonnement / Per cyclus hebben, wat een cyclusproduct is en welke vorm open staat (GRO-146). Getest in `tests/php/test_abonnementen_cyclus.php`. |
 | `templates/abonnement.php` | Sjabloon van de abonnementspagina (naar `docs/mockups-abonnementen/product.html`), in de clubkleuren (GRO-141): hero met foto en logo, eerst de keuzes en Bestellen, daarna kind, start en het formulier. |
 | `academiestijl.php` | Puur: clubkleuren, logo en hero per academie (uit `docs/mockups-abonnementen/academie.js`) en de CSS-variabelen daarvoor. Gedeeld door de abonnementspagina en Mijn account. Getest in `tests/php/test_abonnementen_pagina.php`. |
 | `pauze.php` | Puur rekendeel voor pauze en opzeggen (GRO-112): einddatum pauze, controle aanvraag, trainingen in een pauze, opzegdatum. Getest in `tests/php/test_abonnementen_pauze.php`. |
@@ -106,6 +107,12 @@ Op test: producten #1806–#1811.
 - **Bestelpaneel:** speler of keeper, per maand of per jaar, startbedrag en "Nu te betalen", en daaronder het gewone bestelformulier van WooCommerce (kindkeuze, vereniging en team). Speler/keeper zet in de browser het product en het plan in het formulier (`add-to-cart`, `convert_to_sub_<id>`); de server controleert alles zoals voorheen.
 - **Per jaar:** toont € 460 (speler) of € 540 (keeper), 40 trainingen × € 11,50 / € 13,50, en zet het jaarplan in het formulier (GRO-125). Heeft een product (nog) geen jaarplan, dan staat er "kun je binnenkort afsluiten" en is het formulier bij "per jaar" verborgen.
 - Andere producten houden het sjabloon van het thema.
+
+## Abonnement én cyclus (GRO-146, ADR-042)
+
+- **Alleen voor academies in `GROVIA_ABO_MET_CYCLUS`** (nu SVW). Bovenaan het bestelpaneel staat Abonnement / Per cyclus; `?vorm=cyclus` opent meteen per cyclus.
+- **Per cyclus** toont het gewone variatieformulier van het cyclusproduct van de gekozen soort (pillen en maten uit het child theme). Het formulier verstuurt naar de academiepagina zelf, zodat een fout daar terugkomt.
+- **Cyclusproduct:** variabel product in de academiecategorie met `voetbaltraining` of `keeperstraining`, zonder `abonnement`, `proef-training`, `evenement` of `minimove`, attribuut `pa_inschrijving`. Zijn productpagina stuurt door naar de academiepagina.
 
 ## Koppeling met de beheerapp (GRO-132)
 

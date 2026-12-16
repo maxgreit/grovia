@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-042: Abonnement én cyclus op de academiepagina, per academie aan te zetten
+**Datum:** 2026-12-16
+**Status:** Geaccepteerd (GRO-146)
+
+**Context:** Max wil dat SVW naast abonnementen ook cycli aanbiedt. Op test.grovia.nl stonden alleen de standaard cyclusproducten. Er waren drie vormen: één pagina met een keuze bovenaan, twee pagina's die naar elkaar linken, of een keuzepagina met twee tegels.
+
+**Beslissing:** Eén pagina (keuze Max, 2026-12-16): de abonnementspagina van de academie krijgt bovenaan de schakelaar Abonnement / Per cyclus. Per cyclus toont het gewone WooCommerce-variatieformulier van het cyclusproduct (speler of keeper), zodat cyclus, tenuematen, het kind op de checkout, de tags en de afdracht werken zoals bij Kolping en Schagen United. Het formulier verstuurt naar de academiepagina; de productpagina van het cyclusproduct stuurt door naar `?vorm=cyclus`. De keuze staat per academie aan in `GROVIA_ABO_MET_CYCLUS` (nu alleen SVW). Een cyclusproduct is een variabel product in de academiecategorie met `voetbaltraining` of `keeperstraining`, zonder `abonnement`, `proef-training`, `evenement` of `minimove`. Prijzen gelijk aan Kolping (Max).
+
+**Alternatieven:** *Twee gelinkte pagina's* — minder werk, maar twee links voor ouders en de cyclus in de oude themastijl. *Keuzepagina met tegels* — extra klik en een extra pagina om te onderhouden. *Automatisch voor elke academie met een cyclusproduct* — dan veranderen de pagina's van Kolping en Schagen United ongevraagd.
+
+**Gevolgen:** De pillen van het child theme werken nu voor elk variatieformulier op een pagina, niet alleen het eerste. Abonnement en cyclus gaan nog steeds apart door de checkout (GRO-108). Een academie erbij = de code toevoegen aan `GROVIA_ABO_MET_CYCLUS` en cyclusproducten aanmaken.
+
+---
+
 ## ADR-041: Deelnemersexport als eigen plugin, abonnementen via het abonnement zelf
 **Datum:** 2026-12-11
 **Status:** Geaccepteerd (GRO-145)

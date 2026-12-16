@@ -24,6 +24,37 @@ function grovia_abo_academie_producten( string $academie ): array {
 	return $uit;
 }
 
+/**
+ * Cyclusproducten (speler en keeper) van een academie met de keuze Abonnement / Per cyclus (GRO-146). Leeg voor de
+ * andere academies.
+ *
+ * @return array<string,WC_Product> soort => product
+ */
+function grovia_abo_academie_cycli( string $academie ): array {
+	if ( ! in_array( $academie, GROVIA_ABO_MET_CYCLUS, true ) ) {
+		return array();
+	}
+	$slug = array_search( $academie, GROVIA_ABO_ACADEMIE_CATEGORIEEN, true );
+	$uit  = array();
+	foreach ( wc_get_products( array( 'category' => array( $slug ), 'type' => 'variable', 'status' => 'publish', 'limit' => -1 ) ) as $product ) {
+		$info = grovia_abo_cyclus_product( $product );
+		if ( $info && ! isset( $uit[ $info['soort'] ] ) && $product->is_purchasable() ) {
+			$uit[ $info['soort'] ] = $product;
+		}
+	}
+	return array_filter( array( 'speler' => $uit['speler'] ?? null, 'keeper' => $uit['keeper'] ?? null ) ); // speler eerst
+}
+
+/** Academie en soort van een cyclusproduct van een academie met de keuze (GRO-146), of null. */
+function grovia_abo_cyclus_product( $product ): ?array {
+	if ( ! $product instanceof WC_Product ) {
+		return null;
+	}
+	$id    = $product->get_parent_id() ?: $product->get_id();
+	$slugs = wp_get_post_terms( $id, 'product_cat', array( 'fields' => 'slugs' ) );
+	return is_wp_error( $slugs ) ? null : grovia_abo_cyclus_info( $slugs );
+}
+
 /** Id van het maandplan van een product (WooCommerce Subscriptions, plannen); anders het eerste plan. */
 function grovia_abo_plan_id( WC_Product $product ): string {
 	$id = grovia_abo_plan_id_voor( $product, 'month' );
@@ -91,6 +122,40 @@ add_action(
 		}
 	},
 	5
+);
+
+/* GRO-146: het cyclusproduct van een academie met de keuze heeft geen eigen pagina meer: door naar de academiepagina
+   met Per cyclus gekozen. Zonder abonnementsproduct blijft de gewone productpagina staan. */
+add_action(
+	'template_redirect',
+	function () {
+		if ( ! function_exists( 'is_product' ) || ! is_product() || 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			return;
+		}
+		$cyclus = grovia_abo_cyclus_product( wc_get_product( get_queried_object_id() ) );
+		if ( null === $cyclus ) {
+			return;
+		}
+		$speler = grovia_abo_academie_producten( $cyclus['academie'] )['speler'];
+		if ( $speler ) {
+			wp_safe_redirect( add_query_arg( array( 'vorm' => 'cyclus', 'soort' => $cyclus['soort'] ), get_permalink( $speler->get_id() ) ) );
+			exit;
+		}
+	},
+	5
+);
+
+/* GRO-146: het cyclusformulier op de academiepagina verstuurt naar de academiepagina zelf, zodat een fout (bijv. maten
+   vergeten) daar terugkomt, met Per cyclus open. */
+add_filter(
+	'woocommerce_add_to_cart_form_action',
+	function ( $actie ) {
+		global $product;
+		if ( did_action( 'grovia_abo_academiepagina' ) && null !== grovia_abo_cyclus_product( $product ) ) {
+			return add_query_arg( 'vorm', 'cyclus', get_permalink( get_queried_object_id() ) );
+		}
+		return $actie;
+	}
 );
 
 /* Eigen sjabloon voor abonnementsproducten; andere producten houden het sjabloon van het thema. */
