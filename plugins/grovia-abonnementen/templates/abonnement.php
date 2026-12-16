@@ -36,6 +36,17 @@ if ( isset( $soorten['keeper'] ) && ( 'keeper' === ( $_GET['soort'] ?? '' ) || $
 } elseif ( isset( $soorten['speler'] ) && $verstuurd === $soorten['speler']['id'] ) {
 	$gekozen = 'speler';
 }
+// GRO-146: bij een academie met cyclusproducten bovenaan de keuze Abonnement / Per cyclus.
+$cycli = grovia_abo_academie_cycli( $academie );
+$vorm  = grovia_abo_vorm( sanitize_key( wp_unslash( $_GET['vorm'] ?? '' ) ), $verstuurd, array_values( array_map( fn( $c ) => $c->get_id(), $cycli ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
+foreach ( $cycli as $s => $c ) {
+	if ( $verstuurd === $c->get_id() ) {
+		$gekozen = $s;
+	}
+}
+if ( 'cyclus' === $vorm && ! isset( $cycli[ $gekozen ] ) ) {
+	$gekozen = array_key_first( $cycli );
+}
 // GRO-125: per jaar kan alleen als elk product een jaarplan heeft. Na een mislukte verzending met het jaarplan: per jaar.
 $jaar_kan = (bool) $soorten && ! in_array( '', array_column( $soorten, 'jaarplan' ), true );
 $periode  = 'maand';
@@ -74,7 +85,7 @@ $faq = array(
 
 get_header();
 $stijl    = grovia_abo_academie_stijl( $academie );
-$stap_2   = $verstuurd > 0; // na een mislukte verzending staat het formulier meteen open
+$stap_2   = $verstuurd > 0 && 'abonnement' === $vorm; // na een mislukte verzending staat het formulier meteen open
 $totaal   = function ( string $periode ) use ( $soorten, $e ): void {
 	foreach ( $soorten as $s => $g ) {
 		foreach ( $g['starts'] as $i => $o ) {
@@ -89,7 +100,7 @@ $totaal   = function ( string $periode ) use ( $soorten, $e ): void {
 	}
 };
 ?>
-<div class="grovia-abo-pagina<?php echo $stap_2 ? ' stap-2' : ''; ?>" data-soort="<?php echo esc_attr( $gekozen ); ?>" data-periode="<?php echo esc_attr( $periode ); ?>"
+<div class="grovia-abo-pagina<?php echo $stap_2 ? ' stap-2' : ''; ?>" data-soort="<?php echo esc_attr( $gekozen ); ?>" data-periode="<?php echo esc_attr( $periode ); ?>" data-vorm="<?php echo esc_attr( $vorm ); ?>"
 	data-soorten="<?php echo esc_attr( wp_json_encode( array_map( fn( $g ) => array( 'id' => $g['id'], 'plan' => $g['plan'], 'jaarplan' => $g['jaarplan'] ), $soorten ) ) ); ?>">
 	<div class="grovia-abo" style="<?php echo esc_attr( grovia_abo_academie_css_vars( $academie ) . ( $stijl['hero'] ? ';--hero:url(' . esc_url_raw( $stijl['hero'] ) . ')' : '' ) ); ?>">
 		<section class="hero">
@@ -98,8 +109,8 @@ $totaal   = function ( string $periode ) use ( $soorten, $e ): void {
 					<img class="clublogo" src="<?php echo esc_url( $stijl['logo'] ); ?>" alt="<?php echo esc_attr( $naam ); ?>">
 				<?php endif; ?>
 				<div class="kruimel"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / <span><?php echo esc_html( $naam ); ?></span></div>
-				<h1>Abonnement <?php echo esc_html( $naam ); ?></h1>
-				<p>Elke week trainen bij de academie van je eigen club. Je betaalt alleen de trainingen die er zijn.</p>
+				<h1><?php echo esc_html( ( $cycli ? 'Trainen bij ' : 'Abonnement ' ) . $naam ); ?></h1>
+				<p><?php echo esc_html( $cycli ? 'Elke week trainen bij de academie van je eigen club. Kies een abonnement en betaal alleen de trainingen die er zijn, of schrijf je in per cyclus.' : 'Elke week trainen bij de academie van je eigen club. Je betaalt alleen de trainingen die er zijn.' ); ?></p>
 			</div>
 		</section>
 
@@ -109,6 +120,41 @@ $totaal   = function ( string $periode ) use ( $soorten, $e ): void {
 			<div class="product">
 				<aside class="kaart">
 					<h2><?php echo esc_html( $naam ); ?></h2>
+
+					<?php if ( $cycli ) : ?>
+						<div class="schakel vorm-schakel" role="group" aria-label="Abonnement of per cyclus">
+							<button type="button" class="<?php echo 'abonnement' === $vorm ? 'aan' : ''; ?>" data-kies-vorm="abonnement">Abonnement</button><button type="button" class="<?php echo 'cyclus' === $vorm ? 'aan' : ''; ?>" data-kies-vorm="cyclus">Per cyclus</button>
+						</div>
+
+						<div class="cyclus" data-alleen-vorm="cyclus">
+							<p class="klein">Je betaalt één keer voor een hele cyclus. Met een abonnement betaal je per training en loopt het vanzelf door.</p>
+							<?php if ( count( $cycli ) > 1 ) : ?>
+								<div class="stapkop"><h3>Speler of keeper?</h3></div>
+								<div class="pillen twee" role="group" aria-label="Speler of keeper">
+									<?php foreach ( array( 'speler' => array( 'Speler', 'In de groep' ), 'keeper' => array( 'Keeper', 'Met keeperstrainer' ) ) as $s => $t ) : ?>
+										<button type="button" class="pil" data-kies-soort="<?php echo esc_attr( $s ); ?>">
+											<span><b><?php echo esc_html( $t[0] ); ?></b><small><?php echo esc_html( $t[1] ); ?></small></span>
+										</button>
+									<?php endforeach; ?>
+								</div>
+							<?php endif; ?>
+							<div class="stapkop"><h3>Welke cyclus?</h3></div>
+							<?php
+							// Het gewone variatieformulier van het cyclusproduct: cyclus, maten en (op de checkout) het kind blijven werken
+							// zoals op de productpagina van de cyclus.
+							$pagina_product = $product;
+							foreach ( $cycli as $s => $c ) {
+								echo '<div class="bestellen cyclus-bestellen" data-alleen-soort="' . esc_attr( $s ) . '">';
+								$product = $c; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+								woocommerce_template_single_add_to_cart();
+								echo '</div>';
+							}
+							$product = $pagina_product; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+							?>
+						</div>
+					<?php endif; ?>
+
+					<div data-alleen-vorm="abonnement">
 					<div class="vanaf">
 						<span data-alleen-periode="maand"><?php echo $per_soort( fn( $g ) => $e( $g['prijs_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <small>per training</small></span>
 						<span data-alleen-periode="jaar"><?php echo $per_soort( fn( $g ) => $e( $g['jaar_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <small>per jaar (<?php echo $per_soort( fn( $g ) => grovia_abo_prijs_tekst( $g['jaar_prijs_cent'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>)</small></span>
@@ -205,6 +251,7 @@ $totaal   = function ( string $periode ) use ( $soorten, $e ): void {
 							<p class="klein midden" data-alleen-periode="jaar">Je betaalt het jaar in één keer met iDEAL. Na een jaar incasseren we de verlenging automatisch.</p>
 						<?php endif; ?>
 					</div>
+					</div><!-- data-alleen-vorm=abonnement -->
 				</aside>
 
 				<div class="links">
@@ -292,7 +339,7 @@ $totaal   = function ( string $periode ) use ( $soorten, $e ): void {
 ( function () {
 	var pagina = document.querySelector( '.grovia-abo-pagina' );
 	var soorten = JSON.parse( pagina.dataset.soorten );
-	var formulier = pagina.querySelector( '.bestellen form.cart' );
+	var formulier = pagina.querySelector( '.bestellen:not(.cyclus-bestellen) form.cart' );
 
 	// Subscriptions zet de knoptekst in de browser op zijn eigen tekst ("Add to cart"); geef hem die van de server.
 	var knop = formulier && formulier.querySelector( '.single_add_to_cart_button' );
@@ -356,6 +403,18 @@ $totaal   = function ( string $periode ) use ( $soorten, $e ): void {
 			pagina.dataset.periode = k.dataset.kiesPeriode;
 			knoppen( 'data-kies-periode', k.dataset.kiesPeriode );
 			zetPlan( k.dataset.kiesPeriode );
+		} );
+	} );
+	// GRO-146: Abonnement of Per cyclus. De keuze komt in de adresbalk, zodat terug en delen dezelfde vorm tonen.
+	pagina.querySelectorAll( '[data-kies-vorm]' ).forEach( function ( k ) {
+		k.addEventListener( 'click', function () {
+			pagina.dataset.vorm = k.dataset.kiesVorm;
+			knoppen( 'data-kies-vorm', k.dataset.kiesVorm );
+			if ( window.history && history.replaceState ) {
+				var url = new URL( window.location.href );
+				if ( 'cyclus' === k.dataset.kiesVorm ) { url.searchParams.set( 'vorm', 'cyclus' ); } else { url.searchParams.delete( 'vorm' ); }
+				history.replaceState( null, '', url );
+			}
 		} );
 	} );
 	pagina.querySelectorAll( '[data-weergave]' ).forEach( function ( k ) {
