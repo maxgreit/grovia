@@ -100,9 +100,6 @@ a.menu-item:hover:not(.aan) { background: rgba(255,255,255,.06); color: #fff; }
 .paneel-kop { font-size: 15px; margin: 2px 0 8px; }
 .paneel-balk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .kolommen { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; }
-.onderdeel { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid #f0efe8; font-size: 13px; }
-.onderdeel .code { font-weight: 600; color: var(--grijs); }
-.onderdeel .omschrijving { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tabel-houder.vlak { border: 0; border-radius: 0; }
 .tabel tr.groep td { background: #f6f5ef; font-weight: 600; border-bottom: 1px solid var(--lijn); }
 .knop.klein-knop { padding: 2px 8px; font-size: 12px; }
