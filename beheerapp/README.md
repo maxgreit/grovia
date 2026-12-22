@@ -227,6 +227,7 @@ Menu-item "Project", voor iedereen met een rol: per project de voortgang (onderd
 - **Afspraak** (HANDOFF, 19 november): werkelijke uren tegen € 70 per uur, met een maximum per project (36 en 39 uur). Uren boven het maximum worden niet gefactureerd. Facturen zijn € 750 per maand over beide projecten samen; een factuur zonder project geldt voor beide.
 - **Meerwerk** verhoogt het maximum zodra Grovia het accordeert. Uren op meerwerk tellen pas mee na akkoord van Grovia; uren binnen de scope hebben geen akkoord nodig.
 - **Rechten:** alleen adressen in `GROVIA_PROJECTBEHEER` boeken uren, wijzigen onderdelen en uurtarief, stellen meerwerk voor en registreren facturen. Accorderen kan iedereen met de rol beheerder die níet in projectbeheer staat; zo keurt niemand zijn eigen meerwerk goed.
+- **Onderdelen:** de tegel per project telt hoeveel onderdelen klaar, bezig en open zijn. De lijst zelf staat sinds 22 december 2026 niet meer in het scherm; de gegevens en `PUT /api/project/onderdelen/{id}` bestaan nog.
 - **Urentabel:** toont per regel de week (ISO-week, afgeleid van de datum) en geen ticketnummer, want Grovia leest mee. Bij boeken en wijzigen kies je een datum; `ticket` bestaat alleen nog in de API.
 - **Wijzigen:** urenregels (behalve geaccordeerde uren op meerwerk) en meerwerk dat nog voorgesteld is, via de knop Wijzigen. Na een besluit van Grovia ligt meerwerk vast.
 - **Verplaatsen:** bij Wijzigen kies je een ander project of meerwerk. Uren op meerwerk (ook op meerwerk dat nog voorgesteld is) staan ter akkoord tot Grovia ze accordeert.

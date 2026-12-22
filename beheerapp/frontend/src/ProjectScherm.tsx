@@ -175,7 +175,7 @@ function Balk({ p }: { p: Project }) {
   );
 }
 
-type Tab = "onderdelen" | "uren" | "meerwerk" | "facturen";
+type Tab = "uren" | "meerwerk" | "facturen";
 
 export default function ProjectScherm() {
   const [data, setData] = useState<Overzicht | null>(null);
@@ -217,11 +217,6 @@ export default function ProjectScherm() {
     data.urenregels.filter((r) => r.akkoord_status === "ter_akkoord").length;
   const tabs: { id: Tab; naam: string; aantal?: number; let?: boolean }[] = [
     { id: "uren", naam: "Uren", aantal: data.urenregels.length },
-    {
-      id: "onderdelen",
-      naam: "Onderdelen",
-      aantal: data.projecten.reduce((n, p) => n + p.onderdelen.length, 0),
-    },
     {
       id: "meerwerk",
       naam: "Meerwerk",
@@ -296,13 +291,6 @@ export default function ProjectScherm() {
         ))}
       </div>
 
-      {tab === "onderdelen" && (
-        <OnderdelenTab
-          projecten={data.projecten}
-          rechten={rechten}
-          actie={actie}
-        />
-      )}
       {tab === "uren" && <UrenTab data={data} actie={actie} />}
       {tab === "meerwerk" && (
         <MeerwerkTab
@@ -401,53 +389,6 @@ function ProjectKaart({ p }: { p: Project }) {
         {p.boven_maximum_minuten > 0 &&
           ` · ${uur(p.boven_maximum_minuten)} boven maximum, niet gefactureerd`}
       </div>
-    </div>
-  );
-}
-
-function OnderdelenTab({
-  projecten,
-  rechten,
-  actie,
-}: {
-  projecten: Project[];
-  rechten: Rechten;
-  actie: Actie;
-}) {
-  return (
-    <div className="kolommen">
-      {projecten.map((p) => (
-        <div key={p.id} className="paneel">
-          <h3 className="paneel-kop">
-            {p.nummer} · {p.naam}
-          </h3>
-          {p.onderdelen.map((o) => (
-            <div key={o.id} className="onderdeel">
-              <span className="code">{o.code}</span>
-              <span className="omschrijving" title={o.omschrijving}>
-                {o.omschrijving}
-              </span>
-              {rechten.projectbeheer ? (
-                <select
-                  className={`keuze ${STATUS_KLASSE[o.status] ?? ""}`}
-                  value={o.status}
-                  onChange={(e) =>
-                    actie(`/api/project/onderdelen/${o.id}`, "PUT", {
-                      status: e.target.value,
-                    })
-                  }
-                >
-                  <option value="open">open</option>
-                  <option value="bezig">bezig</option>
-                  <option value="klaar">klaar</option>
-                </select>
-              ) : (
-                <Status s={o.status} />
-              )}
-            </div>
-          ))}
-        </div>
-      ))}
     </div>
   );
 }
