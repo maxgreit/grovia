@@ -144,6 +144,9 @@
 .grovia-abo-pagina .pillen.twee { grid-template-columns: 1fr 1fr; }
 .grovia-abo-pagina .pil { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--vlak); border: 1px solid var(--rand); border-radius: 16px; padding: 14px 16px; cursor: pointer; color: var(--inkt); text-align: left; width: 100%; font: inherit; min-width: 0; }
 .grovia-abo-pagina .pillen.twee .pil { padding: 10px 14px; align-items: flex-start; }
+/* Past de prijs niet naast de tekst (smal paneel naast de uitleg), dan bij beide knoppen eronder (GRO-147). */
+.grovia-abo-pagina .pillen.twee { container-type: inline-size; }
+@container (max-width: 430px) { .grovia-abo-pagina .pillen.twee .pil { flex-direction: column; gap: 4px; } }
 .grovia-abo-pagina .pil:hover { border-color: var(--rand-sterk); background: var(--vlak); color: var(--inkt); }
 .grovia-abo-pagina .pil.aan { border-color: var(--oranje); background: var(--accent-zacht, #FFF4EC); box-shadow: 0 0 0 1px var(--oranje); }
 .grovia-abo-pagina .pil b { font-weight: 600; }
