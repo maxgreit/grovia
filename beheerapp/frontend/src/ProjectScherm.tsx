@@ -83,6 +83,14 @@ const datum = (iso: string | null) => {
   const [j, m, d] = iso.slice(0, 10).split("-");
   return `${Number(d)}-${Number(m)}-${j}`;
 };
+// ISO-weeknummer (maandag is dag 1; week 1 bevat 4 januari)
+const week = (iso: string) => {
+  const [j, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const dag = new Date(Date.UTC(j, m - 1, d));
+  dag.setUTCDate(dag.getUTCDate() + 4 - (dag.getUTCDay() || 7));
+  const jaarstart = Date.UTC(dag.getUTCFullYear(), 0, 1);
+  return `Week ${Math.ceil(((dag.getTime() - jaarstart) / 86400000 + 1) / 7)}`;
+};
 const vandaag = () => new Date().toISOString().slice(0, 10);
 // "1,5" of "1:30" uur -> minuten
 function naarMinuten(tekst: string): number {
@@ -489,8 +497,7 @@ function UrenTab({ data, actie }: { data: Overzicht; actie: Actie }) {
         <table className="tabel">
           <thead>
             <tr>
-              <th>Datum</th>
-              <th>Ticket</th>
+              <th>Week</th>
               <th>Omschrijving</th>
               <th className="getal">Uren</th>
               <th>Akkoord</th>
@@ -502,7 +509,7 @@ function UrenTab({ data, actie }: { data: Overzicht; actie: Actie }) {
             return (
               <tbody key={p.id}>
                 <tr className="groep">
-                  <td colSpan={3}>
+                  <td colSpan={2}>
                     {p.nummer} · {p.naam}
                   </td>
                   <td className="getal">{uur(p.geboekt_minuten)}</td>
@@ -522,8 +529,7 @@ function UrenTab({ data, actie }: { data: Overzicht; actie: Actie }) {
                     />
                   ) : (
                     <tr key={r.id}>
-                      <td>{datum(r.datum)}</td>
-                      <td>{r.ticket ?? ""}</td>
+                      <td>{week(r.datum)}</td>
                       <td className="tekst">
                         {r.omschrijving}
                         {r.meerwerk_id && (
@@ -598,7 +604,7 @@ function UrenTab({ data, actie }: { data: Overzicht; actie: Actie }) {
                 )}
                 {regels.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="stil">
+                    <td colSpan={5} className="stil">
                       Nog geen uren.
                     </td>
                   </tr>
@@ -837,7 +843,6 @@ function UrenFormulier({
     datum: vandaag(),
     uren: "",
     omschrijving: "",
-    ticket: "",
   });
   const project = projecten.find((p) => p.id === Number(f.project_id));
   const meerwerk = (project?.meerwerk ?? []).filter(
@@ -852,9 +857,8 @@ function UrenFormulier({
       datum: f.datum,
       minuten: naarMinuten(f.uren),
       omschrijving: f.omschrijving,
-      ticket: f.ticket || null,
     });
-    if (!melding) setF({ ...f, uren: "", omschrijving: "", ticket: "" });
+    if (!melding) setF({ ...f, uren: "", omschrijving: "" });
   };
 
   return (
@@ -900,12 +904,6 @@ function UrenFormulier({
         placeholder="Omschrijving"
         value={f.omschrijving}
         onChange={(e) => setF({ ...f, omschrijving: e.target.value })}
-      />
-      <input
-        className="kort"
-        placeholder="Ticket"
-        value={f.ticket}
-        onChange={(e) => setF({ ...f, ticket: e.target.value })}
       />
       <button className="knop goed" type="submit">
         Boeken
@@ -1003,7 +1001,6 @@ function UrenBewerken({
     datum: regel.datum,
     uren: alsUren(regel.minuten),
     omschrijving: regel.omschrijving,
-    ticket: regel.ticket ?? "",
     project_id: regel.project_id,
     meerwerk_id: regel.meerwerk_id ? String(regel.meerwerk_id) : "",
   });
@@ -1016,7 +1013,7 @@ function UrenBewerken({
       datum: f.datum,
       minuten: naarMinuten(f.uren),
       omschrijving: f.omschrijving,
-      ticket: f.ticket || null,
+      ticket: regel.ticket,
       project_id: f.project_id,
       meerwerk_id: f.meerwerk_id ? Number(f.meerwerk_id) : null,
     });
@@ -1024,7 +1021,7 @@ function UrenBewerken({
   };
   return (
     <tr>
-      <td colSpan={6}>
+      <td colSpan={5}>
         <form className="formulier" onSubmit={bewaar}>
           <select
             value={f.project_id}
@@ -1070,12 +1067,6 @@ function UrenBewerken({
             required
             value={f.omschrijving}
             onChange={(e) => setF({ ...f, omschrijving: e.target.value })}
-          />
-          <input
-            className="kort"
-            placeholder="Ticket"
-            value={f.ticket}
-            onChange={(e) => setF({ ...f, ticket: e.target.value })}
           />
           <button className="knop goed" type="submit">
             Opslaan
