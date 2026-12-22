@@ -105,7 +105,7 @@ add_action(
 			$van   = sanitize_text_field( wp_unslash( $_POST['grovia_pauze_van'] ?? '' ) );
 			$weken = absint( $_POST['grovia_pauze_weken'] ?? 0 );
 			$reden = sanitize_key( wp_unslash( $_POST['grovia_pauze_reden'] ?? '' ) );
-			$fout  = grovia_abo_pauze_fout( $van, $weken, $vandaag, grovia_abo_lessen()[ $info['academie'] ] ?? array() );
+			$fout  = grovia_abo_pauze_fout( $van, $weken, $vandaag, grovia_abo_lessen()[ $info['academie'] ] ?? array(), grovia_abo_startdatum_van( $abonnement ) );
 			if ( null === $fout && ! in_array( $reden, array( 'blessure', 'omstandigheden', 'anders' ), true ) ) {
 				$fout = 'Kies een reden.';
 			}
@@ -270,7 +270,9 @@ function grovia_abo_pauze_en_opzeggen_tonen( $abonnement, array $info ): void {
 
 	// Pauze aanvragen; niet bij een jaarabonnement (GRO-125) en niet bij In de wacht na een mislukte incasso (GRO-110).
 	if ( ! $open && ! $jaar && $abonnement->has_status( 'active' ) ) {
-		$trainingen = array_values( array_filter( grovia_abo_lessen()[ $info['academie'] ] ?? array(), fn( $d ) => $d >= $vandaag && $d <= wp_date( 'Y-m-d', strtotime( '+120 days' ) ) ) );
+		$grens      = wp_date( 'Y-m-d', strtotime( '+120 days' ) );
+		$trainingen = grovia_abo_pauze_trainingen( grovia_abo_lessen()[ $info['academie'] ] ?? array(), $vandaag, grovia_abo_startdatum_van( $abonnement ) );
+		$trainingen = array_filter( $trainingen, fn( $d ) => $d <= $grens );
 		echo '<details class="grovia-uitklap"><summary>Pauze aanvragen</summary>';
 		echo '<p class="klein">Bij een langdurige blessure of bijzondere omstandigheden kun je het abonnement pauzeren, hoogstens 13 weken. Grovia beoordeelt je aanvraag. In de pauze wordt er niets afgeschreven.</p>';
 		echo '<form method="post" class="grovia-formulier">';

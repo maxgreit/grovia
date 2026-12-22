@@ -21,12 +21,24 @@ function grovia_abo_pauze_tot( string $van, int $weken ): string {
 	return ( new DateTimeImmutable( $van ) )->modify( '+' . ( 7 * $weken - 1 ) . ' days' )->format( 'Y-m-d' );
 }
 
-/** Foutmelding bij een aanvraag, of null als hij klopt. $van moet een toekomstige training zijn. */
-function grovia_abo_pauze_fout( string $van, int $weken, string $vandaag, array $lesdatums ): ?string {
+/**
+ * De trainingen waarop een pauze kan beginnen: vanaf vandaag, maar niet vóór de start van het abonnement (GRO-150), want
+ * voor die trainingen is niet betaald. $start is '' als er geen startdatum bekend is.
+ */
+function grovia_abo_pauze_trainingen( array $lesdatums, string $vandaag, string $start ): array {
+	$vanaf = max( $vandaag, $start );
+	return array_values( array_filter( $lesdatums, fn( $d ) => $d >= $vanaf ) );
+}
+
+/** Foutmelding bij een aanvraag, of null als hij klopt. $van moet een toekomstige training van dit abonnement zijn. */
+function grovia_abo_pauze_fout( string $van, int $weken, string $vandaag, array $lesdatums, string $start ): ?string {
 	if ( $weken < 1 || $weken > GROVIA_ABO_PAUZE_MAX_WEKEN ) {
 		return 'Kies 1 tot en met ' . GROVIA_ABO_PAUZE_MAX_WEKEN . ' weken.';
 	}
-	if ( $van < $vandaag || ! in_array( $van, $lesdatums, true ) ) {
+	if ( $van >= $vandaag && $van < $start && in_array( $van, $lesdatums, true ) ) {
+		return 'Het abonnement gaat in op ' . grovia_abo_datum_lang( $start ) . '. Kies een training vanaf die datum.';
+	}
+	if ( ! in_array( $van, grovia_abo_pauze_trainingen( $lesdatums, $vandaag, $start ), true ) ) {
 		return 'Kies een training in de toekomst als begin.';
 	}
 	return null;
