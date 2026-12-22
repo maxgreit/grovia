@@ -104,7 +104,7 @@ Op test: producten #1806–#1811.
 
 - **Eén pagina per academie:** de productpagina van het spelerproduct. De link van het keeperproduct stuurt door naar die pagina met `?soort=keeper`.
 - **Inhoud** (naar de mock-up): titelband, drie stappen, "Wat betaal je per maand?" met tabel of agenda (zes maanden vanaf nu, uit de lesdata), uitleg over uitval, negen veelgestelde vragen, en rechts het bestelpaneel.
-- **Bestelpaneel:** speler of keeper, per maand of per jaar, startbedrag en "Nu te betalen", en daaronder het gewone bestelformulier van WooCommerce (kindkeuze, vereniging en team). Speler/keeper zet in de browser het product en het plan in het formulier (`add-to-cart`, `convert_to_sub_<id>`); de server controleert alles zoals voorheen.
+- **Bestelpaneel:** speler of keeper, per maand of per jaar, startbedrag en "Nu te betalen" met uitleg waarom het bedrag zo is (GRO-147: "Nog 1 training in december × € 14,75. …", `grovia_abo_uitleg_nu()` en `grovia_abo_uitleg_jaar()` in `pagina.php`), en daaronder het gewone bestelformulier van WooCommerce (kindkeuze, vereniging en team). Speler/keeper zet in de browser het product en het plan in het formulier (`add-to-cart`, `convert_to_sub_<id>`); de server controleert alles zoals voorheen.
 - **Per jaar:** toont € 460 (speler) of € 540 (keeper), 40 trainingen × € 11,50 / € 13,50, en zet het jaarplan in het formulier (GRO-125). Heeft een product (nog) geen jaarplan, dan staat er "kun je binnenkort afsluiten" en is het formulier bij "per jaar" verborgen.
 - Andere producten houden het sjabloon van het thema.
 

@@ -50,6 +50,16 @@ gelijk( 3, count( $kal['weken'][4] ) - count( array_filter( $kal['weken'][4] ) )
 gelijk( 46000, grovia_abo_jaarbedrag( 1150 ), 'jaar speler € 460' );
 gelijk( 54000, grovia_abo_jaarbedrag( 1350 ), 'jaar keeper € 540' );
 
+// Uitleg onder "Nu te betalen" (GRO-147): SU traint op maandag, juli is zomerstop.
+$uitleg = fn( string $vandaag, int $keuze, int $prijs ) => grovia_abo_uitleg_nu( grovia_abo_startopties( $lessen, 'SU', $vandaag )[ $keuze ], $prijs, $vandaag );
+gelijk( 'Nog 1 training in december × € 14,75. Vanaf 1 januari betaal je elke 1e van de maand de trainingen van die maand.', $uitleg( '2026-12-22', 0, 1475 ), 'keeper, nog één training deze maand' );
+gelijk( 'Nog 3 trainingen in december × € 12,75. Vanaf 1 januari betaal je elke 1e van de maand de trainingen van die maand.', $uitleg( '2026-12-14', 0, 1275 ), 'speler, meer trainingen deze maand' );
+gelijk( 'Je start met 4 trainingen in januari × € 12,75. Vanaf 1 februari betaal je elke 1e van de maand de trainingen van die maand.', $uitleg( '2026-12-22', 1, 1275 ), 'start per de 1e' );
+gelijk( 'Deze maand zijn er geen trainingen meer. Je start met 4 trainingen in januari × € 12,75. Vanaf 1 februari betaal je elke 1e van de maand de trainingen van die maand.', $uitleg( '2026-12-29', 0, 1275 ), 'geen trainingen meer deze maand: de volgende maand' );
+gelijk( 'Deze maand zijn er geen trainingen meer. Je start met 5 trainingen in augustus × € 12,75. Vanaf 1 september betaal je elke 1e van de maand de trainingen van die maand.', $uitleg( '2027-06-29', 0, 1275 ), 'zomerstop overgeslagen' );
+gelijk( 'Er staan nog geen trainingen gepland.', grovia_abo_uitleg_nu( array( 'keuze' => 'nu', 'maand' => '2026-12', 'aantal' => 0 ), 1275, '2026-12-22' ), 'geen lessen bekend' );
+gelijk( '40 trainingen × € 13,50, voor twaalf maanden. Je betaalt het jaar in één keer.', grovia_abo_uitleg_jaar( 1350 ), 'jaarabonnement keeper' );
+
 // Clubkleuren per academie (GRO-141), uit academie.js van de mock-up.
 gelijk( '#FEDF32', grovia_abo_academie_stijl( 'SU' )['accent'], 'Schagen United geel' );
 gelijk( '#E63812', grovia_abo_academie_stijl( 'KA' )['accent'], 'Kolping rood' );
