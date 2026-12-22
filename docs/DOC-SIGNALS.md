@@ -151,3 +151,10 @@ Router en plugin op live zijn gelijk aan `main` vóór GRO-113 (sha256 gelijk).
 **Code:** `plugins/grovia-export/`
 **Commit:** zie PR van GRO-145
 **Voorgestelde plek:** ARCHITECTURE, bij de WordPress-plugins; verwijs naar ADR-041.
+
+## 2026-12-22 — GRO-149 — ARCHITECTURE.md
+
+**Wat:** Een vervroegde verlenging betaalt de maand van de geplande betaaldatum en schuift die een maand door; order-meta `_grovia_maand` en `_grovia_vervroegd` (ADR-044).
+**Code:** `plugins/grovia-abonnementen/verlenging-wp.php`, `rooster.php`, `grovia-abonnementen.php`
+**Commit:** zie PR van GRO-149
+**Voorgestelde plek:** ARCHITECTURE, bij de verlenging van abonnementen.

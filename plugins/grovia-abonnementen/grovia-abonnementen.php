@@ -29,6 +29,7 @@ require_once __DIR__ . '/cyclus.php';
 require_once __DIR__ . '/academiepagina.php';
 require_once __DIR__ . '/koppeling.php';
 require_once __DIR__ . '/verrekening-wp.php';
+require_once __DIR__ . '/verlenging-wp.php';
 require_once __DIR__ . '/pauze-wp.php';
 require_once __DIR__ . '/incasso.php';
 require_once __DIR__ . '/incasso-wp.php';
@@ -95,12 +96,15 @@ function grovia_abo_product( $product ): ?array {
 
 /*
  * Verlenging: bedrag = trainingen in de maand × prijs. De verlenging draait op de 1e van de maand die hij betaalt,
- * dus de maand van vandaag. Het abonnement zelf houdt zijn basisbedrag; alleen de verlengingsorder verandert.
+ * dus de maand van vandaag; wordt hij eerder verwerkt, dan de maand van de geplande betaling (GRO-149). Het abonnement
+ * zelf houdt zijn basisbedrag; alleen de verlengingsorder verandert.
  */
 add_filter(
 	'wcs_renewal_order_created',
 	function ( $order, $subscription ) {
-		$maand   = wp_date( 'Y-m' );
+		$plan      = grovia_abo_verlengmaand( grovia_abo_volgende_lokaal( $subscription ), wp_date( 'Y-m-d H:i:s' ) );
+		$maand     = $plan['maand'];
+		$maandabo  = false;
 		$gewijzigd = false;
 
 		foreach ( $order->get_items() as $item ) {
@@ -134,7 +138,15 @@ add_filter(
 			);
 			// Korting voor eerder betaalde trainingen die uitvielen, en deze maand vastleggen (GRO-121).
 			grovia_abo_verreken_bij_verlenging( $order, $subscription, $abo, $maand, $aantal, $lessen );
+			$maandabo  = true;
 			$gewijzigd = true;
+		}
+
+		if ( $maandabo ) {
+			$order->update_meta_data( '_grovia_maand', $maand );
+			if ( null !== $plan['volgende'] ) {
+				grovia_abo_schuif_betaling_door( $order, $subscription, $plan['volgende'], $maand );
+			}
 		}
 
 		if ( $gewijzigd ) {

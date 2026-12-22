@@ -33,6 +33,7 @@ WordPress-plugin voor de maandabonnementen per training (GRO-107, ADR-027) en he
 | `omlijsting.php` | Puur rekendeel voor de omlijsting van Mijn account (GRO-142): welke clubkleuren, menu met de kinderen, bovenliggende pagina. Getest in `tests/php/test_abonnementen_omlijsting.php`. |
 | `omlijsting-wp.php` | Titelbalk, menu met de kinderen (via de hook `woocommerce_account_navigation`, geen sjabloon overschreven) en clubkleuren als CSS-variabelen op alle pagina's van Mijn account. |
 | `assets/mijnaccount.css` | Stijl van Mijn account als één geheel (naar `docs/mockups-abonnementen/account.html`), ook voor de pagina's van WooCommerce zelf. |
+| `verlenging-wp.php` | Vervroegde verlenging (GRO-149): betaaldatum een maand doorschuiven, terug bij annuleren, en de maand die een order betaalt. Getest in `tests/php/test_abonnementen_verlenging.php`. |
 | `grovia-abonnementen.php` | Hooks: het bedrag van een verlengingsorder (`wcs_renewal_order_created`), de start-up fee (`woocommerce_subscriptions_product_sign_up_fee`) en de eerste verlenging (`wcs_recurring_cart_next_payment_date`, vangnet `woocommerce_checkout_subscription_created`). |
 
 Tests draaien (geen PHP op de Mac):
@@ -47,6 +48,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_beheer.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_jaar.php
 docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_checkout_account.php
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnementen_verlenging.php
 ```
 
 ## Lesdata en tarieven
@@ -62,7 +64,7 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php tests/php/test_abonnement
 2. **WooCommerce → Instellingen → Subscriptions**
    - *First billing behavior*: **Charge on the next billing date**. De eerste betaling is dan alleen de start-up fee; de eerste verlenging volgt op de 1e.
    - *Accept manual renewals*: **uit** (anders verschijnen ook betaalmethoden zonder incasso).
-   - *Early renewal*: **uit** (een vroege verlenging zou het bedrag van de verkeerde maand rekenen).
+   - *Early renewal*: **uit** (vooruit betalen door ouders loopt via de winkelwagen, buiten de verlenging van deze plugin om, en rekent dus het basisbedrag).
    - *Retry failed payments*: **uit** (ADR-037; de plugin zet het retry-systeem ook zelf uit).
    - **WooCommerce → Instellingen → E-mails**: *Customer Renewal Invoice* **aan** (de mail met betaallink bij een mislukte incasso).
 3. Productcategorie **Abonnement** (slug `abonnement`).
@@ -140,6 +142,10 @@ Valt een training uit (in de beheerapp: "Training laat niet doorgaan" of een les
 - **na de incasso:** gaat hij één keer van de eerstvolgende incasso met trainingen af, als regel "Korting: 1 training uitgevallen (wo 16 dec: Veld afgekeurd)". Nooit meer korting dan de trainingen van die maand; de rest schuift door (bijv. over de zomerstop heen). Ook met terugwerkende kracht.
 
 Op het abonnement: `_grovia_gefactureerd` (maand → lesdatums, bij startbedrag en elke verlenging) en `_grovia_verrekend` (datums met korting). Op de verlengingsorder: `_grovia_korting_datums`; wordt die order geannuleerd, dan staat de korting weer open. Abonnementen zonder volgende incasso (opgezegd, verlopen, gepauzeerd) met open tegoed staan onder WooCommerce → **Tegoed uit uitval**; dat tegoed wordt niet vergoed (besluit 8 december), een gepauzeerd abonnement krijgt het bij de volgende incasso.
+
+## Vervroegd verlengen (GRO-149)
+
+Verwerkt een beheerder een verlenging vóór de geplande betaaldatum (wp-admin, "Verlengingen verwerken"), dan betaalt die order de maand van die datum en gaat de volgende betaling een maand verder. Voorbeeld: volgende betaling 1 februari, verlengd op 22 december → de order rekent februari, daarna 1 maart. Nog een keer verlengen betaalt maart, enzovoort; er is geen limiet. Annuleer je de order, dan gaat de datum terug (alleen als hij intussen niet anders is). Op de order: `_grovia_maand` en `_grovia_vervroegd`. Een gewone of late verlenging rekent de maand van vandaag. Een jaarabonnement schuift bij vervroegd verlengen niet door.
 
 ## Startdatum kiezen (GRO-134)
 

@@ -108,6 +108,25 @@ function grovia_abo_volgende_betaling( string $volgende, string $gedekte_maand )
 }
 
 /**
+ * Welke maand een verlenging betaalt, en of de volgende betaling mee moet schuiven (GRO-149).
+ *
+ * Ligt de geplande betaling nog in de toekomst, dan is dit een vervroegde verlenging: hij betaalt de maand van die
+ * datum en de volgende betaling gaat een maand verder. Subscriptions schuift een datum in de toekomst zelf niet door,
+ * dus zonder dit werd die maand nog een keer betaald. Bij een gewone of late verlenging: de maand van vandaag.
+ *
+ * @param string $gepland Geplande volgende betaling, 'Y-m-d H:i:s' (lokale tijd), of '' als er geen is.
+ * @param string $nu      'Y-m-d H:i:s' (lokale tijd).
+ * @return array{maand:string,volgende:?string} De nieuwe volgende betaling (lokale tijd), of null: niets wijzigen.
+ */
+function grovia_abo_verlengmaand( string $gepland, string $nu ): array {
+	if ( '' === $gepland || $gepland <= $nu ) {
+		return array( 'maand' => substr( $nu, 0, 7 ), 'volgende' => null );
+	}
+	$maand = substr( $gepland, 0, 7 );
+	return array( 'maand' => $maand, 'volgende' => grovia_abo_volgende_betaling( $gepland, $maand ) );
+}
+
+/**
  * Academie en soort van een abonnementsproduct, of null als het geen abonnement is.
  *
  * @param string[] $categorie_slugs Slugs van de productcategorieën.
