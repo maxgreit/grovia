@@ -27,11 +27,19 @@ gelijk( '2027-01-17', grovia_abo_pauze_tot( '2026-12-21', 4 ), '4 weken vanaf 21
 gelijk( '2026-12-27', grovia_abo_pauze_tot( '2026-12-21', 1 ), '1 week' );
 
 // Controle van een aanvraag.
-gelijk( null, grovia_abo_pauze_fout( '2026-12-21', 4, '2026-12-08', $lessen ), 'geldige aanvraag' );
-gelijk( 'Kies 1 tot en met 13 weken.', grovia_abo_pauze_fout( '2026-12-21', 0, '2026-12-08', $lessen ), '0 weken' );
-gelijk( 'Kies 1 tot en met 13 weken.', grovia_abo_pauze_fout( '2026-12-21', 14, '2026-12-08', $lessen ), 'meer dan 3 maanden' );
-gelijk( 'Kies een training in de toekomst als begin.', grovia_abo_pauze_fout( '2026-12-07', 2, '2026-12-08', $lessen ), 'begin in het verleden' );
-gelijk( 'Kies een training in de toekomst als begin.', grovia_abo_pauze_fout( '2026-12-22', 2, '2026-12-08', $lessen ), 'begin is geen training' );
+gelijk( null, grovia_abo_pauze_fout( '2026-12-21', 4, '2026-12-08', $lessen, '2026-11-01' ), 'geldige aanvraag' );
+gelijk( 'Kies 1 tot en met 13 weken.', grovia_abo_pauze_fout( '2026-12-21', 0, '2026-12-08', $lessen, '2026-11-01' ), '0 weken' );
+gelijk( 'Kies 1 tot en met 13 weken.', grovia_abo_pauze_fout( '2026-12-21', 14, '2026-12-08', $lessen, '2026-11-01' ), 'meer dan 3 maanden' );
+gelijk( 'Kies een training in de toekomst als begin.', grovia_abo_pauze_fout( '2026-12-07', 2, '2026-12-08', $lessen, '2026-11-01' ), 'begin in het verleden' );
+gelijk( 'Kies een training in de toekomst als begin.', grovia_abo_pauze_fout( '2026-12-22', 2, '2026-12-08', $lessen, '2026-11-01' ), 'begin is geen training' );
+
+// Abonnement dat later ingaat (GRO-150): trainingen vóór de start zijn niet betaald, dus geen begin van een pauze.
+gelijk( array( '2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01' ), grovia_abo_pauze_trainingen( $lessen, '2026-12-15', '2027-01-01' ), 'start 1 januari: keuze vanaf januari' );
+gelijk( '2027-01-04', grovia_abo_pauze_trainingen( $lessen, '2026-12-15', '2027-01-04' )[0], 'training op de startdag zelf telt mee' );
+gelijk( '2026-12-21', grovia_abo_pauze_trainingen( $lessen, '2026-12-21', '2026-11-01' )[0], 'lopend abonnement: vanaf vandaag' );
+gelijk( '2026-12-21', grovia_abo_pauze_trainingen( $lessen, '2026-12-15', '' )[0], 'geen startdatum bekend: vanaf vandaag' );
+gelijk( 'Het abonnement gaat in op ' . grovia_abo_datum_lang( '2027-01-01' ) . '. Kies een training vanaf die datum.', grovia_abo_pauze_fout( '2026-12-21', 2, '2026-12-15', $lessen, '2027-01-01' ), 'server weigert een begin vóór de start' );
+gelijk( null, grovia_abo_pauze_fout( '2027-01-04', 2, '2026-12-15', $lessen, '2027-01-01' ), 'eerste training na de start mag' );
 
 // Welke trainingen tellen niet mee? Alleen goedgekeurde pauzes.
 $pauzes = array(
