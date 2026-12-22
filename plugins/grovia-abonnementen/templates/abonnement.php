@@ -86,14 +86,15 @@ $faq = array(
 get_header();
 $stijl    = grovia_abo_academie_stijl( $academie );
 $stap_2   = $verstuurd > 0 && 'abonnement' === $vorm; // na een mislukte verzending staat het formulier meteen open
-$totaal   = function ( string $periode ) use ( $soorten, $e ): void {
+$totaal   = function ( string $periode ) use ( $soorten, $e, $vandaag ): void {
 	foreach ( $soorten as $s => $g ) {
 		foreach ( $g['starts'] as $i => $o ) {
 			printf(
-				'<div class="lijn totaal" data-alleen-soort="%s" data-alleen-start="%s"%s><span>Nu te betalen</span><b>%s</b></div>',
+				'<div class="lijn totaal" data-alleen-soort="%s" data-alleen-start="%s"%s><span>Nu te betalen<span class="klein">%s</span></span><b>%s</b></div>',
 				esc_attr( $s ),
 				esc_attr( $o['keuze'] ),
 				$i > 0 ? ' hidden' : '',
+				esc_html( str_replace( '€ ', "€\u{00A0}", 'jaar' === $periode ? grovia_abo_uitleg_jaar( $g['jaar_prijs_cent'] ) : grovia_abo_uitleg_nu( $o, $g['prijs_cent'], $vandaag ) ) ), // GRO-147; bedrag niet afbreken
 				esc_html( $e( 'jaar' === $periode ? $g['jaar_cent'] : $o['cent'] ) )
 			);
 		}
