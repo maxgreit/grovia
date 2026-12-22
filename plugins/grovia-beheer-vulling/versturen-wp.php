@@ -108,25 +108,25 @@ add_action(
 			)
 		);
 		$abonnementen = array();
-		if ( function_exists( 'wcs_get_subscriptions' ) ) {
-			for ( $pagina = 1; ; $pagina++ ) {
-				$deel = wcs_get_subscriptions(
-					array( 'subscription_status' => 'any', 'subscriptions_per_page' => GROVIA_VUL_PORTIE, 'paged' => $pagina )
-				);
-				if ( ! $deel ) {
-					break;
-				}
-				foreach ( $deel as $abonnement ) {
-					$abonnementen[] = (int) $abonnement->get_id();
-				}
-			}
+		if ( function_exists( 'wcs_get_subscription_statuses' ) ) {
+			// Niet via wcs_get_subscriptions met 'paged': die negeert de pagina en geeft steeds dezelfde abonnementen.
+			$abonnementen = wc_get_orders(
+				array(
+					'type'    => 'shop_subscription',
+					'status'  => array_keys( wcs_get_subscription_statuses() ),
+					'limit'   => -1,
+					'orderby' => 'ID',
+					'order'   => 'ASC',
+					'return'  => 'ids',
+				)
+			);
 		}
-		$laatste = wc_get_orders( array( 'type' => 'shop_order', 'limit' => 1, 'orderby' => 'modified', 'order' => 'DESC' ) );
+		$laatste   = wc_get_orders( array( 'type' => 'shop_order', 'limit' => 1, 'orderby' => 'modified', 'order' => 'DESC' ) );
 		$gewijzigd = $laatste ? $laatste[0]->get_date_modified() : null;
 		wp_send_json_success(
 			array(
 				'orders'       => array_map( 'intval', $orders ),
-				'abonnementen' => array_values( array_unique( $abonnementen ) ),
+				'abonnementen' => array_map( 'intval', $abonnementen ),
 				'gewijzigd'    => $gewijzigd ? wp_date( 'j F Y H:i:s', $gewijzigd->getTimestamp() ) . ' (#' . $laatste[0]->get_id() . ')' : 'geen',
 			)
 		);
