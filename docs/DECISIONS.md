@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-044: Vervroegde verlenging betaalt de maand van de geplande betaaldatum en schuift die door
+**Datum:** 2026-12-22
+**Status:** Geaccepteerd (GRO-149)
+
+**Context:** De verlenging rekende altijd over de maand van vandaag (ADR-027). Verwerkt een beheerder hem eerder, dan is dat de verkeerde maand: op test gaf een abonnement met volgende betaling 1 februari in december een order over december. Subscriptions laat een betaaldatum in de toekomst bovendien staan.
+
+**Beslissing:** Ligt de geplande betaling in de toekomst, dan betaalt de order de maand van die datum (keuze Max) en schuift de plugin de volgende betaling een maand door, bij het aanmaken van de order. Wordt de order geannuleerd, dan gaat de datum terug. Is de geplande datum voorbij, dan blijft de maand van vandaag gelden.
+
+**Alternatieven:** *Alleen de maand aanpassen* — dan wordt die maand op de geplande datum nog een keer geïncasseerd. *Doorschuiven bij betaling* — SEPA duurt dagen; een tweede verlenging in die tijd zou dezelfde maand rekenen.
+
+**Gevolgen:** Een beheerder kan door herhaald verlengen maanden vooruit laten betalen; er is geen limiet. Jaarabonnementen vallen hierbuiten.
+
+---
+
 ## ADR-042: Abonnement én cyclus op de academiepagina, per academie aan te zetten
 **Datum:** 2026-12-16
 **Status:** Geaccepteerd (GRO-146)

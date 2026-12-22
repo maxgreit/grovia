@@ -49,7 +49,7 @@ function grovia_abo_open_order( $abonnement ) {
 function grovia_abo_open_order_info( $order ): array {
 	return array(
 		'cent'   => (int) round( (float) $order->get_total() * 100 ),
-		'maand'  => $order->get_date_created() ? $order->get_date_created()->date_i18n( 'Y-m' ) : wp_date( 'Y-m' ),
+		'maand'  => grovia_abo_order_maand( $order ),
 		'storno' => (bool) $order->get_meta( '_grovia_storno' ),
 		'url'    => $order->get_checkout_payment_url(),
 	);
