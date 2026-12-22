@@ -151,3 +151,10 @@ Router en plugin op live zijn gelijk aan `main` vóór GRO-113 (sha256 gelijk).
 **Code:** `plugins/grovia-export/`
 **Commit:** zie PR van GRO-145
 **Voorgestelde plek:** ARCHITECTURE, bij de WordPress-plugins; verwijs naar ADR-041.
+
+## 2026-12-22 — GRO-148 — ARCHITECTURE.md
+
+**Wat:** Tijdelijke WordPress-plugin `grovia-beheer-vulling`: stuurt bestaande bestellingen en abonnementen met een knop naar de beheerapp, alleen lezen (ADR-043).
+**Code:** `plugins/grovia-beheer-vulling/`
+**Commit:** zie PR van GRO-148
+**Voorgestelde plek:** ARCHITECTURE, bij de WordPress-plugins; weer weghalen als de plugin uit de repo gaat.

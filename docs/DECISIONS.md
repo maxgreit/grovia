@@ -16,6 +16,20 @@ Beslissingen worden vastgelegd als ADR's (Architecture Decision Records).
 
 ---
 
+## ADR-043: Echte bestellingen in de beheerapp via een tijdelijke, losse plugin
+**Datum:** 2026-12-22
+**Status:** Geaccepteerd (keuze Max, GRO-148)
+
+**Context:** Max wil de echte bestellingen van grovia.nl in de beheerapp zien vóór de livegang van de abonnementen, zonder gevolgen voor de site en de Sheet. De verzendcode zit in `grovia-abonnementen`, en die plugin verandert ook de checkout en Mijn account.
+
+**Beslissing:** Een aparte plugin `grovia-beheer-vulling` met een pagina in wp-admin: tellen en versturen. Hij leest alleen, heeft geen cron en geen haken op bestellingen, en vraagt de sleutel per keer zonder hem te bewaren. De opname is gelijk aan die van `beheer-sync-wp.php` (een test bewaakt dat). Na gebruik gaat de plugin van live af.
+
+**Alternatieven:** *grovia-abonnementen nu al op live* — verandert de checkout. *Export via de WooCommerce REST API en een importcommando* — loopt tegen de WAF van Vimexx (ADR-034) en zet klantgegevens in een los bestand. *Wachten op de livegang* — dan komen fouten in de beheerapp pas aan het licht als hij echt nodig is.
+
+**Gevolgen:** Namen en contactgegevens van ouders en kinderen staan nu al in Azure SQL; de firewall-afweging uit ADR-024 komt daarmee naar voren. De gegevens zijn een momentopname tot er opnieuw verstuurd wordt. De livegang (GRO-106) werkt dezelfde rijen bij. De opnamecode staat tijdelijk dubbel in de repo.
+
+---
+
 ## ADR-042: Abonnement én cyclus op de academiepagina, per academie aan te zetten
 **Datum:** 2026-12-16
 **Status:** Geaccepteerd (GRO-146)
